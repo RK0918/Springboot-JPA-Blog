@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<style>
+    /* 메인페이지 게시글 썸네일 */
+    .board-preview img {
+        width: 100%;
+        max-width: 300px;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+</style>
+
+<div class="container">
+    <div class="card m-2" th:each="board : ${boards.content}">
+        <div class="card-body">
+            <!-- 게시글 제목 -->
+            <h4 class="card-title" th:text="${board.title}">제목</h4>
+
+            <!-- 첫 번째 이미지 썸네일 영역 (JS에서 추출하여 추가) -->
+            <div class="board-preview"></div>
+
+            <!-- 게시글 원본 HTML 문자열 보관 (th:text로 이스케이프 처리) -->
+            <div class="board-content" style="display:none;" th:text="${board.content}"></div>
+
+            <a th:href="@{/board/{id}(id=${board.id})}" class="btn btn-primary">
+                상세보기
+            </a>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <ul class="pagination justify-content-center">
+        <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+            <a class="page-link" th:href="@{/(page=${boards.number - 1})}">Previous</a>
+        </li>
+        <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+            <a class="page-link" th:href="@{/(page=${boards.number + 1})}">Next</a>
+        </li>
+    </ul>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $(".card").each(function() {
+            let content = $(this).find(".board-content").text();
+            let html = $("<div>").html(content);
+            let image = html.find("img").first();
+
+            if (image.length > 0) {
+                $(this).find(".board-preview").append(image.clone());
+            }
+        });
+    });
+</script>
+
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

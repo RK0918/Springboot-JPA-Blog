@@ -6,6 +6,7 @@
 # 2. 들여쓰기의 규칙은 스페이 스 두 칸
 server:
   port: 8000
+  shutdown: graceful
   servlet:
 
     context-path: /
@@ -19,10 +20,10 @@ server:
       force: true
 
 spring:
-  mvc:
-    view:
-      prefix: /WEB-INF/views/
-      suffix: .jsp
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -59,6 +60,13 @@ spring:
 cos:
   key: ti0722
 
+
+# Actuator 헬스체크 설정 (무중단 배포용)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
 
 logging:
   level:

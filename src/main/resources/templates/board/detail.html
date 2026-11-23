@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container">
+    <button class="btn btn-secondary" onclick="history.back()">돌아가기</button>
+
+    <th:block sec:authorize="isAuthenticated()"
+              th:if="${board.user.id == #authentication.principal.user.id}">
+        <a th:href="@{/board/{id}/updateForm(id=${board.id})}" class="btn btn-warning">수정</a>
+        <button id="btn-delete" class="btn btn-danger">삭제</button>
+    </th:block>
+
+    <br/><br/>
+    <div>
+        글 번호 : <span id="id" th:text="${board.id}">1</span>
+        작성자 : <span th:text="${board.user.username}">username</span>
+    </div>
+    <br/><br/>
+    <div>
+        <h3 th:text="${board.title}">제목</h3>
+    </div>
+
+    <hr/>
+    <div>
+        <div class="board-url-copy">
+            <button class="btn btn-outline-secondary btn-sm" onclick="copyUrl()">
+                🔗 URL 복사
+            </button>
+        </div>
+        <!-- Summernote HTML 본문 렌더링 -->
+        <div th:utext="${board.content}"></div>
+    </div>
+    <hr/>
+
+    <!-- 댓글 영역 -->
+    <div class="card">
+        <form sec:authorize="isAuthenticated()">
+            <input type="hidden" id="userId" th:value="${#authentication.principal.user.id}"/>
+            <input type="hidden" id="boardId" th:value="${board.id}"/>
+            <div>
+                <div class="card-body">
+                    <textarea id="reply-content" class="form-control" rows="1"></textarea>
+                </div>
+                <div class="card-footer">
+                    <button type="button" id="btn-reply-save" class="btn btn-primary">등록</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="card">
+            <div class="card-header">댓글 목록</div>
+            <ul id="reply-box" class="list-group">
+                <li th:each="reply : ${board.replys}"
+                    th:id="|reply-${reply.id}|"
+                    class="list-group-item d-flex justify-content-between">
+                    <div th:text="${reply.content}">댓글 내용</div>
+                    <div class="d-flex">
+                        <div class="font-italic">
+                            작성자 : <span th:text="${reply.user.username}">작성자</span> &nbsp;
+                        </div>
+                        <button sec:authorize="isAuthenticated()"
+                                th:if="${reply.user.id == #authentication.principal.user.id}"
+                                th:onclick="|index.replyDelete(${board.id}, ${reply.id})|"
+                                class="badge">삭제</button>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    function copyUrl() {
+        navigator.clipboard.writeText(window.location.href)
+            .then(() => alert("URL이 복사되었습니다."));
+    }
+</script>
+
+<script th:src="@{/js/board.js}"></script>
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

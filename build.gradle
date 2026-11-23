@@ -28,21 +28,16 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-web'
 
-    // ✅ JSP 템플릿 엔진 (Jasper)
-    implementation 'org.apache.tomcat.embed:tomcat-embed-jasper'
+    // ✅ Thymeleaf 템플릿 엔진 & Spring Security 6 확장
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
 
-    // ✅ JSTL (Boot 3.x는 jakarta)
-    implementation 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api'
-    implementation 'org.glassfish.web:jakarta.servlet.jsp.jstl'
-
-    // ✅ Security (강의에서 보안 파트 들어갈 때 주석 해제)
+    // ✅ Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.security:spring-security-taglibs'
     // testImplementation 'org.springframework.security:spring-security-test'
 
-    // ✅ Thymeleaf는 JSP로 갈 땐 혼용 비추 → 주석처리
-    // implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
-    // implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
+    // ✅ Actuator (무중단 배포 헬스체크용)
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container">
+    <form>
+        <input type="hidden" id="id" th:value="${board.id}"/>
+        <div class="form-group">
+            <input th:value="${board.title}" type="text" class="form-control" placeholder="Enter title" id="title">
+        </div>
+
+        <div class="form-group">
+            <textarea class="form-control summernote" rows="5" id="content" th:text="${board.content}"></textarea>
+        </div>
+    </form>
+    <button id="btn-update" class="btn btn-primary">글수정 완료</button>
+</div>
+
+<script>
+    $('.summernote').summernote({
+        placeholder: 'Hello Bootstrap 4',
+        tabsize: 2,
+        height: 300
+    });
+</script>
+
+<script th:src="@{/js/board.js}"></script>
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>
