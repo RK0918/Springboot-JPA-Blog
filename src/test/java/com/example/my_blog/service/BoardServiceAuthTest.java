@@ -1,0 +1,101 @@
+package com.example.my_blog.service;
+
+import com.example.my_blog.model.Board;
+import com.example.my_blog.model.Reply;
+import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.ReplyRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class BoardServiceAuthTest {
+
+    @Mock
+    private BoardRepository boardRepository;
+
+    @Mock
+    private ReplyRepository replyRepository;
+
+    @InjectMocks
+    private BoardService boardService;
+
+    @Test
+    void 타인의_게시글_삭제시_AccessDeniedException이_발생한다() {
+        User owner = User.builder().id(1).username("owner").build();
+        Board board = Board.builder().id(10).title("제목").user(owner).build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+
+        assertThatThrownBy(() -> boardService.글삭제하기(10, 2))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(boardRepository, never()).delete(any());
+    }
+
+    @Test
+    void 본인의_게시글은_정상_삭제된다() {
+        User owner = User.builder().id(1).username("owner").build();
+        Board board = Board.builder().id(10).title("제목").user(owner).build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+
+        boardService.글삭제하기(10, 1);
+
+        verify(boardRepository, times(1)).delete(board);
+    }
+
+    @Test
+    void 타인의_게시글_수정시_AccessDeniedException이_발생한다() {
+        User owner = User.builder().id(1).username("owner").build();
+        Board board = Board.builder().id(10).title("원본").content("내용").user(owner).build();
+        Board request = Board.builder().title("변조").content("해킹").build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+
+        assertThatThrownBy(() -> boardService.글수정하기(10, request, 2))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThat(board.getTitle()).isEqualTo("원본");
+    }
+
+    @Test
+    void 본인의_게시글은_정상_수정된다() {
+        User owner = User.builder().id(1).username("owner").build();
+        Board board = Board.builder().id(10).title("원본").content("내용").user(owner).build();
+        Board request = Board.builder().title("수정됨").content("새 내용").build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+
+        boardService.글수정하기(10, request, 1);
+
+        assertThat(board.getTitle()).isEqualTo("수정됨");
+        assertThat(board.getContent()).isEqualTo("새 내용");
+    }
+
+    @Test
+    void 타인의_댓글_삭제시_AccessDeniedException이_발생한다() {
+        User owner = User.builder().id(1).username("owner").build();
+        Reply reply = Reply.builder().id(100).content("댓글").user(owner).build();
+        when(replyRepository.findById(100)).thenReturn(Optional.of(reply));
+
+        assertThatThrownBy(() -> boardService.댓글삭제(100, 2))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(replyRepository, never()).delete(any());
+    }
+
+    @Test
+    void 본인의_댓글은_정상_삭제된다() {
+        User owner = User.builder().id(1).username("owner").build();
+        Reply reply = Reply.builder().id(100).content("댓글").user(owner).build();
+        when(replyRepository.findById(100)).thenReturn(Optional.of(reply));
+
+        boardService.댓글삭제(100, 1);
+
+        verify(replyRepository, times(1)).delete(reply);
+    }
+}

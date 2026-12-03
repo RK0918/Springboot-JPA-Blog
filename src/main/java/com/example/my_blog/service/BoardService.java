@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,18 +64,28 @@ public class BoardService {
     }
 
     @Transactional
-    public void 글삭제하기(int id) {
-        boardRepository.deleteById(id);
+    public void 글삭제하기(int id, int loginUserId) {
+        Board board = boardRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("글 삭제 실패: 게시글을 찾을 수 없습니다."));
+
+        if (board.getUser().getId() != loginUserId) {
+            throw new AccessDeniedException("본인이 작성한 게시글만 삭제할 수 있습니다.");
+        }
+        boardRepository.delete(board);
     }
 
 
     @Transactional
-    public void 글수정하기(int id, Board requestBoard) {
+    public void 글수정하기(int id, Board requestBoard, int loginUserId) {
 
         Board board = boardRepository.findById(id)
                 .orElseThrow(() -> {
                     return new IllegalArgumentException("글 찾기 실패: 아이디 찾이 못함");
                 }); // 영속화 완료
+
+        if (board.getUser().getId() != loginUserId) {
+            throw new AccessDeniedException("본인이 작성한 게시글만 수정할 수 있습니다.");
+        }
 
         board.setTitle(requestBoard.getTitle());
         board.setContent(requestBoard.getContent());
@@ -130,8 +141,14 @@ public class BoardService {
     }
 
     @Transactional
-    public void 댓글삭제(int replyId) {
-        replyRepository.deleteById(replyId);
+    public void 댓글삭제(int replyId, int loginUserId) {
+        Reply reply = replyRepository.findById(replyId)
+                .orElseThrow(() -> new IllegalArgumentException("댓글 삭제 실패: 댓글을 찾을 수 없습니다."));
+
+        if (reply.getUser().getId() != loginUserId) {
+            throw new AccessDeniedException("본인이 작성한 댓글만 삭제할 수 있습니다.");
+        }
+        replyRepository.delete(reply);
     }
 
 /* 전통적인 로그인방식

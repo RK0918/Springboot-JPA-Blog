@@ -37,37 +37,43 @@ public class BoardApiController {
 
 
     @DeleteMapping("/api/board/{id}")
-    public ResponseDto<Integer> deleteById(@PathVariable int id) {
-        boardService.글삭제하기(id);
+    public ResponseDto<Integer> deleteById(
+            @PathVariable int id,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        boardService.글삭제하기(id, principal.getUser().getId());
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
-
     }
 
     @PutMapping("/api/board/{id}")
-    public ResponseDto<Integer> update(@PathVariable int id, @RequestBody Board board) {
-        boardService.글수정하기(id, board);
-
+    public ResponseDto<Integer> update(
+            @PathVariable int id,
+            @RequestBody Board board,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        boardService.글수정하기(id, board, principal.getUser().getId());
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
-
-
     }
 
 
     // 데이터 받을 때 컨트롤러에서 dto를 만들어서 받는게 좋다.
     // dto를 사용하지 않은 이유는 아직 소규모 프로젝트이기 때문.
     @PostMapping("/api/board/{boardId}/reply")
-    public ResponseDto<Integer> replySave(@RequestBody ReplySaveRequestDto replySaveRequestDto) {
-        // 대신 dto를 사용하기 위해선 detail.js에서 principal.user.id를 따로 hidden으로 추가해줘야 됟
+    public ResponseDto<Integer> replySave(
+            @PathVariable int boardId,
+            @RequestBody ReplySaveRequestDto replySaveRequestDto,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        // 클라이언트 hidden 값 위변조 방지를 위해 서버 세션의 userId와 경로의 boardId를 강제 주입
+        replySaveRequestDto.setUserId(principal.getUser().getId());
+        replySaveRequestDto.setBoardId(boardId);
 
-        boardService.댓글쓰기(replySaveRequestDto); // service에서 dto로 설정해준 변수값 수정
-        // BoardService에선 User user를 받으면 됨.
+        boardService.댓글쓰기(replySaveRequestDto);
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
-        // 응답을 할 것이고 baord.js에서 응답이 잘되면 done(function(resp)), 되지 않으면 fail(....)
     }
 
     @DeleteMapping("/api/board/{boardId}/reply/{replyId}")
-    public ResponseDto<Integer> replyDelete(@PathVariable int replyId) {
-        boardService.댓글삭제(replyId); //
+    public ResponseDto<Integer> replyDelete(
+            @PathVariable int replyId,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        boardService.댓글삭제(replyId, principal.getUser().getId());
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
     }
 

@@ -2,24 +2,25 @@ package com.example.my_blog.handler;
 
 
 import com.example.my_blog.dto.ResponseDto;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Controller;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @ControllerAdvice
 @RestController
 public class GlobalExceptionHandler {
 
-    /*
-    @ExceptionHandler(value = IllegalArgumentException.class)
-    public String handleArgumentException(IllegalArgumentException e) {
-        return "<h1>" + e.getMessage() + "</h1>";
-
+    @ExceptionHandler(value = AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ResponseDto<String> handleAccessDeniedException(AccessDeniedException e) {
+        return new ResponseDto<String>(
+                HttpStatus.FORBIDDEN.value(),
+                e.getMessage()
+        );
     }
-    */
 
     @ExceptionHandler(value = Exception.class)
     public ResponseDto<String> handleArgumentException(Exception e) {
