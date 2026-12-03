@@ -22,6 +22,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +43,12 @@ public class UserController {
     @Value("${cos.key}")
     private String coskey;
 
+    @Value("${kakao.client-id}")
+    private String kakaoClientId;
+
+    @Value("${kakao.redirect-uri}")
+    private String kakaoRedirectUri;
+
     // SecurityConfig에서 Bean으로 등록해야됨.
     @Autowired
     private SecurityContextRepository securityContextRepository;
@@ -59,9 +66,13 @@ public class UserController {
     }
 
     @GetMapping("/auth/loginForm")
-    public String loginForm() {
+    public String loginForm(Model model) {
+        String kakaoLoginUrl = "https://kauth.kakao.com/oauth/authorize"
+                + "?response_type=code"
+                + "&client_id=" + kakaoClientId
+                + "&redirect_uri=" + kakaoRedirectUri;
+        model.addAttribute("kakaoLoginUrl", kakaoLoginUrl);
         return "user/loginForm";
-
     }
 
 
@@ -91,8 +102,8 @@ public class UserController {
         // body 데이터를 담을 HttpBody 오브젝트 생성
         MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
         params.add("grant_type", "authorization_code");
-        params.add("client_id", "6de56d59742abd59a94facdbb0f52fa1");
-        params.add("redirect_uri", "http://localhost:8000/auth/kakao/callback");
+        params.add("client_id", kakaoClientId);
+        params.add("redirect_uri", kakaoRedirectUri);
         params.add("code", code);
 
 

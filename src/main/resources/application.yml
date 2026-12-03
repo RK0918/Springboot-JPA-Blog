@@ -1,65 +1,34 @@
-# .properties 일 경우, spring.~~.~~ 방식이라 가독성 떨어짐
-# 따라서 yml을 사용하여 :와 들여쓰기를 통해 구분
-
-# 1. ~~~:(스페이스바 한 칸) 이렇게 써야됨
-# username:(스페이스바 한 칸)ti0918
-# 2. 들여쓰기의 규칙은 스페이 스 두 칸
 server:
-  port: 8000
+  port: ${SERVER_PORT:8000}
   shutdown: graceful
   servlet:
-
     context-path: /
-    # 내 프로젝트에 들어가기 위한 진입점 -> context-path
-    # port: 8080, path: /blog 이므로
-    #  http://localhost:8080/http/~~ ->  http://localhost:8000/blog/http/~~
-    # 으로 변경된다.
     encoding:
       charset: UTF-8
       enabled: true
       force: true
 
 spring:
+  profiles:
+    default: local
+
   thymeleaf:
-    cache: false
     prefix: classpath:/templates/
     suffix: .html
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/blog?serverTimezone=Asia/Seoul
-    username: ti0918
-    password: "0722"
 
   jpa:
-    open-in-view: true # true : lazy 로딩이 가능해진다, 영속성을 프리젠테이션 계층까지 가져감. ( https://getinthere.tistory.com/27 - 3. 스프링부트의 트랜잭션 참고 )
-    # 만약 위 open-in-view : false -> 할 경우 영속성 컨텐스트(Persistence Context)의 시작 지점이 User Interface -> Service 단계로 내려오게 된다.( Controller에서 lazy loading이 안되게 됨)
+    open-in-view: true
     hibernate:
-      ddl-auto: update # create(기존의 user라는 테이블이 있어도 테이블 새로 생성 / update(나중엔 이걸로 바꾸는게 좋음) / none
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
-        # entity를 만들때 변수명 그대로 데이터 피드에 넣어준다는 것
-      use-new-id-generator-mappings: false # false이므로 JPA가 사용하는 기본 넘버링 따라가지 않고
-      # strategy = GenerationType.IDENTITY 에 따라 프로젝트에 연결된 DB 넘버링 전략을 따라감.
-      # true 일경우 -> JPA가 사용하는 기본넘버링을 따라간다
-    #show-sql: true # true이기 때문에 sql문이 콘솔창에 보임
-    properties:
-      hibernate.format_sql: true # 마찬가지로 true여서 sql문이 한 줄 말고 깔끔하게 보임
+      use-new-id-generator-mappings: false
 
   jackson:
     serialization:
       fail-on-empty-beans: false
-
-  http:
-    encoding:
-      charest: UTF-8
-      enabled: true
-      force: true
-
-# 카카오 로그인 시 아래 key로 카카오 로그인시(Oauth) 만들어지는 패스워드를 key로 함
-cos:
-  key: ti0722
-
 
 # Actuator 헬스체크 설정 (무중단 배포용)
 management:
@@ -67,8 +36,3 @@ management:
     web:
       exposure:
         include: health
-
-logging:
-  level:
-    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: DEBUG
-    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: DEBUG
