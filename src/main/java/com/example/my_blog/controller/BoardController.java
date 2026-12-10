@@ -27,7 +27,7 @@ public class BoardController {
 
     // @PageableDefault의 경우 DummyControlle 참고
     @GetMapping({"", "/"}) // 아무것도 안적을 때, 슬래쉬(/) 두 가지 경우
-    public String index(Model model, @PageableDefault(size = 3, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) { // 컨트롤러에서 세션을 어떻게 찾는지 ?
+    public String index(Model model, @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) { // 컨트롤러에서 세션을 어떻게 찾는지 ?
         // WEB-INF/views/index.jsp -> yml 참고  prefix, suffix , 글목록 최신순으로 오게 DESC
         model.addAttribute("boards", boardService.글목록(pageable)); // service 가서 만들어야됨. -> 마찬가지로 BoardService에서 글목록() 수정 (@Pageable 이 변수로 더 들어가니깐)
         // 메인페이지로 갈 때 데이터를 가져가

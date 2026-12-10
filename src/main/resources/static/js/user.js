@@ -7,6 +7,9 @@ let index = {
         $("#btn-update").on("click", ()=> { // function() {}, () => this를 바인딩하기 위해서
             this.update();
             });
+        $("#btn-withdraw").on("click", () => {
+            this.withdraw();
+             });
          },
 
 
@@ -14,6 +17,7 @@ let index = {
         // alert('user의 save함수 호출됨.')
         let data = {
             username : $("#username").val(),
+            nickname : $("#nickname").val(),
             password : $("#password").val(),
             email : $("#email").val(),
 
@@ -51,6 +55,7 @@ let index = {
             let data = {
                 id : $("#id").val(),
                 username : $("#username").val(),
+                nickname : $("#nickname").val(),
                 password : $("#password").val(),
                 email : $("#email").val(),
 
@@ -79,6 +84,32 @@ let index = {
               });
 
 
+        },
+
+        withdraw: function() {
+            if (!confirm("정말 탈퇴하시겠습니까? 계정은 복구할 수 없으며, 작성하신 글과 댓글은 '탈퇴한 유저'로 남게 됩니다.")) {
+                return;
+            }
+
+            let data = {
+                password: $("#withdraw-password").val() || ""
+            };
+
+            $.ajax({
+                type: "DELETE",
+                url: "/user",
+                data: JSON.stringify(data),
+                contentType: "application/json; charset=utf-8",
+                dataType: "json"
+            }).done(function(resp) {
+                alert("회원 탈퇴가 완료되었습니다.");
+                location.href = "/";
+            }).fail(function(xhr) {
+                let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                    ? xhr.responseJSON.data
+                    : "회원 탈퇴에 실패했습니다.";
+                alert(msg);
+            });
         },
 
    }

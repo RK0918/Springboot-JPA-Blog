@@ -31,7 +31,10 @@ public class User {
     // 따라서 위 방식에 따라 테이블에 insert 할 때 id값은 비워놔도 자동으로 들어감
 
     @Column(nullable = false, length = 100, unique = true) // unique = true (중복 못들어감)
-    private String username; // 아이디
+    private String username; // 로그인 식별용 아이디 (화면 공개 노출 대신 nickname 사용)
+
+    @Column(length = 50)
+    private String nickname; // 화면에 표시되는 작성자 닉네임 (일반/카카오 모두 직접 수정 가능)
 
 
     @Column(length = 100) // 123456 => 해쉬(비밀번호 암호화)
@@ -52,5 +55,20 @@ public class User {
     private Timestamp createDate; // 회원 내용을 수정하는 updateDate도 필요하긴 한데 일단 이것만
     // 마찬가지로 id값과 동일하게 자동으로 입력되어 값을 비워놔도 자동으로 들어감
 
+    // 기존 DB 회원(nickname == null)과 호환하면서 카카오 유저의 이메일 노출을 방지하는 표시 이름 헬퍼
+    public String getDisplayName() {
+        if (nickname != null && !nickname.isBlank()) {
+            return nickname;
+        }
+        if ("kakao".equals(oauth)) {
+            int idx = (username != null) ? username.lastIndexOf("_") : -1;
+            String suffix = (idx != -1 && idx + 1 < username.length())
+                    ? username.substring(idx + 1)
+                    : String.valueOf(id);
+            String shortId = suffix.length() > 4 ? suffix.substring(suffix.length() - 4) : suffix;
+            return "카카오유저_" + shortId;
+        }
+        return username;
+    }
 
 }

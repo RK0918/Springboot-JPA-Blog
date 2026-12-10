@@ -190,31 +190,51 @@ public class UserController {
         // 위 정보 말고 별도의 회원정보가 필요할 시 회원정보 구성체(오브젝트)를 만들어서
         // 관리하는 것이 나음
 
-        User kakaouser = User.builder()
-                .username(kakaoProfile.getKakao_account().getEmail() + "_" + kakaoProfile.getId())
-                .password(coskey)
-                .email(kakaoProfile.getKakao_account().getEmail())
-                .oauth("kakao") // 회원가입할 시 kakao(oauth)로 로그인한지 확인하기 위해 (user.java에서 oauth 속성 추가했음
-                // -> updateForm에서 oauth("kakao")를 이용해 카카오로 회원가입하여 로그인시 비번 수정이 안되게 변경
-                .build();
-        System.out.println("로그인에 성공했습니다3");
-
-        // 가입자 혹은 비가입자 체크 해서 처리 -> userService에서 회원찾기() 만들어줌
-        User originuser = userService.회원찾기(kakaouser.getUsername());
-
-        System.out.println("로그인에 성공했습니다4");
-        // UserService 회원찾기()에서 orElseGet()을 통해 username을 찾았으므로
-        // null값이 아닌 빈 객체가 반환되므로(만약 회원이 없을시)
-        // originuser =null은 하지 못하고 .getUsername()을 통해 null값을 찾아줘야됨
-        if (originuser.getUsername() == null) {
-            System.out.println("기존 회원이 아닙니다.");
-            userService.회원가입(kakaouser);
+        // 카카오 프로필에서 초기 닉네임 추출 (이메일 대신 화면 표시용으로 사용, 추후 회원정보에서 직접 수정 가능)
+        String kakaoIdStr = String.valueOf(kakaoProfile.getId());
+        String kakaoNickname = null;
+        if (kakaoProfile.getKakao_account() != null && kakaoProfile.getKakao_account().getProfile() != null) {
+            kakaoNickname = kakaoProfile.getKakao_account().getProfile().getNickname();
+        }
+        if ((kakaoNickname == null || kakaoNickname.isBlank()) && kakaoProfile.getProperties() != null) {
+            kakaoNickname = kakaoProfile.getProperties().getNickname();
+        }
+        if (kakaoNickname == null || kakaoNickname.isBlank()) {
+            String tail = kakaoIdStr.length() > 4 ? kakaoIdStr.substring(kakaoIdStr.length() - 4) : kakaoIdStr;
+            kakaoNickname = "카카오유저_" + tail;
         }
 
+        String kakaoEmail = (kakaoProfile.getKakao_account() != null && kakaoProfile.getKakao_account().getEmail() != null)
+                ? kakaoProfile.getKakao_account().getEmail()
+                : "kakao_" + kakaoIdStr + "@kakao.local";
 
-        // 로그인 처리(user -> kakaouser로 수정) (기존의 userApinController에서 가져옴)
-        // 기존 회원이라면 요휴 아이디값이 여기서 만들어지기 때문에
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(kakaouser.getUsername(), coskey));
+        // 신규 가입은 이메일이 노출되지 않는 kakao_{id} 형식을 사용하고, 기존 레거시(email_{id}) 계정도 함께 호환 조회
+        String newUsername = "kakao_" + kakaoIdStr;
+        String legacyUsername = kakaoEmail + "_" + kakaoIdStr;
+
+        User originuser = userService.회원찾기(newUsername);
+        if (originuser.getUsername() == null) {
+            originuser = userService.회원찾기(legacyUsername);
+        }
+
+        String loginUsername;
+        if (originuser.getUsername() == null) {
+            User kakaouser = User.builder()
+                    .username(newUsername)
+                    .nickname(kakaoNickname)
+                    .password(coskey)
+                    .email(kakaoEmail)
+                    .oauth("kakao")
+                    .build();
+            userService.회원가입(kakaouser);
+            loginUsername = newUsername;
+        } else {
+            loginUsername = originuser.getUsername();
+        }
+
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(loginUsername, coskey)
+        );
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         System.out.println("로그인에 성공했습니다5");
@@ -241,6 +261,11 @@ public class UserController {
     @GetMapping("/user/updateForm")
     public String UpdateForm() {
         return "user/updateForm";
+    }
+
+    @GetMapping("/user/withdrawForm")
+    public String withdrawForm() {
+        return "user/withdrawForm";
     }
 
 

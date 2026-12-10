@@ -68,7 +68,8 @@ public class BoardService {
         Board board = boardRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("글 삭제 실패: 게시글을 찾을 수 없습니다."));
 
-        if (board.getUser().getId() != loginUserId) {
+        // 탈퇴 유저(user == null)의 게시글은 누구도 삭제할 수 없도록 NPE 방어 포함
+        if (board.getUser() == null || board.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 게시글만 삭제할 수 있습니다.");
         }
         boardRepository.delete(board);
@@ -83,7 +84,8 @@ public class BoardService {
                     return new IllegalArgumentException("글 찾기 실패: 아이디 찾이 못함");
                 }); // 영속화 완료
 
-        if (board.getUser().getId() != loginUserId) {
+        // 탈퇴 유저(user == null)의 게시글은 누구도 수정할 수 없도록 NPE 방어 포함
+        if (board.getUser() == null || board.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 게시글만 수정할 수 있습니다.");
         }
 
@@ -145,7 +147,8 @@ public class BoardService {
         Reply reply = replyRepository.findById(replyId)
                 .orElseThrow(() -> new IllegalArgumentException("댓글 삭제 실패: 댓글을 찾을 수 없습니다."));
 
-        if (reply.getUser().getId() != loginUserId) {
+        // 탈퇴 유저(user == null)의 댓글은 누구도 삭제할 수 없도록 NPE 방어 포함
+        if (reply.getUser() == null || reply.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 댓글만 삭제할 수 있습니다.");
         }
         replyRepository.delete(reply);

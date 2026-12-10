@@ -98,4 +98,27 @@ class BoardServiceAuthTest {
 
         verify(replyRepository, times(1)).delete(reply);
     }
+
+    @Test
+    void 탈퇴한_유저의_게시글_수정이나_삭제시_NPE없이_AccessDeniedException이_발생한다() {
+        Board withdrawnBoard = Board.builder().id(20).title("익명 글").content("내용").user(null).build();
+        Board request = Board.builder().title("변조").content("변조").build();
+        when(boardRepository.findById(20)).thenReturn(Optional.of(withdrawnBoard));
+
+        assertThatThrownBy(() -> boardService.글수정하기(20, request, 1))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> boardService.글삭제하기(20, 1))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(boardRepository, never()).delete(any());
+    }
+
+    @Test
+    void 탈퇴한_유저의_댓글_삭제시_NPE없이_AccessDeniedException이_발생한다() {
+        Reply withdrawnReply = Reply.builder().id(200).content("익명 댓글").user(null).build();
+        when(replyRepository.findById(200)).thenReturn(Optional.of(withdrawnReply));
+
+        assertThatThrownBy(() -> boardService.댓글삭제(200, 1))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(replyRepository, never()).delete(any());
+    }
 }

@@ -31,4 +31,13 @@ public class GlobalExceptionHandler {
 
     }
 
+    @ExceptionHandler(value = IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseDto<String> handleIllegalArgumentException(IllegalArgumentException e) {
+        return new ResponseDto<String>(
+                HttpStatus.BAD_REQUEST.value(),
+                e.getMessage()
+        );
+    }
+
 }

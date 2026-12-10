@@ -15,10 +15,17 @@
                    class="form-control" placeholder="Enter username" id="username" readonly>
         </div>
 
+        <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->
+        <div class="form-group">
+            <label for="nickname">Nickname (작성자 표시 이름)</label>
+            <input type="text" th:value="${#authentication.principal.user.displayName}"
+                   class="form-control" placeholder="게시판에 표시될 닉네임을 입력하세요" id="nickname">
+        </div>
+
         <!-- 일반 회원가입 유저(oauth가 비어있을 때)만 비밀번호 수정 가능 -->
         <div class="form-group" th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
             <label for="password">Password:</label>
-            <input type="password" class="form-control" placeholder="Enter password" id="password">
+            <input type="password" class="form-control" placeholder="변경할 경우에만 새 비밀번호를 입력하세요" id="password">
         </div>
 
         <div class="form-group">
@@ -28,6 +35,17 @@
         </div>
     </form>
     <button id="btn-update" class="btn btn-primary">회원수정 완료</button>
+
+    <hr/>
+    <div class="mt-4">
+        <p class="text-danger small font-weight-bold mb-2">
+            * 주의 : 탈퇴 시 계정은 복구할 수 없으며, 작성하신 게시글과 댓글은 '탈퇴한 유저'로 남게 됩니다.
+        </p>
+        <div class="d-flex justify-content-between align-items-center border border-danger rounded p-3 bg-light">
+            <span class="font-weight-bold">회원탈퇴</span>
+            <a th:href="@{/user/withdrawForm}" class="btn btn-danger btn-sm">회원탈퇴</a>
+        </div>
+    </div>
 </div>
 
 <script th:src="@{/js/user.js}"></script>

@@ -3,8 +3,13 @@ package com.example.my_blog.service;
 
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -12,10 +17,22 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
 
 // 스프링이 컴포넌트 스캔을 통해서 Bean에 등록, IoC를 해줌
 @Service
 public class UserService {
+
+    @Autowired
+    private BoardRepository boardRepository;
+
+    @Autowired
+    private ReplyRepository replyRepository;
+
+    @Value("${kakao.admin-key}")
+    private String kakaoAdminKey;
 
     @Autowired
     private UserRepository userRepository;
@@ -45,38 +62,80 @@ public class UserService {
         String encPassword = encoder.encode(rawPassword); // 해쉬
         user.setPassword(encPassword);
         user.setRole(RoleType.USER);
+        // 닉네임 미입력 시 로그인 아이디를 기본 표시 이름으로 사용
+        if (user.getNickname() == null || user.getNickname().isBlank()) {
+            user.setNickname(user.getUsername());
+        } else {
+            user.setNickname(user.getNickname().trim());
+        }
         userRepository.save(user);
     }
 
     @Transactional
-    public void 회원수정(User user) {
+    public User 회원수정(User user) {
         // 수정시에는 영속성 컨텍스트 User 오브젝트를 영속화시키고, 영속화된 User 오브젝트를 수정
-        // select 를 해서 User 오브젝트를 DB로부터 가져오는 이유는 영속화를 하기 위해
-        // 영속화된 오브젝트를 변경하면 자동으로 DB에 update문을 날려주기 때문임.
         User persistance = userRepository.findById(user.getId()).orElseThrow(() -> {
-            return new IllegalArgumentException("회원 찾기 실패"); // user id값이 null일 수도 있으니
-
+            return new IllegalArgumentException("회원 찾기 실패");
         });
 
+        // 일반·카카오 회원 모두 닉네임 변경 가능
+        if (user.getNickname() != null && !user.getNickname().isBlank()) {
+            persistance.setNickname(user.getNickname().trim());
+        }
 
-        // 만약 user id값이 null 이 아닐 경우 정상적으로 persistance에
-        // userRepository에서 찾은 user id의 값이 할당될 것
-
-        // Validate 체크 ( if문 -> Ouath값이 kakao가 아니라서 null이거나 비어있으면 회원수정 x 패스워드 고정 )
-        // updateForm에선 물리적으로 수정못하게 했지만 postman이나 post를 통해 공격이 가능하기
-        // 때문에 아래 코드로 체크해주는 것이 중요
-        if (persistance.getOauth() == null || persistance.getOauth().equals("")) {
-            String rawPassword = user.getPassword(); // 1234 원문
-            String encPassword = encoder.encode(rawPassword); // 해쉬
-            persistance.setPassword(encPassword);
+        // 일반 가입 회원만 비밀번호 변경 허용 (비워두면 기존 비밀번호 유지한 채 닉네임만 수정 가능)
+        if (persistance.getOauth() == null || persistance.getOauth().isEmpty()) {
+            if (user.getPassword() != null && !user.getPassword().isBlank()) {
+                String encPassword = encoder.encode(user.getPassword());
+                persistance.setPassword(encPassword);
+            }
+        }
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
             persistance.setEmail(user.getEmail());
         }
-        persistance.setEmail(user.getEmail());
 
-        // 회원수정 함수 종료 시 => 서비스 종료 => 트랜잭션이 종료 => commit이 자동으로 됨
-        // 영속화된 persistance 객체의 변화가 감지 => 더티체킹 => update문을 날려줌
+        return persistance;
+    }
 
+    @Transactional
+    public void 회원탈퇴(int loginUserId, String rawPassword) {
+        User user = userRepository.findById(loginUserId)
+                .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
 
+        // 1. 일반 유저는 비밀번호 재확인, 카카오 유저는 앱 연결 끊기(Unlink) 수행
+        if (user.getOauth() == null || user.getOauth().isEmpty()) {
+            if (rawPassword == null || rawPassword.isBlank()
+                    || !encoder.matches(rawPassword, user.getPassword())) {
+                throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+            }
+        } else if ("kakao".equals(user.getOauth())) {
+            // 이메일에 '_'가 포함될 수 있으므로 반드시 마지막 '_' 뒤에서 카카오 회원번호 추출
+            int idx = user.getUsername().lastIndexOf("_");
+            Long kakaoId = Long.parseLong(user.getUsername().substring(idx + 1));
+            unlinkKakaoUser(kakaoId);
+        }
+
+        // 2. 게시글·댓글은 삭제하지 않고 작성자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
+        replyRepository.detachUser(loginUserId);
+        boardRepository.detachUser(loginUserId);
+        userRepository.deleteById(loginUserId);
+    }
+
+    // package-private으로 유지해 단위 테스트(@Spy)에서 외부 카카오 API 호출만 격리 모킹 가능
+    void unlinkKakaoUser(Long kakaoId) {
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("target_id_type", "user_id");
+        body.add("target_id", String.valueOf(kakaoId));
+
+        // Spring Boot 3.5 공식 동기 HTTP 클라이언트 RestClient로 Kakao Admin Key Unlink 호출
+        RestClient.create()
+                .post()
+                .uri("https://kapi.kakao.com/v1/user/unlink")
+                .header(HttpHeaders.AUTHORIZATION, "KakaoAK " + kakaoAdminKey)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
 

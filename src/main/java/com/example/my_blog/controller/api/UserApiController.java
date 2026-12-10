@@ -3,6 +3,7 @@ package com.example.my_blog.controller.api;
 
 import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.dto.ResponseDto;
+import com.example.my_blog.dto.UserWithdrawRequestDto;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.service.UserService;
@@ -18,11 +19,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 // 여긴 나중에 어플로도 사용 가능하기 때문에 data만 리턴할거기 때문에
 // @RestController
@@ -78,22 +77,37 @@ public class UserApiController {
         user.setId(loginUser.getId());
         user.setUsername(loginUser.getUsername());
 
-        userService.회원수정(user);
+        User updatedUser = userService.회원수정(user);
 
-        // 일반 가입 회원은 변경된 비밀번호로 재인증 후 Security 6 규칙에 따라 세션에 명시 저장
-        if (loginUser.getOauth() == null || loginUser.getOauth().isEmpty()) {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(user.getUsername(), user.getPassword())
-            );
-            SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
-            securityContext.setAuthentication(authentication);
-            SecurityContextHolder.setContext(securityContext);
-            securityContextRepository.saveContext(securityContext, request, response);
-        }
+        // 일반(비번 변경/미변경)·카카오 회원 모두 갱신된 닉네임이 세션에 즉시 반영되도록 SecurityContext 재저장
+        PrincipalDetail updatedPrincipal = new PrincipalDetail(updatedUser);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                updatedPrincipal, null, updatedPrincipal.getAuthorities()
+        );
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(authentication);
+        SecurityContextHolder.setContext(securityContext);
+        securityContextRepository.saveContext(securityContext, request, response);
 
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
     }
 
+
+    @DeleteMapping("/user")
+    public ResponseDto<Integer> withdraw(
+            @RequestBody(required = false) UserWithdrawRequestDto dto,
+            @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        String password = (dto != null) ? dto.getPassword() : null;
+        userService.회원탈퇴(principal.getUser().getId(), password);
+
+        // 탈퇴 직후 기존 세션과 SecurityContext를 즉시 무효화해 재접근 차단
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        new SecurityContextLogoutHandler().logout(request, response, auth);
+
+        return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
+    }
 
 
 

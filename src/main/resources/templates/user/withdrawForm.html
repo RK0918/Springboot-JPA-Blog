@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container">
+    <div class="alert alert-danger" role="alert">
+        <h5 class="alert-heading font-weight-bold">* 주의 (회원 탈퇴 안내)</h5>
+        <p class="mb-0">
+            탈퇴 시 계정은 즉시 삭제되어 복구할 수 없으며, 작성하신 게시글과 댓글은 삭제되지 않고
+            작성자가 <strong>'탈퇴한 유저'</strong>로 익명 표시됩니다.
+            (카카오 로그인 계정은 카카오 앱 연결도 함께 해제됩니다.)
+        </p>
+    </div>
+
+    <form>
+        <div class="form-group">
+            <label for="nickname">Nickname</label>
+            <input type="text" th:value="${#authentication.principal.user.displayName}"
+                   class="form-control" id="nickname" readonly>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email address</label>
+            <input type="email" th:value="${#authentication.principal.user.email}"
+                   class="form-control" id="email" readonly>
+        </div>
+
+        <!-- 일반 가입 회원만 본인 확인용 비밀번호 입력란 표시 -->
+        <div class="form-group" th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
+            <label for="withdraw-password">Password 확인:</label>
+            <input type="password" class="form-control"
+                   placeholder="본인 확인을 위해 비밀번호를 입력하세요" id="withdraw-password">
+        </div>
+    </form>
+
+    <div class="d-flex justify-content-between mt-3">
+        <button type="button" class="btn btn-secondary" onclick="history.back()">돌아가기</button>
+        <button type="button" id="btn-withdraw" class="btn btn-danger">회원탈퇴</button>
+    </div>
+</div>
+
+<!-- 기존 user.js의 #btn-withdraw 클릭 핸들러(DELETE /user)를 재사용 -->
+<script th:src="@{/js/user.js}"></script>
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>
