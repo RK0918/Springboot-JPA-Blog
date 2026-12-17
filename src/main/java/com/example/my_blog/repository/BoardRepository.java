@@ -14,6 +14,10 @@ public interface BoardRepository extends JpaRepository<Board, Integer> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Board b SET b.user = null WHERE b.user.id = :userId")
     void detachUser(@Param("userId") int userId);
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Board b SET b.count = b.count +1 WHERE b.id = :id")
+    void increaseCount(@Param("id") int id);
 }
 
 

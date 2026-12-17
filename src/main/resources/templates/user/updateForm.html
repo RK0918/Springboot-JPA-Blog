@@ -10,16 +10,9 @@
     <form>
         <input type="hidden" id="id" th:value="${#authentication.principal.user.id}"/>
         <div class="form-group">
-            <label for="username">Username</label>
+            <label for="username">ID</label>
             <input type="text" th:value="${#authentication.principal.user.username}"
                    class="form-control" placeholder="Enter username" id="username" readonly>
-        </div>
-
-        <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->
-        <div class="form-group">
-            <label for="nickname">Nickname (작성자 표시 이름)</label>
-            <input type="text" th:value="${#authentication.principal.user.displayName}"
-                   class="form-control" placeholder="게시판에 표시될 닉네임을 입력하세요" id="nickname">
         </div>
 
         <!-- 일반 회원가입 유저(oauth가 비어있을 때)만 비밀번호 수정 가능 -->
@@ -33,6 +26,14 @@
             <input type="email" th:value="${#authentication.principal.user.email}"
                    class="form-control" placeholder="Enter email" id="email" readonly>
         </div>
+
+        <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->
+        <div class="form-group">
+            <label for="nickname">닉네임 (활동명)</label>
+            <input type="text" th:value="${#authentication.principal.user.displayName}"
+                   class="form-control" placeholder="게시판에 표시될 닉네임을 입력하세요" id="nickname">
+        </div>
+
     </form>
     <button id="btn-update" class="btn btn-primary">회원수정 완료</button>
 

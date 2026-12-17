@@ -4,6 +4,7 @@ import com.example.my_blog.config.auth.PrincipalDetailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -50,6 +51,9 @@ public class SecurityConfig {
                         .requestMatchers("/").permitAll()
                         .requestMatchers("/js/**", "/css/**", "/image/**", "/dummy/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        // 글쓰기·수정 화면은 로그인 필수, 게시글 상세 조회(GET /board/{id})만 비로그인 허용
+                        .requestMatchers("/board/saveForm", "/board/*/updateForm").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/board/*").permitAll()
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

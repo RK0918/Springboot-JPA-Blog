@@ -25,7 +25,7 @@ public class BoardController {
     // spring에선 data를 가져갈 때, model이 필요 ->Model model
     // model.addAttribute("boards", boardServiice)
 
-    // @PageableDefault의 경우 DummyControlle 참고
+    // @PageableDefault의 경우 DummyController 참고
     @GetMapping({"", "/"}) // 아무것도 안적을 때, 슬래쉬(/) 두 가지 경우
     public String index(Model model, @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) { // 컨트롤러에서 세션을 어떻게 찾는지 ?
         // WEB-INF/views/index.jsp -> yml 참고  prefix, suffix , 글목록 최신순으로 오게 DESC
@@ -34,9 +34,10 @@ public class BoardController {
         return "index"; // viewResolver 작동 -> application.yml에서 설정한 prefix + index + suffix -> /WEB-INF/views + index + .jsp
     } // index 라는 페이지로 저 위에 boards 가 날아감 -> index에서 jstl을 통해 "$boards" 로 boards 데이터를 받음
 
-    // 컨트롤러에서 /board
+    // 게시물 클릭 -> 게시물 상세보기(fiindById())로 갈 때 조회수 증가 메서드 호출
     @GetMapping("/board/{id}")
     public String findById(@PathVariable int id, Model model) {
+        boardService.조회수증가(id);
         model.addAttribute("board", boardService.글상세보기(id));
         return "board/detail";
     }

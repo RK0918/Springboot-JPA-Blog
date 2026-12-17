@@ -13,12 +13,24 @@
 
             <!-- 왼쪽 2줄: 윗줄 글제목 / 아랫줄 작성자(닉네임 또는 탈퇴한 유저) + 작성일 -->
             <div class="board-list-left">
-                <div class="board-list-title" th:text="${board.title}">제목</div>
+                <div class="board-list-title d-flex align-items-center">
+                    <span class="text-truncate" th:text="${board.title}">제목</span>
+                    <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
+                          th:if="${!#lists.isEmpty(board.replys)}"
+                          th:text="${#lists.size(board.replys)}">0</span>
+                </div>
                 <div class="board-list-meta">
                     <span th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
                     <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
-                    <span class="ml-2" th:if="${board.createDate != null}"
-                          th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'yyyy.MM.dd')}">22:24</span>
+
+                    <small class="text-muted mr-2" th:if="${board.createDate != null}"
+                           th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'MM.dd HH:mm')}">19:40</small>
+                    <small class="text-muted" title="조회수">
+                        <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
+                             style="vertical-align: -2px; margin-right: 3px;"><span
+                            th:text="${board.count}">0</span>
+                    </small>
+
                 </div>
             </div>
 

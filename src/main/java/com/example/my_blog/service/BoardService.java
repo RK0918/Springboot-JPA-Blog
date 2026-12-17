@@ -153,6 +153,11 @@ public class BoardService {
         }
         replyRepository.delete(reply);
     }
+    
+    @Transactional
+    public void 조회수증가(int id) {
+        boardRepository.increaseCount(id);
+    }
 
 /* 전통적인 로그인방식
     @Transactional(readOnly = true) // Select 할때 트랜잭션 시작, 서비스 종료시에 트랜잭션 종료 (정합성 유지시킬 수 있음)

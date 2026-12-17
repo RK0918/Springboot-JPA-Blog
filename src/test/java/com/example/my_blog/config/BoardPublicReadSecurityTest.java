@@ -1,0 +1,66 @@
+package com.example.my_blog.config;
+
+import com.example.my_blog.controller.BoardController;
+import com.example.my_blog.model.Board;
+import com.example.my_blog.model.Reply;
+import com.example.my_blog.model.User;
+import com.example.my_blog.service.BoardService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.sql.Timestamp;
+import java.util.List;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(BoardController.class)
+@Import(SecurityConfig.class)
+class BoardPublicReadSecurityTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private BoardService boardService;
+
+    @Test
+    void 비로그인_사용자는_게시글_상세조회가_가능하고_detail_렌더링에_성공한다() throws Exception {
+        User author = User.builder().id(1).username("writer").nickname("작성자닉").build();
+        Reply reply = Reply.builder()
+                .id(10)
+                .content("댓글 테스트")
+                .user(author)
+                .createDate(new Timestamp(System.currentTimeMillis()))
+                .build();
+        Board board = Board.builder()
+                .id(1)
+                .title("공개 게시글")
+                .content("<p>본문 내용</p>")
+                .user(author)
+                .replys(List.of(reply))
+                .build();
+
+        when(boardService.글상세보기(1)).thenReturn(board);
+
+        mockMvc.perform(get("/board/1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("board/detail"));
+    }
+
+    @Test
+    void 비로그인_사용자는_글쓰기_및_수정_화면에_접근할_수_없다() throws Exception {
+        mockMvc.perform(get("/board/saveForm"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+
+        mockMvc.perform(get("/board/1/updateForm"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+    }
+}
