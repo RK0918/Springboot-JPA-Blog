@@ -22,11 +22,9 @@ body {
 }
 
 .cocomi-brand-icon {
-    width: 30px;
     height: 30px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(255, 255, 255, 0.75);
+    width: auto;
+    display: block;
 }
 
 .cocomi-footer {
@@ -37,13 +35,6 @@ body {
     border-top: 1px solid #bfdbfe;
     color: #1e3a5f;
     font-size: 0.92rem;
-}
-
-.cocomi-footer-icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    object-fit: cover;
 }
 
 .cocomi-footer-brand {
@@ -151,10 +142,8 @@ body {
 }
 
 .cocomi-login-logo {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    object-fit: cover;
+    height: 54px;
+    width: auto;
 }
 
 .cocomi-login-btn {
