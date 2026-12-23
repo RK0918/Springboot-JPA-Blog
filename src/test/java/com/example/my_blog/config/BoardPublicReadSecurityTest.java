@@ -104,8 +104,12 @@ class BoardPublicReadSecurityTest {
     }
 
     @Test
-    void 비로그인_사용자는_게시글_추천_API를_호출할_수_없다() throws Exception {
+    void 비로그인_사용자는_게시글_추천_및_알림_API를_호출할_수_없다() throws Exception {
         mockMvc.perform(post("/api/board/1/like"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+
+        mockMvc.perform(get("/api/notifications"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
     }

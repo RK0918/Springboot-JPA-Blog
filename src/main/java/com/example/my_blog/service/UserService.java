@@ -5,6 +5,7 @@ import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ public class UserService {
 
     @Autowired
     private BoardLikeRepository boardLikeRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
 
     @Autowired
     private ReplyRepository replyRepository;
@@ -191,7 +195,8 @@ public class UserService {
             unlinkKakaoUser(kakaoId);
         }
 
-        // 2. 추천 기록을 정리하고 게시글·댓글은 작성자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
+        // 2. 알림·추천 기록을 정리하고 게시글·댓글은 작성자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
+        notificationRepository.deleteByReceiverId(loginUserId);
         boardLikeRepository.deleteByUserId(loginUserId);
         replyRepository.detachUser(loginUserId);
         boardRepository.detachUser(loginUserId);

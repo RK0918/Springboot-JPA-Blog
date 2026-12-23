@@ -1,15 +1,18 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.dto.BoardLikeResponseDto;
+import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.model.Board;
 import com.example.my_blog.model.BoardLike;
 import com.example.my_blog.model.Category;
+import com.example.my_blog.model.Notification;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
+import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +46,9 @@ class BoardServiceAuthTest {
     @Mock
     private BoardLikeRepository boardLikeRepository;
 
+    @Mock
+    private NotificationRepository notificationRepository;
+
     @InjectMocks
     private BoardService boardService;
 
@@ -65,6 +71,7 @@ class BoardServiceAuthTest {
 
         boardService.글삭제하기(10, 1);
 
+        verify(notificationRepository, times(1)).deleteByBoardId(10);
         verify(boardLikeRepository, times(1)).deleteByBoardId(10);
         verify(boardRepository, times(1)).delete(board);
     }
@@ -275,5 +282,45 @@ class BoardServiceAuthTest {
 
         assertThat(picked).hasSize(3);
         assertThat(picked).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void 타인이_내_게시글에_댓글을_달면_알림이_생성되고_본인_댓글은_생성되지_않는다() {
+        User author = User.builder().id(1).username("author1").nickname("작성자").build();
+        Board board = Board.builder().id(10).title("테스트 글").user(author).build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+        when(replyRepository.mSave(anyInt(), eq(10), anyString())).thenReturn(1);
+
+        // 타인(2)이 댓글 작성 → 알림 생성
+        boardService.댓글쓰기(new ReplySaveRequestDto(2, 10, "잘 봤어요"), "방문자");
+        verify(notificationRepository, times(1)).save(any(Notification.class));
+
+        // 본인(1)이 댓글 작성 → 추가 알림 미생성
+        boardService.댓글쓰기(new ReplySaveRequestDto(1, 10, "자문자답"), "작성자");
+        verify(notificationRepository, times(1)).save(any(Notification.class));
+    }
+
+    @Test
+    void 게시글_추천이_10개에_도달하면_작성자에게_1회만_돌파_알림이_생성된다() {
+        User author = User.builder().id(1).username("author1").build();
+        User liker10 = User.builder().id(10).username("liker10").build();
+        User liker11 = User.builder().id(11).username("liker11").build();
+        Board board = Board.builder().id(55).title("인기 폭발 글").user(author).build();
+
+        when(boardRepository.findById(55)).thenReturn(Optional.of(board));
+        when(boardLikeRepository.findByBoardIdAndUserId(55, 10)).thenReturn(Optional.empty());
+        when(boardLikeRepository.countByBoardId(55)).thenReturn(10L);
+        when(notificationRepository.existsByBoardIdAndType(55, "POPULAR_10")).thenReturn(false);
+
+        boardService.좋아요토글(55, liker10);
+        verify(notificationRepository, times(1)).save(any(Notification.class));
+
+        // 이미 POPULAR_10 알림이 존재하는 상태에서 11번째 추천 → 중복 알림 없음
+        when(boardLikeRepository.findByBoardIdAndUserId(55, 11)).thenReturn(Optional.empty());
+        when(boardLikeRepository.countByBoardId(55)).thenReturn(11L);
+        when(notificationRepository.existsByBoardIdAndType(55, "POPULAR_10")).thenReturn(true);
+
+        boardService.좋아요토글(55, liker11);
+        verify(notificationRepository, times(1)).save(any(Notification.class));
     }
 }

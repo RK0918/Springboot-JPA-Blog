@@ -125,6 +125,10 @@ public class BoardController {
             Model model) {
         boardService.조회수증가(id);
         Integer loginUserId = (principal != null) ? principal.getUser().getId() : null;
+        if (loginUserId != null) {
+            // 해당 게시글에 대한 미읽음 알림은 글을 열어보는 즉시 자동 읽음 처리
+            boardService.게시글알림읽음처리(id, loginUserId);
+        }
         model.addAttribute("board", boardService.글상세보기(id));
         model.addAttribute("likeCount", boardService.좋아요수조회(id));
         model.addAttribute("liked", boardService.좋아요여부조회(id, loginUserId));

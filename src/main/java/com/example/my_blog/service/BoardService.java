@@ -2,16 +2,19 @@ package com.example.my_blog.service;
 
 
 import com.example.my_blog.dto.BoardLikeResponseDto;
+import com.example.my_blog.dto.NotificationDto;
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.model.Board;
 import com.example.my_blog.model.BoardLike;
 import com.example.my_blog.model.Category;
+import com.example.my_blog.model.Notification;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
+import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,10 +40,15 @@ import java.util.Optional;
 @RequiredArgsConstructor // 생성자
 public class BoardService {
 
+    private static final String NOTIFY_TYPE_REPLY = "REPLY";
+    private static final String NOTIFY_TYPE_POPULAR_10 = "POPULAR_10";
+    private static final long POPULAR_NOTIFY_THRESHOLD = 10L;
+
     private final BoardRepository boardRepository;
     private final ReplyRepository replyRepository;
     private final CategoryRepository categoryRepository;
     private final BoardLikeRepository boardLikeRepository;
+    private final NotificationRepository notificationRepository;
 
 
     @Transactional
@@ -167,7 +175,53 @@ public class BoardService {
         }
 
         long likeCount = boardLikeRepository.countByBoardId(boardId);
+
+        // 게시글이 추천 10개를 처음 돌파했을 때 작성자에게 1회만 알림 생성 (9↔10 재토글·11+ 중복 스팸 방지)
+        if (liked && likeCount >= POPULAR_NOTIFY_THRESHOLD && board.getUser() != null
+                && !notificationRepository.existsByBoardIdAndType(boardId, NOTIFY_TYPE_POPULAR_10)) {
+            String message = "'" + abbreviateTitle(board.getTitle()) + "' 글이 추천 10개를 돌파했습니다!";
+            notificationRepository.save(Notification.builder()
+                    .receiver(board.getUser())
+                    .board(board)
+                    .type(NOTIFY_TYPE_POPULAR_10)
+                    .message(message)
+                    .checked(false)
+                    .build());
+        }
+
         return new BoardLikeResponseDto(liked, likeCount);
+    }
+
+    private String abbreviateTitle(String title) {
+        if (title == null) {
+            return "";
+        }
+        String trimmed = title.trim();
+        return trimmed.length() > 30 ? trimmed.substring(0, 30) + "…" : trimmed;
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificationDto> 미읽음알림목록(int loginUserId) {
+        return notificationRepository.findTop20ByReceiverIdAndCheckedFalseOrderByIdDesc(loginUserId)
+                .stream()
+                .map(NotificationDto::from)
+                .toList();
+    }
+
+    @Transactional
+    public void 알림읽음처리(int notificationId, int loginUserId) {
+        notificationRepository.findByIdAndReceiverId(notificationId, loginUserId)
+                .ifPresent(n -> n.setChecked(true));
+    }
+
+    @Transactional
+    public void 전체알림읽음처리(int loginUserId) {
+        notificationRepository.markAllCheckedByReceiverId(loginUserId);
+    }
+
+    @Transactional
+    public void 게시글알림읽음처리(int boardId, int loginUserId) {
+        notificationRepository.markCheckedByReceiverIdAndBoardId(loginUserId, boardId);
     }
 
     @Transactional(readOnly = true)
@@ -212,6 +266,7 @@ public class BoardService {
         if (board.getUser() == null || board.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 게시글만 삭제할 수 있습니다.");
         }
+        notificationRepository.deleteByBoardId(id);
         boardLikeRepository.deleteByBoardId(id);
         boardRepository.delete(board);
     }
@@ -251,45 +306,28 @@ public class BoardService {
     // reply, boardId, principal(User오브젝트를 담고있음)
     @Transactional
     public void 댓글쓰기(ReplySaveRequestDto replySaveRequestDto) {
+        댓글쓰기(replySaveRequestDto, "회원");
+    }
 
-
-/* ReplyRepository에서 네이티브쿼리 작성시, 영속화할 필요가 없어짐
-
-        User user = userRepository.findById(replySaveRequestDto.getUserId())
-                .orElseThrow(() -> {
-                    return new IllegalArgumentException("댓글 쓰기 실패 : 유저 id 찾기 실패");
-                }); // 영속화 완료
-
-        Board board = boardRepository.findById(replySaveRequestDto.getBoardId())
-                .orElseThrow(() -> {
-                    return new IllegalArgumentException("댓글 쓰기 실패 : 게시글 id 찾기 실패");
-                }); // 영속화 완료
-
-
-        // dto로 인해 userRepository를 di해서 @AutoWired 해줌
-        // reply 객체를 따로 만들어줄건데 builder
-
-        Reply reply = Reply.builder()
-                .user(user)
-                .board(board)
-                .content(replySaveRequestDto.getContent())
-                .build();
-
-        // 아래 코드로도 가능한데 builder 패턴으로도 가능
-        // Reply reply = new Reply();
-        // reply.update(user, board, replySaveRequestDto.getContent());
-
-
-        replyRepository.save(reply);
-*/
-
-        // ReplyRepository에서 네이티브쿼리 작성시, 영속화할 필요가 없어짐
-        // dto 설정 -> repository에서 네이티브쿼리 작성
+    @Transactional
+    public void 댓글쓰기(ReplySaveRequestDto replySaveRequestDto, String commenterName) {
         int result = replyRepository.mSave(replySaveRequestDto.getUserId(), replySaveRequestDto.getBoardId(), replySaveRequestDto.getContent());
         System.out.println("boardService : " + result);
-        // 오브젝트를 출력하게되면 자동으로 toString()이 호출됨
 
-
+        // 타인이 내 게시글에 댓글을 단 경우에만 작성자에게 알림 생성 (본인 댓글·탈퇴 작성자 제외)
+        boardRepository.findById(replySaveRequestDto.getBoardId()).ifPresent(board -> {
+            if (board.getUser() != null && board.getUser().getId() != replySaveRequestDto.getUserId()) {
+                String actor = (commenterName == null || commenterName.isBlank()) ? "회원" : commenterName;
+                String message = actor + "님이 '" + abbreviateTitle(board.getTitle()) + "' 글에 댓글을 남겼습니다.";
+                notificationRepository.save(Notification.builder()
+                        .receiver(board.getUser())
+                        .board(board)
+                        .type(NOTIFY_TYPE_REPLY)
+                        .message(message)
+                        .checked(false)
+                        .build());
+            }
+        });
     }
 
     @Transactional

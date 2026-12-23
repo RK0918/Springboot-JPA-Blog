@@ -66,7 +66,7 @@ public class BoardApiController {
         replySaveRequestDto.setUserId(principal.getUser().getId());
         replySaveRequestDto.setBoardId(boardId);
 
-        boardService.댓글쓰기(replySaveRequestDto);
+        boardService.댓글쓰기(replySaveRequestDto, principal.getUser().getDisplayName());
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
     }
 

@@ -27,11 +27,166 @@ body {
     display: block;
 }
 
-/* 상단 네비게이션 통합검색 바 (PC 우측 정렬, 모바일 1줄 상시 노출) */
+/* 상단 네비게이션 우측 도구: 구름 알림종 + 통합검색 바 */
+.cocomi-nav-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.cocomi-noti-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.cocomi-cloud-bell-btn {
+    position: relative;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.cocomi-cloud-bell-btn:hover {
+    background-color: rgba(255, 255, 255, 0.26);
+}
+
+.cocomi-bell-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: #ef4444;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    line-height: 14px;
+    text-align: center;
+}
+
+.cocomi-noti-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 310px;
+    max-width: calc(100vw - 24px);
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    z-index: 1050;
+    overflow: hidden;
+}
+
+.cocomi-noti-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background-color: #f8fbff;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 0.88rem;
+    color: #1e293b;
+}
+
+.cocomi-noti-clear-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.cocomi-noti-clear-btn:hover {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.cocomi-noti-list {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.cocomi-noti-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background-color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.cocomi-noti-item:last-child {
+    border-bottom: none;
+}
+
+.cocomi-noti-item:hover {
+    background-color: #f8fbff;
+}
+
+.cocomi-noti-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.cocomi-noti-tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+}
+
+.cocomi-noti-tag.is-reply {
+    background-color: #eff6ff;
+    color: #2563eb;
+}
+
+.cocomi-noti-tag.is-popular {
+    background-color: #fef2f2;
+    color: #dc2626;
+}
+
+.cocomi-noti-time {
+    font-size: 0.72rem;
+    color: #94a3b8;
+}
+
+.cocomi-noti-msg {
+    font-size: 0.84rem;
+    color: #1f2937;
+    line-height: 1.4;
+    word-break: keep-all;
+}
+
+.cocomi-noti-empty {
+    padding: 24px 14px;
+    text-align: center;
+    font-size: 0.84rem;
+    color: #94a3b8;
+}
+
 .cocomi-global-search {
     display: inline-flex;
     align-items: stretch;
-    margin-left: auto;
 }
 
 .cocomi-global-search-select,
@@ -83,10 +238,20 @@ body {
 }
 
 @media (max-width: 767.98px) {
-    .cocomi-global-search {
+    .cocomi-nav-tools {
         width: 100%;
         margin-left: 0;
         margin-top: 8px;
+    }
+
+    .cocomi-noti-dropdown {
+        right: auto;
+        left: 0;
+    }
+
+    .cocomi-global-search {
+        flex: 1;
+        min-width: 0;
     }
 
     .cocomi-global-search-input {
@@ -496,6 +661,13 @@ body {
 }
 
 /* 메인 페이지 상단 구름 추천글 (카테고리 목록과 통일하되 좌측 포인트 라인으로만 살짝 구분) */
+.cocomi-random-sub {
+    margin-top: 2px;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: #94a3b8;
+}
+
 .cocomi-random-wrap {
     border-left: 3px solid #2563eb !important;
 }

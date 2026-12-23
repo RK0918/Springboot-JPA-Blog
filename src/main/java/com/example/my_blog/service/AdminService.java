@@ -7,6 +7,7 @@ import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
+import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class AdminService {
     private final ReplyRepository replyRepository;
     private final CategoryRepository categoryRepository;
     private final BoardLikeRepository boardLikeRepository;
+    private final NotificationRepository notificationRepository;
     private final UserService userService;
 
     @Transactional(readOnly = true)
@@ -78,6 +80,7 @@ public class AdminService {
     public void 관리자_게시글삭제(int boardId) {
         Board board = boardRepository.findById(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("삭제할 게시글을 찾을 수 없습니다."));
+        notificationRepository.deleteByBoardId(boardId);
         boardLikeRepository.deleteByBoardId(boardId);
         boardRepository.delete(board);
     }
@@ -111,6 +114,7 @@ public class AdminService {
             }
         }
 
+        notificationRepository.deleteByReceiverId(targetUserId);
         boardLikeRepository.deleteByUserId(targetUserId);
         replyRepository.detachUser(targetUserId);
         boardRepository.detachUser(targetUserId);

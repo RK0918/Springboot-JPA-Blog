@@ -3,6 +3,7 @@ package com.example.my_blog.service;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,9 @@ class UserServiceWithdrawTest {
     private BoardLikeRepository boardLikeRepository;
 
     @Mock
+    private NotificationRepository notificationRepository;
+
+    @Mock
     private ReplyRepository replyRepository;
 
     @Mock
@@ -52,6 +56,7 @@ class UserServiceWithdrawTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("비밀번호가 일치하지 않습니다.");
 
+        verify(notificationRepository, never()).deleteByReceiverId(anyInt());
         verify(boardLikeRepository, never()).deleteByUserId(anyInt());
         verify(replyRepository, never()).detachUser(anyInt());
         verify(boardRepository, never()).detachUser(anyInt());
@@ -66,7 +71,8 @@ class UserServiceWithdrawTest {
 
         userService.회원탈퇴(1, "correctPw");
 
-        InOrder inOrder = inOrder(boardLikeRepository, replyRepository, boardRepository, userRepository);
+        InOrder inOrder = inOrder(notificationRepository, boardLikeRepository, replyRepository, boardRepository, userRepository);
+        inOrder.verify(notificationRepository).deleteByReceiverId(1);
         inOrder.verify(boardLikeRepository).deleteByUserId(1);
         inOrder.verify(replyRepository).detachUser(1);
         inOrder.verify(boardRepository).detachUser(1);
@@ -90,8 +96,9 @@ class UserServiceWithdrawTest {
 
         userService.회원탈퇴(2, "");
 
-        InOrder inOrder = inOrder(userService, boardLikeRepository, replyRepository, boardRepository, userRepository);
+        InOrder inOrder = inOrder(userService, notificationRepository, boardLikeRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(userService).unlinkKakaoUser(987654321L);
+        inOrder.verify(notificationRepository).deleteByReceiverId(2);
         inOrder.verify(boardLikeRepository).deleteByUserId(2);
         inOrder.verify(replyRepository).detachUser(2);
         inOrder.verify(boardRepository).detachUser(2);
@@ -111,6 +118,7 @@ class UserServiceWithdrawTest {
         assertThatThrownBy(() -> userService.회원탈퇴(2, ""))
                 .isInstanceOf(RuntimeException.class);
 
+        verify(notificationRepository, never()).deleteByReceiverId(anyInt());
         verify(boardLikeRepository, never()).deleteByUserId(anyInt());
         verify(replyRepository, never()).detachUser(anyInt());
         verify(boardRepository, never()).detachUser(anyInt());

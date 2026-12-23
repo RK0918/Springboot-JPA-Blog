@@ -8,6 +8,7 @@ import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
+import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,9 @@ class AdminServiceTest {
     private BoardLikeRepository boardLikeRepository;
 
     @Mock
+    private NotificationRepository notificationRepository;
+
+    @Mock
     private UserService userService;
 
     @InjectMocks
@@ -66,6 +70,7 @@ class AdminServiceTest {
         adminService.관리자_유저강제탈퇴(7, 1);
 
         verify(userService, times(1)).unlinkKakaoUser(987654321L);
+        verify(notificationRepository, times(1)).deleteByReceiverId(7);
         verify(boardLikeRepository, times(1)).deleteByUserId(7);
         verify(replyRepository, times(1)).detachUser(7);
         verify(boardRepository, times(1)).detachUser(7);
@@ -82,6 +87,7 @@ class AdminServiceTest {
         adminService.관리자_게시글삭제(10);
         adminService.관리자_댓글삭제(20);
 
+        verify(notificationRepository, times(1)).deleteByBoardId(10);
         verify(boardLikeRepository, times(1)).deleteByBoardId(10);
         verify(boardRepository, times(1)).delete(board);
         verify(replyRepository, times(1)).delete(reply);
