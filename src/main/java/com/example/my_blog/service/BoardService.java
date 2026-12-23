@@ -55,6 +55,11 @@ public class BoardService {
     }
 
     @Transactional(readOnly = true)
+    public List<Board> 최신공지목록() {
+        return boardRepository.findTop5ByCategoryAdminOnlyTrueOrderByIdDesc();
+    }
+
+    @Transactional(readOnly = true)
     public List<Category> 작성가능카테고리목록(User user) {
         List<Category> all = categoryRepository.findAllByOrderByAdminOnlyDescIdAsc();
         if (user != null && user.getRole() == RoleType.ADMIN) {

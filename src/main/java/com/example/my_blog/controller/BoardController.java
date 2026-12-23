@@ -32,7 +32,13 @@ public class BoardController {
             Model model,
             @RequestParam(required = false) Integer categoryId,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        model.addAttribute("categories", boardService.전체카테고리목록());
+        var allCategories = boardService.전체카테고리목록();
+        var normalCategories = allCategories.stream().filter(c -> !c.isAdminOnly()).toList();
+        var noticeCategory = allCategories.stream().filter(c -> c.isAdminOnly()).findFirst().orElse(null);
+
+        model.addAttribute("categories", normalCategories);
+        model.addAttribute("noticeCategory", noticeCategory);
+        model.addAttribute("noticeBoards", boardService.최신공지목록());
         model.addAttribute("selectedCategoryId", categoryId);
         model.addAttribute("boards", boardService.글목록(categoryId, pageable));
         return "index";

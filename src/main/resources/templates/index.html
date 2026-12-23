@@ -4,86 +4,115 @@
 <body>
 <div th:replace="~{layout/header :: nav}"></div>
 
-<div class="container">
-    <!-- 카테고리(게시판 주제) 필터 탭 -->
-    <div class="category-bar mb-3" th:if="${categories != null and !categories.isEmpty()}">
-        <a th:href="@{/}"
-           class="category-pill"
-           th:classappend="${selectedCategoryId == null} ? 'active'">전체</a>
-        <a th:each="cat : ${categories}"
-           th:href="@{/(categoryId=${cat.id})}"
-           class="category-pill"
-           th:classappend="${selectedCategoryId != null and selectedCategoryId == cat.id} ? 'active'">
-            <span th:text="${cat.adminOnly ? '📢 ' + cat.name : cat.name}">카테고리</span>
-        </a>
-    </div>
-
-    <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
-        <!-- 행 전체(제목·작성자·여백)를 클릭해 상세보기로 이동 -->
-        <a th:each="board : ${boards.content}"
-           th:href="@{/board/{id}(id=${board.id})}"
-           class="board-list-item"
-           th:classappend="${board.category != null and board.category.adminOnly} ? 'board-list-notice'">
-
-            <!-- 왼쪽 2줄: 윗줄 글제목 / 아랫줄 작성자(닉네임 또는 탈퇴한 유저) + 작성일 -->
-            <div class="board-list-left">
-                <div class="board-list-title d-flex align-items-center">
-                    <span th:if="${board.category != null}"
-                          class="badge mr-2 flex-shrink-0"
-                          th:classappend="${board.category.adminOnly} ? 'badge-primary' : 'badge-light border text-primary'"
-                          th:text="${board.category.name}">공지사항</span>
-                    <span class="text-truncate" th:text="${board.title}">제목</span>
-                    <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
-                          th:if="${!#lists.isEmpty(board.replys)}"
-                          th:text="${#lists.size(board.replys)}">0</span>
-                </div>
-                <div class="board-list-meta">
-                    <strong class="text-dark mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
-                    <span th:if="${board.user == null}" class="withdrawn-user mr-1">탈퇴한 유저</span>
-
-                    <small class="text-muted mr-2" th:if="${board.createDate != null}"
-                           th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'MM.dd HH:mm')}">19:40</small>
-                    <small class="text-muted" title="조회수">
-                        <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
-                             style="vertical-align: -2px; margin-right: 3px;"><span
-                            th:text="${board.count}">0</span>
-                    </small>
-
+<div class="container-fluid cocomi-main-wrap">
+    <div class="row">
+        <!-- 1. 왼쪽 세로 카테고리 사이드바 -->
+        <aside class="col-lg-2 col-md-3 mb-3">
+            <div class="cocomi-side-card">
+                <div class="cocomi-side-header">게시판</div>
+                <div class="cocomi-category-list">
+                    <a th:href="@{/}"
+                       class="cocomi-category-item"
+                       th:classappend="${selectedCategoryId == null} ? 'active'">전체 글</a>
+                    <a th:each="cat : ${categories}"
+                       th:href="@{/(categoryId=${cat.id})}"
+                       class="cocomi-category-item"
+                       th:classappend="${selectedCategoryId != null and selectedCategoryId == cat.id} ? 'active'"
+                       th:text="${cat.name}">자유게시판</a>
                 </div>
             </div>
+        </aside>
 
-            <!-- 공지사항(adminOnly)은 목록에서 썸네일을 숨겨 제목 중심으로 깔끔하게 노출 (상세보기에서만 이미지 표시) -->
-            <th:block th:if="${board.category == null or !board.category.adminOnly}">
-                <!-- 오른쪽: 본문에 이미지가 있는 경우에만 2줄 높이 썸네일 표시 -->
-                <div class="board-list-thumb"></div>
+        <!-- 2. 가운데 메인 게시글 목록 -->
+        <main class="col-lg-7 col-md-9 mb-3">
+            <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
+                <!-- 행 전체(제목·작성자·여백)를 클릭해 상세보기로 이동 -->
+                <a th:each="board : ${boards.content}"
+                   th:href="@{/board/{id}(id=${board.id})}"
+                   class="board-list-item"
+                   th:classappend="${board.category != null and board.category.adminOnly} ? 'board-list-notice'">
 
-                <!-- 게시글 원본 HTML 문자열 보관 (th:text로 이스케이프 처리 후 JS에서 첫 이미지만 추출) -->
-                <div class="board-content" style="display:none;" th:text="${board.content}"></div>
-            </th:block>
-        </a>
-    </div>
+                    <!-- 왼쪽 2줄: 윗줄 카테고리+글제목 / 아랫줄 작성자(볼드) + 작성일 + 조회수 -->
+                    <div class="board-list-left">
+                        <div class="board-list-title d-flex align-items-center">
+                            <span th:if="${board.category != null}"
+                                  class="badge mr-2 flex-shrink-0"
+                                  th:classappend="${board.category.adminOnly} ? 'badge-primary' : 'badge-light border text-primary'"
+                                  th:text="${board.category.name}">공지사항</span>
+                            <span class="text-truncate" th:text="${board.title}">제목</span>
+                            <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
+                                  th:if="${!#lists.isEmpty(board.replys)}"
+                                  th:text="${#lists.size(board.replys)}">0</span>
+                        </div>
+                        <div class="board-list-meta">
+                            <strong class="text-dark mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
+                            <span th:if="${board.user == null}" class="withdrawn-user mr-1">탈퇴한 유저</span>
 
-    <div class="text-center text-muted py-5" th:if="${boards.content.isEmpty()}">
-        아직 작성된 게시글이 없습니다.
-    </div>
+                            <small class="text-muted mr-2" th:if="${board.createDate != null}"
+                                   th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'MM.dd HH:mm')}">19:40</small>
+                            <small class="text-muted" title="조회수">
+                                <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
+                                     style="vertical-align: -2px; margin-right: 3px;"><span
+                                    th:text="${board.count}">0</span>
+                            </small>
+                        </div>
+                    </div>
 
-    <!-- Pagination 중앙 정렬 + 우측 끝 Previous/Next 동일 스타일 글쓰기 버튼 -->
-    <div class="board-bottom-bar">
-        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
-            <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
-                <a class="page-link" th:href="@{/(page=${boards.number - 1}, categoryId=${selectedCategoryId})}">Previous</a>
-            </li>
-            <li class="page-item disabled">
-                <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
-            </li>
-            <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
-                <a class="page-link" th:href="@{/(page=${boards.number + 1}, categoryId=${selectedCategoryId})}">Next</a>
-            </li>
-        </ul>
-        <a th:href="@{/board/saveForm(categoryId=${selectedCategoryId})}" class="btn-write-square">
-            <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
-            <span>글쓰기</span>
-        </a>
+                    <!-- 공지사항(adminOnly)은 목록에서 썸네일을 숨겨 제목 중심으로 깔끔하게 노출 (상세보기에서만 이미지 표시) -->
+                    <th:block th:if="${board.category == null or !board.category.adminOnly}">
+                        <div class="board-list-thumb"></div>
+                        <div class="board-content" style="display:none;" th:text="${board.content}"></div>
+                    </th:block>
+                </a>
+            </div>
+
+            <div class="text-center text-muted py-5 bg-white border rounded mb-3" th:if="${boards.content.isEmpty()}">
+                아직 작성된 게시글이 없습니다.
+            </div>
+
+            <!-- Pagination 중앙 정렬 + 우측 끝 Previous/Next 동일 스타일 글쓰기 버튼 -->
+            <div class="board-bottom-bar">
+                <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+                    <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/(page=${boards.number - 1}, categoryId=${selectedCategoryId})}">Previous</a>
+                    </li>
+                    <li class="page-item disabled">
+                        <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
+                    </li>
+                    <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/(page=${boards.number + 1}, categoryId=${selectedCategoryId})}">Next</a>
+                    </li>
+                </ul>
+                <a th:href="@{/board/saveForm(categoryId=${selectedCategoryId})}" class="btn-write-square">
+                    <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
+                    <span>글쓰기</span>
+                </a>
+            </div>
+        </main>
+
+        <!-- 3. 맨 오른쪽 공지사항 전용 사이드바 (제목 중심, 이미지 미표시) -->
+        <aside class="col-lg-3 col-md-12 mb-3">
+            <div class="cocomi-side-card cocomi-notice-card">
+                <div class="cocomi-side-header cocomi-notice-header d-flex justify-content-between align-items-center">
+                    <span>📢 공지사항</span>
+                    <a th:if="${noticeCategory != null}"
+                       th:href="@{/(categoryId=${noticeCategory.id})}"
+                       class="small text-primary font-weight-normal">전체보기</a>
+                </div>
+                <div class="cocomi-notice-list" th:if="${noticeBoards != null and !noticeBoards.isEmpty()}">
+                    <a th:each="notice : ${noticeBoards}"
+                       th:href="@{/board/{id}(id=${notice.id})}"
+                       class="cocomi-notice-item">
+                        <span class="cocomi-notice-title text-truncate" th:text="${notice.title}">공지 제목</span>
+                        <small class="text-muted flex-shrink-0 ml-2" th:if="${notice.createDate != null}"
+                               th:text="${#dates.format(notice.createDate, 'MM.dd')}">12.23</small>
+                    </a>
+                </div>
+                <div class="p-3 text-center text-muted small" th:if="${noticeBoards == null or noticeBoards.isEmpty()}">
+                    등록된 공지사항이 없습니다.
+                </div>
+            </div>
+        </aside>
     </div>
 </div>
 
