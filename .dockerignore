@@ -1,0 +1,7 @@
+# 화이트리스트 방식: 최종 실행 JAR 외 모든 로컬 파일·비밀설정(.env, application-local.yml) 차단
+*
+!build/
+build/*
+!build/libs/
+build/libs/*
+!build/libs/my-blog-0.0.1-SNAPSHOT.jar
