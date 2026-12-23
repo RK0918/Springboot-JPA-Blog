@@ -6,53 +6,72 @@
 <body>
 <div th:replace="~{layout/header :: nav}"></div>
 
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container pb-4">
+    <!-- 상단 헤더: 다른 COCOmi 페이지와 동일한 블루 라인 헤더 -->
+    <div class="board-category-heading d-flex justify-content-between align-items-end mb-3">
         <h3 class="font-weight-bold mb-0">관리자 대시보드</h3>
-        <a th:href="@{/}" class="btn btn-outline-primary btn-sm">메인으로</a>
+        <a th:href="@{/}" class="small text-muted">‹ 메인으로</a>
     </div>
 
-    <!-- 0. 카테고리(게시판 주제) 관리 -->
-    <div class="card mb-4">
-        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
-            <span>카테고리(게시판 주제) 관리</span>
-            <span class="badge badge-primary" th:text="|${#lists.size(categories)}개|">0개</span>
+    <!-- 한눈에 보는 요약 카드 (클릭 시 해당 섹션으로 이동) -->
+    <div class="admin-stats-grid mb-4">
+        <a href="#sec-categories" class="admin-stat-card">
+            <span class="admin-stat-label">게시판</span>
+            <span class="admin-stat-value" th:text="${#lists.size(categories)}">0</span>
+        </a>
+        <a href="#sec-users" class="admin-stat-card">
+            <span class="admin-stat-label">회원</span>
+            <span class="admin-stat-value" th:text="${#lists.size(users)}">0</span>
+        </a>
+        <a href="#sec-boards" class="admin-stat-card">
+            <span class="admin-stat-label">게시글</span>
+            <span class="admin-stat-value" th:text="${#lists.size(boards)}">0</span>
+        </a>
+        <a href="#sec-replies" class="admin-stat-card">
+            <span class="admin-stat-label">댓글</span>
+            <span class="admin-stat-value" th:text="${#lists.size(replies)}">0</span>
+        </a>
+    </div>
+
+    <!-- 1. 카테고리(게시판 주제) 관리 -->
+    <section id="sec-categories" class="admin-panel mb-4">
+        <div class="admin-panel-header">
+            <span class="admin-panel-title">카테고리 관리</span>
+            <span class="admin-count-pill" th:text="|${#lists.size(categories)}개|">0개</span>
         </div>
-        <div class="card-body border-bottom">
-            <div class="form-inline flex-wrap" style="gap: 10px;">
-                <input type="text" id="new-category-name" class="form-control form-control-sm"
-                       placeholder="새 게시판 이름 (예: 자유게시판, Q&amp;A)" style="min-width: 240px;">
-                <div class="custom-control custom-checkbox">
-                    <input type="checkbox" class="custom-control-input" id="new-category-admin-only">
-                    <label class="custom-control-label small" for="new-category-admin-only">관리자만 글쓰기</label>
-                </div>
-                <button type="button" class="btn btn-primary btn-sm" onclick="createCategory()">카테고리 추가</button>
-            </div>
+        <div class="admin-create-bar">
+            <input type="text" id="new-category-name" class="form-control form-control-sm admin-create-input"
+                   placeholder="새 게시판 이름 (예: 자유게시판, 질문게시판)">
+            <label class="admin-checkbox-label mb-0" for="new-category-admin-only">
+                <input type="checkbox" id="new-category-admin-only">
+                <span>관리자만 글쓰기</span>
+            </label>
+            <button type="button" class="detail-action-btn detail-action-primary" onclick="createCategory()">카테고리 추가</button>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead class="thead-light">
+            <table class="table admin-table mb-0">
+                <thead>
                 <tr>
-                    <th>ID</th>
+                    <th class="admin-col-id">ID</th>
                     <th>게시판 이름</th>
-                    <th>글쓰기 권한</th>
-                    <th class="text-right">관리</th>
+                    <th class="admin-col-nowrap">글쓰기 권한</th>
+                    <th class="admin-col-action text-right">관리</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="c : ${categories}">
-                    <td th:text="${c.id}">1</td>
-                    <td class="font-weight-bold" th:text="${c.name}">공지사항</td>
-                    <td>
-                        <span class="badge"
-                              th:classappend="${c.adminOnly} ? 'badge-warning' : 'badge-info'"
+                    <td class="admin-col-id text-muted" th:text="${c.id}">1</td>
+                    <td class="font-weight-bold text-dark" th:text="${c.name}">공지사항</td>
+                    <td class="admin-col-nowrap">
+                        <span class="admin-pill"
+                              th:classappend="${c.adminOnly} ? 'is-admin' : 'is-primary'"
                               th:text="${c.adminOnly ? '관리자 전용' : '전체 회원'}">전체 회원</span>
                     </td>
-                    <td class="text-right">
-                        <span class="badge badge-secondary" th:if="${c.name == '공지사항'}">기본</span>
+                    <td class="admin-col-action text-right">
+                        <span class="admin-pill is-muted" th:if="${c.name == '공지사항'}">기본</span>
                         <button th:if="${c.name != '공지사항'}"
                                 type="button"
-                                class="btn btn-outline-danger btn-sm"
+                                class="reply-delete-btn"
                                 th:data-id="${c.id}"
                                 th:data-name="${c.name}"
                                 onclick="adminDelete('/api/admin/categories/' + this.dataset.id, '카테고리 [' + this.dataset.name + ']을(를) 삭제')">
@@ -63,43 +82,47 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <!-- 1. 회원 관리 -->
-    <div class="card mb-4">
-        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
-            <span>회원 관리</span>
-            <span class="badge badge-primary" th:text="|${#lists.size(users)}명|">0명</span>
+    <!-- 2. 회원 관리 -->
+    <section id="sec-users" class="admin-panel mb-4">
+        <div class="admin-panel-header">
+            <span class="admin-panel-title">회원 관리</span>
+            <span class="admin-count-pill" th:text="|${#lists.size(users)}명|">0명</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead class="thead-light">
+            <table class="table admin-table mb-0">
+                <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>닉네임</th>
+                    <th class="admin-col-id">ID</th>
+                    <th class="admin-col-nowrap">닉네임</th>
                     <th>로그인 아이디</th>
-                    <th>유형</th>
-                    <th>권한</th>
-                    <th class="text-right">관리</th>
+                    <th class="admin-col-nowrap">유형</th>
+                    <th class="admin-col-nowrap">권한</th>
+                    <th class="admin-col-action text-right">관리</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="u : ${users}">
-                    <td th:text="${u.id}">1</td>
-                    <td th:text="${u.displayName}">닉네임</td>
-                    <td class="text-muted small" th:text="${u.username}">username</td>
-                    <td th:text="${#strings.isEmpty(u.oauth) ? '일반' : u.oauth}">일반</td>
-                    <td>
-                        <span class="badge"
-                              th:classappend="${u.role.name() == 'ADMIN'} ? 'badge-warning' : 'badge-secondary'"
+                    <td class="admin-col-id text-muted" th:text="${u.id}">1</td>
+                    <td class="admin-col-nowrap font-weight-bold text-dark" th:text="${u.displayName}">닉네임</td>
+                    <td class="text-muted small admin-cell-ellipsis" th:title="${u.username}" th:text="${u.username}">username</td>
+                    <td class="admin-col-nowrap">
+                        <span class="admin-pill"
+                              th:classappend="${#strings.isEmpty(u.oauth)} ? 'is-muted' : 'is-kakao'"
+                              th:text="${#strings.isEmpty(u.oauth) ? '일반' : u.oauth}">일반</span>
+                    </td>
+                    <td class="admin-col-nowrap">
+                        <span class="admin-pill"
+                              th:classappend="${u.role.name() == 'ADMIN'} ? 'is-admin' : 'is-muted'"
                               th:text="${u.role}">USER</span>
                     </td>
-                    <td class="text-right">
-                        <span class="badge badge-info"
+                    <td class="admin-col-action text-right">
+                        <span class="admin-pill is-primary"
                               th:if="${u.id == #authentication.principal.user.id}">본인</span>
                         <button th:if="${u.id != #authentication.principal.user.id}"
                                 type="button"
-                                class="btn btn-outline-danger btn-sm"
+                                class="reply-delete-btn"
                                 th:onclick="|adminDelete('/api/admin/users/' + ${u.id}, '유저 #' + ${u.id} + '을(를) 강제 탈퇴')|">
                             강제 탈퇴
                         </button>
@@ -108,42 +131,42 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <!-- 2. 게시글 관리 -->
-    <div class="card mb-4">
-        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
-            <span>게시글 관리</span>
-            <span class="badge badge-primary" th:text="|${#lists.size(boards)}개|">0개</span>
+    <!-- 3. 게시글 관리 -->
+    <section id="sec-boards" class="admin-panel mb-4">
+        <div class="admin-panel-header">
+            <span class="admin-panel-title">게시글 관리</span>
+            <span class="admin-count-pill" th:text="|${#lists.size(boards)}개|">0개</span>
         </div>
-        <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead class="thead-light">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(boards)}">
+            <table class="table admin-table mb-0">
+                <thead>
                 <tr>
-                    <th>ID</th>
+                    <th class="admin-col-id">ID</th>
                     <th>제목</th>
-                    <th>작성자</th>
-                    <th>작성일</th>
-                    <th class="text-right">관리</th>
+                    <th class="admin-col-nowrap">작성자</th>
+                    <th class="admin-col-nowrap">작성일</th>
+                    <th class="admin-col-action text-right">관리</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="b : ${boards}">
-                    <td th:text="${b.id}">1</td>
-                    <td>
-                        <span th:if="${b.category != null}" class="badge badge-light border text-primary mr-1"
+                    <td class="admin-col-id text-muted" th:text="${b.id}">1</td>
+                    <td class="admin-cell-title">
+                        <span th:if="${b.category != null}" class="cocomi-random-cat mr-1"
                               th:text="${b.category.name}">공지사항</span>
-                        <a th:href="@{/board/{id}(id=${b.id})}" th:text="${b.title}">제목</a>
+                        <a th:href="@{/board/{id}(id=${b.id})}" class="admin-link" th:text="${b.title}">제목</a>
                     </td>
-                    <td>
-                        <span th:if="${b.user != null}" th:text="${b.user.displayName}">작성자</span>
+                    <td class="admin-col-nowrap">
+                        <span class="board-list-author" th:if="${b.user != null}" th:text="${b.user.displayName}">작성자</span>
                         <span th:if="${b.user == null}" class="withdrawn-user">탈퇴한 유저</span>
                     </td>
-                    <td class="text-muted small"
+                    <td class="admin-col-nowrap text-muted small"
                         th:text="${b.createDate != null ? #dates.format(b.createDate, 'yyyy.MM.dd HH:mm') : '-'}">-</td>
-                    <td class="text-right">
+                    <td class="admin-col-action text-right">
                         <button type="button"
-                                class="btn btn-outline-danger btn-sm"
+                                class="reply-delete-btn"
                                 th:onclick="|adminDelete('/api/admin/boards/' + ${b.id}, '게시글 #' + ${b.id} + '을(를) 삭제')|">
                             삭제
                         </button>
@@ -152,40 +175,41 @@
                 </tbody>
             </table>
         </div>
-    </div>
+        <div class="reply-empty" th:if="${#lists.isEmpty(boards)}">등록된 게시글이 없습니다.</div>
+    </section>
 
-    <!-- 3. 댓글 관리 -->
-    <div class="card mb-4">
-        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
-            <span>댓글 관리</span>
-            <span class="badge badge-primary" th:text="|${#lists.size(replies)}개|">0개</span>
+    <!-- 4. 댓글 관리 -->
+    <section id="sec-replies" class="admin-panel mb-4">
+        <div class="admin-panel-header">
+            <span class="admin-panel-title">댓글 관리</span>
+            <span class="admin-count-pill" th:text="|${#lists.size(replies)}개|">0개</span>
         </div>
-        <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead class="thead-light">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(replies)}">
+            <table class="table admin-table mb-0">
+                <thead>
                 <tr>
-                    <th>ID</th>
+                    <th class="admin-col-id">ID</th>
                     <th>댓글 내용</th>
-                    <th>글 번호</th>
-                    <th>작성자</th>
-                    <th class="text-right">관리</th>
+                    <th class="admin-col-nowrap">글 번호</th>
+                    <th class="admin-col-nowrap">작성자</th>
+                    <th class="admin-col-action text-right">관리</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="r : ${replies}">
-                    <td th:text="${r.id}">1</td>
-                    <td th:text="${r.content}">댓글 내용</td>
-                    <td>
+                    <td class="admin-col-id text-muted" th:text="${r.id}">1</td>
+                    <td class="admin-cell-ellipsis" th:title="${r.content}" th:text="${r.content}">댓글 내용</td>
+                    <td class="admin-col-nowrap">
                         <a th:if="${r.board != null}" th:href="@{/board/{id}(id=${r.board.id})}"
-                           th:text="|#${r.board.id}|">#1</a>
+                           class="admin-link small" th:text="|#${r.board.id}|">#1</a>
                     </td>
-                    <td>
-                        <span th:if="${r.user != null}" th:text="${r.user.displayName}">작성자</span>
+                    <td class="admin-col-nowrap">
+                        <span class="board-list-author" th:if="${r.user != null}" th:text="${r.user.displayName}">작성자</span>
                         <span th:if="${r.user == null}" class="withdrawn-user">탈퇴한 유저</span>
                     </td>
-                    <td class="text-right">
+                    <td class="admin-col-action text-right">
                         <button type="button"
-                                class="btn btn-outline-danger btn-sm"
+                                class="reply-delete-btn"
                                 th:onclick="|adminDelete('/api/admin/replies/' + ${r.id}, '댓글 #' + ${r.id} + '을(를) 삭제')|">
                             삭제
                         </button>
@@ -194,7 +218,8 @@
                 </tbody>
             </table>
         </div>
-    </div>
+        <div class="reply-empty" th:if="${#lists.isEmpty(replies)}">등록된 댓글이 없습니다.</div>
+    </section>
 </div>
 
 <script>
