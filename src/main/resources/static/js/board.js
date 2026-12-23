@@ -41,7 +41,7 @@ let index = {
             dataType : "json"
         }).done(function(resp){
             alert("글쓰기 완료");
-            location.href = "/?categoryId=" + categoryId;
+            location.href = "/board/category/" + categoryId;
         }).fail(function(xhr){
             let msg = (xhr.responseJSON && xhr.responseJSON.data)
                 ? xhr.responseJSON.data

@@ -55,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                         // 글쓰기·수정 화면은 로그인 필수, 게시글 상세 조회(GET /board/{id})만 비로그인 허용
                         .requestMatchers("/board/saveForm", "/board/*/updateForm").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/board/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/board/*", "/board/category/*").permitAll()
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

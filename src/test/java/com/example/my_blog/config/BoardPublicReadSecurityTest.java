@@ -2,6 +2,7 @@ package com.example.my_blog.config;
 
 import com.example.my_blog.controller.BoardController;
 import com.example.my_blog.model.Board;
+import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.User;
 import com.example.my_blog.service.BoardService;
@@ -9,12 +10,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.sql.Timestamp;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -65,11 +70,17 @@ class BoardPublicReadSecurityTest {
     }
 
     @Test
-    void 비로그인_사용자도_게시판_목록_페이지에_접근할_수_있다() throws Exception {
+    void 비로그인_사용자도_게시판_목록과_개별_카테고리_페이지에_접근할_수_있다() throws Exception {
         when(boardService.전체카테고리목록()).thenReturn(List.of());
+        when(boardService.카테고리조회(2)).thenReturn(Category.builder().id(2).name("자유게시판").adminOnly(false).build());
+        when(boardService.글목록(eq(2), any(Pageable.class))).thenReturn(Page.empty());
 
         mockMvc.perform(get("/boards"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/categories"));
+
+        mockMvc.perform(get("/board/category/2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("board/category"));
     }
 }

@@ -12,9 +12,8 @@
 
         <div class="cocomi-board-grid" th:if="${categories != null and !categories.isEmpty()}">
             <a th:each="cat : ${categories}"
-               th:href="@{/(categoryId=${cat.id})}"
+               th:href="@{/board/category/{id}(id=${cat.id})}"
                class="cocomi-board-grid-link"
-               th:classappend="${cat.adminOnly} ? 'is-notice'"
                th:text="${cat.name}">자유게시판</a>
         </div>
 

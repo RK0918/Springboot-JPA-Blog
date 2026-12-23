@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container">
+    <!-- 카테고리 전용 페이지: 좌측 사이드바 없이 깔끔한 풀폭 + 페이지당 최대 20개 노출 -->
+    <div class="board-category-heading d-flex justify-content-between align-items-end mb-3">
+        <h3 class="font-weight-bold mb-0" th:text="${category.name}">자유게시판</h3>
+        <a th:href="@{/boards}" class="small text-muted">게시판 목록 ›</a>
+    </div>
+
+    <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
+        <a th:each="board : ${boards.content}"
+           th:href="@{/board/{id}(id=${board.id})}"
+           class="board-list-item"
+           th:classappend="${category.adminOnly} ? 'board-list-notice'">
+
+            <div class="board-list-left">
+                <div class="board-list-title d-flex align-items-center">
+                    <span class="text-truncate" th:text="${board.title}">제목</span>
+                    <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
+                          th:if="${!#lists.isEmpty(board.replys)}"
+                          th:text="${#lists.size(board.replys)}">0</span>
+                </div>
+                <div class="board-list-meta">
+                    <strong class="text-dark mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
+                    <span th:if="${board.user == null}" class="withdrawn-user mr-1">탈퇴한 유저</span>
+
+                    <small class="text-muted mr-2" th:if="${board.createDate != null}"
+                           th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'MM.dd HH:mm')}">19:40</small>
+                    <small class="text-muted" title="조회수">
+                        <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
+                             style="vertical-align: -2px; margin-right: 3px;"><span
+                            th:text="${board.count}">0</span>
+                    </small>
+                </div>
+            </div>
+
+            <!-- 공지사항은 목록에서 썸네일 숨김 -->
+            <th:block th:if="${!category.adminOnly}">
+                <div class="board-list-thumb"></div>
+                <div class="board-content" style="display:none;" th:text="${board.content}"></div>
+            </th:block>
+        </a>
+    </div>
+
+    <div class="text-center text-muted py-5 bg-white border rounded mb-3" th:if="${boards.content.isEmpty()}">
+        아직 작성된 게시글이 없습니다.
+    </div>
+
+    <!-- Pagination (최대 20개/페이지) + 우측 끝 글쓰기 버튼 -->
+    <div class="board-bottom-bar">
+        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+            <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number - 1})}">Previous</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
+            </li>
+            <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number + 1})}">Next</a>
+            </li>
+        </ul>
+        <a th:if="${canWrite}"
+           th:href="@{/board/saveForm(categoryId=${category.id})}"
+           class="btn-write-square">
+            <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
+            <span>글쓰기</span>
+        </a>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $(".board-list-item").each(function() {
+            let content = $(this).find(".board-content").text();
+            let html = $("<div>").html(content);
+            let image = html.find("img").first();
+
+            if (image.length > 0) {
+                let thumbImg = image.clone().removeAttr("style width height");
+                $(this).find(".board-list-thumb").append(thumbImg).addClass("has-thumb");
+            }
+        });
+    });
+</script>
+
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

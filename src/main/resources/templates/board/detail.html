@@ -12,7 +12,7 @@
 
     <!-- 글 제목 위 대형 카테고리 헤더 (클릭 시 해당 카테고리 글 목록으로 이동) -->
     <div class="board-category-heading mb-3">
-        <a th:href="${board.category != null} ? @{/(categoryId=${board.category.id})} : @{/}"
+        <a th:href="${board.category != null} ? @{/board/category/{id}(id=${board.category.id})} : @{/}"
            class="detail-category-link"
            th:text="${board.category != null ? board.category.name : '전체 글'}">자유게시판</a>
     </div>
@@ -68,7 +68,7 @@
 
     <!-- 게시물 본문과 댓글 입력 영역 사이의 글목록 이동 버튼 -->
     <div class="detail-action-row mb-3">
-        <a th:href="${board.category != null} ? @{/(categoryId=${board.category.id})} : @{/}"
+        <a th:href="${board.category != null} ? @{/board/category/{id}(id=${board.category.id})} : @{/}"
            class="detail-action-btn">글목록</a>
     </div>
 

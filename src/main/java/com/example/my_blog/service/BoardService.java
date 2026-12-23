@@ -19,7 +19,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 // 스프링이 컴포넌트 스캔을 통해서 Bean에 등록, IoC를 해줌
 
@@ -55,6 +57,21 @@ public class BoardService {
     }
 
     @Transactional(readOnly = true)
+    public Category 카테고리조회(int categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시판입니다."));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, List<Board>> 카테고리별최신글목록(List<Category> categories) {
+        Map<Integer, List<Board>> result = new LinkedHashMap<>();
+        for (Category category : categories) {
+            result.put(category.getId(), boardRepository.findTop5ByCategoryIdOrderByIdDesc(category.getId()));
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public List<Category> 작성가능카테고리목록(User user) {
         List<Category> all = categoryRepository.findAllByOrderByAdminOnlyDescIdAsc();
         if (user != null && user.getRole() == RoleType.ADMIN) {
@@ -69,10 +86,7 @@ public class BoardService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Board> 글목록(Integer categoryId, Pageable pageable) {
-        if (categoryId == null) {
-            return boardRepository.findByCategoryIsNullOrCategoryAdminOnlyFalse(pageable);
-        }
+    public Page<Board> 글목록(int categoryId, Pageable pageable) {
         return boardRepository.findByCategoryId(categoryId, pageable);
     }
 

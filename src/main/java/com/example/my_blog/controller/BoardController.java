@@ -31,33 +31,41 @@ public class BoardController {
     // @PageableDefault의 경우 DummyController 참고
     @GetMapping("/boards")
     public String categories(Model model) {
-        model.addAttribute("categories", boardService.전체카테고리목록());
+        // 게시판 목록 페이지에서는 공지사항을 제외하고 일반 게시판만 노출
+        var normalCategories = boardService.전체카테고리목록().stream()
+                .filter(c -> !c.isAdminOnly())
+                .toList();
+        model.addAttribute("categories", normalCategories);
         return "board/categories";
     }
 
-    @GetMapping({"", "/"}) // 아무것도 안적을 때, 슬래쉬(/) 두 가지 경우
-    public String index(
-            Model model,
-            @RequestParam(required = false) Integer categoryId,
-            @AuthenticationPrincipal PrincipalDetail principal,
-            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+    @GetMapping({"", "/"})
+    public String index(Model model) {
         var allCategories = boardService.전체카테고리목록();
         var normalCategories = allCategories.stream().filter(c -> !c.isAdminOnly()).toList();
         var noticeCategory = allCategories.stream().filter(c -> c.isAdminOnly()).findFirst().orElse(null);
-        Category selectedCategory = (categoryId == null)
-                ? null
-                : allCategories.stream().filter(c -> c.getId() == categoryId).findFirst().orElse(null);
-        String selectedCategoryName = (selectedCategory != null) ? selectedCategory.getName() : "전체 글";
-        boolean isAdmin = (principal != null && principal.getUser().getRole() == RoleType.ADMIN);
-        boolean canWrite = (selectedCategory == null || !selectedCategory.isAdminOnly() || isAdmin);
 
         model.addAttribute("categories", normalCategories);
         model.addAttribute("noticeCategory", noticeCategory);
-        model.addAttribute("selectedCategoryId", categoryId);
-        model.addAttribute("selectedCategoryName", selectedCategoryName);
+        model.addAttribute("boardsByCategory", boardService.카테고리별최신글목록(normalCategories));
+        return "index";
+    }
+
+    // 개별 카테고리(공지사항 포함) 전용 페이지: 좌측 사이드바 없이 페이지당 최대 20개 노출
+    @GetMapping("/board/category/{categoryId}")
+    public String categoryBoards(
+            @PathVariable int categoryId,
+            @AuthenticationPrincipal PrincipalDetail principal,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
+            Model model) {
+        Category category = boardService.카테고리조회(categoryId);
+        boolean isAdmin = (principal != null && principal.getUser().getRole() == RoleType.ADMIN);
+        boolean canWrite = (!category.isAdminOnly() || isAdmin);
+
+        model.addAttribute("category", category);
         model.addAttribute("canWrite", canWrite);
         model.addAttribute("boards", boardService.글목록(categoryId, pageable));
-        return "index";
+        return "board/category";
     }
 
     // 게시물 클릭 -> 게시물 상세보기(fiindById())로 갈 때 조회수 증가 메서드 호출

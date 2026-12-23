@@ -246,6 +246,8 @@ body {
 .cocomi-category-list {
     display: flex;
     flex-direction: column;
+    max-height: 440px;
+    overflow-y: auto;
 }
 
 .cocomi-category-item {
@@ -402,6 +404,82 @@ body {
     .cocomi-board-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* 메인 페이지 카테고리 섹션 제목 */
+.cocomi-section-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    text-decoration: none !important;
+    transition: color 0.15s ease;
+}
+
+.cocomi-section-title:hover {
+    color: #2563eb;
+}
+
+/* 모바일 전용 1줄 컴팩트 네비게이션 바 (게시판 수가 많아져도 화면을 차지하지 않음) */
+.cocomi-mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cocomi-mobile-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+
+.cocomi-mobile-chip.is-notice {
+    color: #1e3a8a;
+    font-weight: 700;
+    border-color: #bfdbfe;
+}
+
+.cocomi-mobile-chip.is-directory {
+    background-color: #f0f7ff;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.cocomi-mobile-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px;
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+}
+
+.cocomi-mobile-cat-link {
+    display: block;
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #334155;
+    text-decoration: none !important;
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cocomi-mobile-cat-link:hover {
+    background-color: #eff6ff;
+    color: #2563eb;
 }
 
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */
