@@ -78,7 +78,7 @@
                                       th:text="${#lists.size(board.replys)}">0</span>
                             </div>
                             <div class="board-list-meta">
-                                <strong class="text-dark mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
+                                <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
                                 <span th:if="${board.user == null}" class="withdrawn-user mr-1">탈퇴한 유저</span>
 
                                 <small class="text-muted mr-2" th:if="${board.createDate != null}"
