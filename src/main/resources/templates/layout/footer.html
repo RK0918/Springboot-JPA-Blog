@@ -2,12 +2,15 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="footer">
-    <br/>
-    <div class="jumbotron text-center" style="margin-bottom:0">
-        <p>created by ti0918</p>
-        <p>☎️ 010-4955-9918</p>
-        <p>🏴 인천 계양구 용종동</p>
-    </div>
+    <footer class="cocomi-footer text-center">
+        <div class="d-inline-flex align-items-center mb-2">
+            <img th:src="@{/image/cocomi-logo.jpg}" alt="COCOmi" class="cocomi-footer-icon mr-2">
+            <strong class="cocomi-footer-brand">COCOmi</strong>
+        </div>
+        <p class="mb-1">created by ti0918</p>
+        <p class="mb-1">☎️ 010-4955-9918</p>
+        <p class="mb-0">🏴 인천 계양구 용종동</p>
+    </footer>
 </div>
 </body>
 </html>

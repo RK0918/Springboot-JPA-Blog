@@ -111,19 +111,9 @@ public class UserController {
             throw new IllegalStateException("카카오 사용자 프로필 조회에 실패했습니다.");
         }
 
-        // 카카오 프로필에서 초기 닉네임 추출 (이메일 대신 화면 표시용으로 사용, 추후 회원정보에서 직접 수정 가능)
+        // 카카오 프로필 실명 노출을 막기 위해 익명 기본 닉네임(코코미_XXXX) 부여 (회원정보에서 변경 가능)
         String kakaoIdStr = String.valueOf(kakaoProfile.getId());
-        String kakaoNickname = null;
-        if (kakaoProfile.getKakao_account() != null && kakaoProfile.getKakao_account().getProfile() != null) {
-            kakaoNickname = kakaoProfile.getKakao_account().getProfile().getNickname();
-        }
-        if ((kakaoNickname == null || kakaoNickname.isBlank()) && kakaoProfile.getProperties() != null) {
-            kakaoNickname = kakaoProfile.getProperties().getNickname();
-        }
-        if (kakaoNickname == null || kakaoNickname.isBlank()) {
-            String tail = kakaoIdStr.length() > 4 ? kakaoIdStr.substring(kakaoIdStr.length() - 4) : kakaoIdStr;
-            kakaoNickname = "카카오유저_" + tail;
-        }
+        String kakaoNickname = userService.카카오기본닉네임생성(kakaoIdStr);
 
         String kakaoEmail = (kakaoProfile.getKakao_account() != null && kakaoProfile.getKakao_account().getEmail() != null)
                 ? kakaoProfile.getKakao_account().getEmail()

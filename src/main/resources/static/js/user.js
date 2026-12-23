@@ -41,8 +41,11 @@ let index = {
                 alert("회원가입이 완료되었습니다.")
                 location.href = "/";
             }
-        }).fail(function(error){
-            alert(JSON.stringify(error));
+        }).fail(function(xhr){
+            let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                ? xhr.responseJSON.data
+                : "회원가입에 실패하였습니다.";
+            alert(msg);
         }); // ajax통신을 통해서 3개의 ㅍ ㅏ라미터를 데이터를 json 변경하고 insert 요청
 
     },
@@ -73,14 +76,11 @@ let index = {
                 alert("회원수정 완료");
                 console.log(resp);
                 location.href = "/";
-            }).fail(function(xhr, status, error) {
-                  console.log("HTTP 상태 코드:", xhr.status);
-                  console.log("AJAX 상태:", status);
-                  console.log("오류 내용:", error);
-                  console.log("서버 응답:", xhr.responseText);
-
-                  alert("회원가입 실패: " + xhr.status);
-                  alert(JSON.stringify(error));
+            }).fail(function(xhr) {
+                  let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                      ? xhr.responseJSON.data
+                      : "회원수정에 실패하였습니다.";
+                  alert(msg);
               });
 
 

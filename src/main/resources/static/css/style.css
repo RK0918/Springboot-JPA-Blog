@@ -1,3 +1,48 @@
+/* COCOmi 블루 톤 상단 네비게이션 · 하단 푸터 */
+body {
+    background-color: #f8fbff;
+}
+
+.cocomi-navbar {
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #4f46e5 100%);
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.18);
+}
+
+.cocomi-navbar .navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.cocomi-brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.cocomi-footer {
+    margin-top: 48px;
+    margin-bottom: 0;
+    padding: 28px 16px;
+    background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    border-top: 1px solid #bfdbfe;
+    color: #1e3a5f;
+    font-size: 0.92rem;
+}
+
+.cocomi-footer-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.cocomi-footer-brand {
+    color: #1d4ed8;
+    font-size: 1rem;
+}
+
 /* 게시글 상세보기 내용 */
 .board-content {
     overflow-wrap: break-word;

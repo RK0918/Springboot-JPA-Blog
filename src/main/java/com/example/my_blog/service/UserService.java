@@ -56,6 +56,14 @@ public class UserService {
         return user;
     }
 
+    @Transactional(readOnly = true)
+    public String 카카오기본닉네임생성(String kakaoIdStr) {
+        String tail = kakaoIdStr.length() > 4 ? kakaoIdStr.substring(kakaoIdStr.length() - 4) : kakaoIdStr;
+        String candidate = "코코미_" + tail;
+        // 4자리 끝번호가 우연히 기존 닉네임과 겹치면 전체 카카오 ID를 붙여 충돌 방지
+        return userRepository.existsByNickname(candidate) ? "코코미_" + kakaoIdStr : candidate;
+    }
+
     @Transactional
     public void 회원가입(User user) {
         String rawPassword = user.getPassword(); // 1234 원문
@@ -63,11 +71,13 @@ public class UserService {
         user.setPassword(encPassword);
         user.setRole(RoleType.USER);
         // 닉네임 미입력 시 로그인 아이디를 기본 표시 이름으로 사용
-        if (user.getNickname() == null || user.getNickname().isBlank()) {
-            user.setNickname(user.getUsername());
-        } else {
-            user.setNickname(user.getNickname().trim());
+        String finalNickname = (user.getNickname() == null || user.getNickname().isBlank())
+                ? user.getUsername()
+                : user.getNickname().trim();
+        if (userRepository.existsByNickname(finalNickname)) {
+            throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
         }
+        user.setNickname(finalNickname);
         userRepository.save(user);
     }
 
@@ -78,9 +88,13 @@ public class UserService {
             return new IllegalArgumentException("회원 찾기 실패");
         });
 
-        // 일반·카카오 회원 모두 닉네임 변경 가능
+        // 일반·카카오 회원 모두 닉네임 변경 가능 (타인과의 중복 불가)
         if (user.getNickname() != null && !user.getNickname().isBlank()) {
-            persistance.setNickname(user.getNickname().trim());
+            String newNickname = user.getNickname().trim();
+            if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
+                throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+            }
+            persistance.setNickname(newNickname);
         }
 
         // 일반 가입 회원만 비밀번호 변경 허용 (비워두면 기존 비밀번호 유지한 채 닉네임만 수정 가능)

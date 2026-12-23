@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -87,5 +88,53 @@ class UserNicknameAndUpdateTest {
         assertThat(updated.getNickname()).isEqualTo("신닉네임");
         assertThat(updated.getPassword()).isEqualTo("oldHash");
         verify(encoder, never()).encode(anyString());
+    }
+
+    @Test
+    void 회원가입시_이미_사용중인_닉네임이면_예외가_발생한다() {
+        User req = User.builder()
+                .username("newuser")
+                .nickname("중복닉네임")
+                .password("1234")
+                .email("n@test.com")
+                .build();
+        when(encoder.encode("1234")).thenReturn("hashed");
+        when(userRepository.existsByNickname("중복닉네임")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.회원가입(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이미 사용 중인 닉네임입니다.");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void 회원수정시_타인의_닉네임과_중복되면_예외가_발생한다() {
+        User origin = User.builder()
+                .id(1)
+                .username("user1")
+                .nickname("내닉네임")
+                .password("oldHash")
+                .email("u@test.com")
+                .build();
+        User req = User.builder()
+                .id(1)
+                .nickname("남의닉네임")
+                .build();
+        when(userRepository.findById(1)).thenReturn(Optional.of(origin));
+        when(userRepository.existsByNicknameAndIdNot("남의닉네임", 1)).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.회원수정(req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이미 사용 중인 닉네임입니다.");
+        assertThat(origin.getNickname()).isEqualTo("내닉네임");
+    }
+
+    @Test
+    void 카카오_신규가입_기본닉네임은_실명대신_익명_코코미_형식으로_생성되며_중복시_전체ID로_회피한다() {
+        when(userRepository.existsByNickname("코코미_5678")).thenReturn(false);
+        assertThat(userService.카카오기본닉네임생성("12345678")).isEqualTo("코코미_5678");
+
+        when(userRepository.existsByNickname("코코미_9999")).thenReturn(true);
+        assertThat(userService.카카오기본닉네임생성("100009999")).isEqualTo("코코미_100009999");
     }
 }

@@ -10,17 +10,17 @@
     <!-- board.js deleteById()가 $("#id").text()로 게시글 ID를 조회하므로 숨김 요소 유지 -->
     <span id="id" style="display:none;" th:text="${board.id}"></span>
 
-    <button class="btn btn-secondary" onclick="history.back()">돌아가기</button>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <button class="btn btn-secondary" onclick="history.back()">돌아가기</button>
 
-    <!-- sec:authorize를 바깥 블록에 둬야 비로그인 시 #authentication.principal.user 평가(500 에러)를 건너뜀 -->
-    <th:block sec:authorize="isAuthenticated()">
-        <th:block th:if="${board.user != null and board.user.id == #authentication.principal.user.id}">
-            <a th:href="@{/board/{id}/updateForm(id=${board.id})}" class="btn btn-warning">수정</a>
-            <button id="btn-delete" class="btn btn-danger">삭제</button>
+        <!-- sec:authorize를 바깥 블록에 둬야 비로그인 시 #authentication.principal.user 평가(500 에러)를 건너뜀 -->
+        <th:block sec:authorize="isAuthenticated()">
+            <div th:if="${board.user != null and board.user.id == #authentication.principal.user.id}">
+                <a th:href="@{/board/{id}/updateForm(id=${board.id})}" class="btn btn-warning">수정</a>
+                <button id="btn-delete" class="btn btn-danger ml-1">삭제</button>
+            </div>
         </th:block>
-    </th:block>
-
-    <br/><br/>
+    </div>
     <div>
         <h3 th:text="${board.title}">제목</h3>
         <span th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
@@ -47,6 +47,11 @@
         <div th:utext="${board.content}"></div>
     </div>
     <hr/>
+
+    <!-- 게시물 본문과 댓글 입력 영역 사이의 글목록 이동 버튼 -->
+    <div class="d-flex justify-content-end mb-3">
+        <a th:href="@{/}" class="btn btn-outline-primary btn-sm">글목록</a>
+    </div>
 
     <!-- 댓글 영역 -->
     <div class="card">
