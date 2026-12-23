@@ -245,6 +245,14 @@ body {
     color: inherit;
 }
 
+.board-list-notice {
+    background-color: #f4f8ff;
+}
+
+.board-list-notice:hover {
+    background-color: #e9f2ff;
+}
+
 .board-list-left {
     min-width: 0;
     flex: 1;

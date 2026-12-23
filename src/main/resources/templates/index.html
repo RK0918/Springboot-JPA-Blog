@@ -22,7 +22,8 @@
         <!-- 행 전체(제목·작성자·여백)를 클릭해 상세보기로 이동 -->
         <a th:each="board : ${boards.content}"
            th:href="@{/board/{id}(id=${board.id})}"
-           class="board-list-item">
+           class="board-list-item"
+           th:classappend="${board.category != null and board.category.adminOnly} ? 'board-list-notice'">
 
             <!-- 왼쪽 2줄: 윗줄 글제목 / 아랫줄 작성자(닉네임 또는 탈퇴한 유저) + 작성일 -->
             <div class="board-list-left">
@@ -51,11 +52,14 @@
                 </div>
             </div>
 
-            <!-- 오른쪽: 본문에 이미지가 있는 경우에만 2줄 높이 썸네일 표시 -->
-            <div class="board-list-thumb"></div>
+            <!-- 공지사항(adminOnly)은 목록에서 썸네일을 숨겨 제목 중심으로 깔끔하게 노출 (상세보기에서만 이미지 표시) -->
+            <th:block th:if="${board.category == null or !board.category.adminOnly}">
+                <!-- 오른쪽: 본문에 이미지가 있는 경우에만 2줄 높이 썸네일 표시 -->
+                <div class="board-list-thumb"></div>
 
-            <!-- 게시글 원본 HTML 문자열 보관 (th:text로 이스케이프 처리 후 JS에서 첫 이미지만 추출) -->
-            <div class="board-content" style="display:none;" th:text="${board.content}"></div>
+                <!-- 게시글 원본 HTML 문자열 보관 (th:text로 이스케이프 처리 후 JS에서 첫 이미지만 추출) -->
+                <div class="board-content" style="display:none;" th:text="${board.content}"></div>
+            </th:block>
         </a>
     </div>
 
