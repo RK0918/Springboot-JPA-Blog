@@ -5,25 +5,23 @@
 <div th:replace="~{layout/header :: nav}"></div>
 
 <div class="container">
-    <div class="board-category-heading d-flex justify-content-between align-items-end mb-4">
-        <h3 class="cocomi-directory-title mb-0">게시판 목록</h3>
-        <span class="small text-muted" th:text="|총 ${#lists.size(categories)}개|">총 0개</span>
-    </div>
+    <div class="cocomi-directory-wrap mx-auto text-center">
+        <div class="cocomi-directory-heading mb-4">
+            <h4 class="cocomi-directory-title mb-0">게시판 목록</h4>
+        </div>
 
-    <div class="cocomi-board-grid" th:if="${categories != null and !categories.isEmpty()}">
-        <a th:each="cat : ${categories}"
-           th:href="@{/(categoryId=${cat.id})}"
-           class="cocomi-board-grid-card"
-           th:classappend="${cat.adminOnly} ? 'is-notice'">
-            <span class="cocomi-board-grid-name" th:text="${cat.name}">자유게시판</span>
-            <small class="cocomi-board-grid-sub"
-                   th:text="${cat.adminOnly ? '관리자 전용' : '게시판 이동 →'}">게시판 이동 →</small>
-        </a>
-    </div>
+        <div class="cocomi-board-grid" th:if="${categories != null and !categories.isEmpty()}">
+            <a th:each="cat : ${categories}"
+               th:href="@{/(categoryId=${cat.id})}"
+               class="cocomi-board-grid-link"
+               th:classappend="${cat.adminOnly} ? 'is-notice'"
+               th:text="${cat.name}">자유게시판</a>
+        </div>
 
-    <div class="text-center text-muted py-5 bg-white border rounded"
-         th:if="${categories == null or categories.isEmpty()}">
-        등록된 게시판이 없습니다.
+        <div class="text-center text-muted py-4 small"
+             th:if="${categories == null or categories.isEmpty()}">
+            등록된 게시판이 없습니다.
+        </div>
     </div>
 </div>
 
