@@ -1,6 +1,14 @@
-/* COCOmi 블루 톤 상단 네비게이션 · 하단 푸터 */
+/* COCOmi 블루 톤 상단 네비게이션 · 하단 푸터 (짧은 화면에서도 푸터가 바닥에 밀착) */
 body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
     background-color: #f8fbff;
+}
+
+.cocomi-footer-wrap {
+    margin-top: auto;
 }
 
 .cocomi-navbar {
@@ -52,7 +60,7 @@ body {
 .board-content img {
     display: block;
     max-width: 100%;
-    height: auto;
+    height: auto !important;
     margin: 15px 0;
     float: none !important;
 }
