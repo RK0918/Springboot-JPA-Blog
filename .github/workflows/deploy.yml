@@ -3,7 +3,14 @@ name: CI/CD Docker Blue-Green Deploy
 on:
   push:
     branches: [ "master" ]
+    paths-ignore:
+      - "README.md"
   workflow_dispatch:
+
+# 연속 푸시 시 EC2 Blue-Green 배포가 겹치지 않도록 순차 실행 보장
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
 
 # 최소 권한 원칙: 코드 읽기 + GHCR 패키지 푸시 권한만 부여
 permissions:
