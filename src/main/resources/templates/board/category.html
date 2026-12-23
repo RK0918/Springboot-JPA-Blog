@@ -14,7 +14,6 @@
     <!-- 카테고리 제목과 글목록 사이: 오늘의 인기글 이동 버튼 -->
     <div class="category-sub-bar mb-3">
         <a th:href="@{/board/category/{id}/popular(id=${category.id})}" class="btn-popular-pill">
-            <img th:src="@{/image/laugh-cloud.png}" alt="" class="popular-pill-icon">
             <span>오늘의 인기글</span>
             <span class="popular-pill-arrow">›</span>
         </a>
@@ -30,10 +29,8 @@
                 <div class="board-list-title d-flex align-items-center">
                     <span class="text-truncate" th:text="${board.title}">제목</span>
                     <span class="board-list-like flex-shrink-0"
-                          th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}">
-                        <img th:src="@{/image/like-star-heart.png}" alt="추천" class="board-like-icon"><span
-                            th:text="${likeCounts[board.id]}">0</span>
-                    </span>
+                          th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}"
+                          th:text="${likeCounts[board.id]}">0</span>
                     <span class="board-list-reply flex-shrink-0"
                           th:if="${!#lists.isEmpty(board.replys)}"
                           th:text="|[${#lists.size(board.replys)}]|">[0]</span>

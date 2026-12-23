@@ -32,10 +32,8 @@
                 <div class="board-list-title d-flex align-items-center">
                     <span class="text-truncate" th:text="${board.title}">제목</span>
                     <span class="board-list-like flex-shrink-0"
-                          th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}">
-                        <img th:src="@{/image/like-star-heart.png}" alt="추천" class="board-like-icon"><span
-                            th:text="${likeCounts[board.id]}">0</span>
-                    </span>
+                          th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}"
+                          th:text="${likeCounts[board.id]}">0</span>
                     <span class="board-list-reply flex-shrink-0"
                           th:if="${!#lists.isEmpty(board.replys)}"
                           th:text="|[${#lists.size(board.replys)}]|">[0]</span>
