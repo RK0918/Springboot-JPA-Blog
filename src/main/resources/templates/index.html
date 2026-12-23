@@ -73,9 +73,9 @@
                         <div class="board-list-left">
                             <div class="board-list-title d-flex align-items-center">
                                 <span class="text-truncate" th:text="${board.title}">제목</span>
-                                <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
+                                <span class="board-list-reply flex-shrink-0"
                                       th:if="${!#lists.isEmpty(board.replys)}"
-                                      th:text="${#lists.size(board.replys)}">0</span>
+                                      th:text="|[${#lists.size(board.replys)}]|">[0]</span>
                             </div>
                             <div class="board-list-meta">
                                 <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>

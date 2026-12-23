@@ -18,6 +18,10 @@ let index = {
 
         });
 
+        $("#btn-board-like").on("click", ()=> {
+            this.toggleLike();
+        });
+
     },
 
 
@@ -147,6 +151,36 @@ let index = {
                                 }); // ajax통신을 통해서 3개의 ㅍ ㅏ라미터를 데이터를 json 변경하고 insert 요청
 
                             },
+
+            toggleLike: function() {
+                let $btn = $("#btn-board-like");
+                if (String($btn.data("logged-in")) !== "true") {
+                    if (confirm("로그인 후 추천할 수 있습니다. 로그인 페이지로 이동할까요?")) {
+                        location.href = "/auth/loginForm";
+                    }
+                    return;
+                }
+
+                let boardId = $btn.data("board-id");
+                $btn.prop("disabled", true);
+
+                $.ajax({
+                    type: "POST",
+                    url: `/api/board/${boardId}/like`,
+                    dataType: "json"
+                }).done(function(resp) {
+                    if (resp && resp.status === 200 && resp.data) {
+                        $("#board-like-count").text(resp.data.likeCount);
+                        $btn.toggleClass("is-liked", Boolean(resp.data.liked));
+                    } else {
+                        alert((resp && resp.data) ? resp.data : "추천 처리에 실패했습니다.");
+                    }
+                }).fail(function() {
+                    alert("추천 처리에 실패했습니다.");
+                }).always(function() {
+                    $btn.prop("disabled", false);
+                });
+            },
 
 
 

@@ -2,6 +2,7 @@ package com.example.my_blog.controller.api;
 
 
 import com.example.my_blog.config.auth.PrincipalDetail;
+import com.example.my_blog.dto.BoardLikeResponseDto;
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.dto.ResponseDto;
 import com.example.my_blog.model.Board;
@@ -67,6 +68,14 @@ public class BoardApiController {
 
         boardService.댓글쓰기(replySaveRequestDto);
         return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
+    }
+
+    @PostMapping("/api/board/{boardId}/like")
+    public ResponseDto<BoardLikeResponseDto> toggleLike(
+            @PathVariable int boardId,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        BoardLikeResponseDto result = boardService.좋아요토글(boardId, principal.getUser());
+        return new ResponseDto<>(HttpStatus.OK.value(), result);
     }
 
     @DeleteMapping("/api/board/{boardId}/reply/{replyId}")

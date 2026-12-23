@@ -1,10 +1,13 @@
 package com.example.my_blog.service;
 
+import com.example.my_blog.dto.BoardLikeResponseDto;
 import com.example.my_blog.model.Board;
+import com.example.my_blog.model.BoardLike;
 import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
@@ -15,6 +18,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +37,9 @@ class BoardServiceAuthTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
+    @Mock
+    private BoardLikeRepository boardLikeRepository;
 
     @InjectMocks
     private BoardService boardService;
@@ -55,6 +63,7 @@ class BoardServiceAuthTest {
 
         boardService.글삭제하기(10, 1);
 
+        verify(boardLikeRepository, times(1)).deleteByBoardId(10);
         verify(boardRepository, times(1)).delete(board);
     }
 
@@ -161,5 +170,53 @@ class BoardServiceAuthTest {
         assertThat(freeBoard.getCategory()).isEqualTo(free);
         verify(boardRepository, times(1)).save(noticeBoard);
         verify(boardRepository, times(1)).save(freeBoard);
+    }
+
+    @Test
+    void 좋아요_미클릭_상태에서_토글하면_추천이_추가되고_개수가_반환된다() {
+        User user = User.builder().id(2).username("liker").build();
+        Board board = Board.builder().id(10).title("인기글").build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+        when(boardLikeRepository.findByBoardIdAndUserId(10, 2)).thenReturn(Optional.empty());
+        when(boardLikeRepository.countByBoardId(10)).thenReturn(1L);
+
+        BoardLikeResponseDto result = boardService.좋아요토글(10, user);
+
+        assertThat(result.isLiked()).isTrue();
+        assertThat(result.getLikeCount()).isEqualTo(1L);
+        verify(boardLikeRepository, times(1)).save(any(BoardLike.class));
+        verify(boardLikeRepository, never()).delete(any());
+    }
+
+    @Test
+    void 이미_좋아요한_상태에서_토글하면_추천이_취소되고_개수가_감소한다() {
+        User user = User.builder().id(2).username("liker").build();
+        Board board = Board.builder().id(10).title("인기글").build();
+        BoardLike existing = BoardLike.builder().id(99).board(board).user(user).build();
+        when(boardRepository.findById(10)).thenReturn(Optional.of(board));
+        when(boardLikeRepository.findByBoardIdAndUserId(10, 2)).thenReturn(Optional.of(existing));
+        when(boardLikeRepository.countByBoardId(10)).thenReturn(0L);
+
+        BoardLikeResponseDto result = boardService.좋아요토글(10, user);
+
+        assertThat(result.isLiked()).isFalse();
+        assertThat(result.getLikeCount()).isEqualTo(0L);
+        verify(boardLikeRepository, times(1)).delete(existing);
+        verify(boardLikeRepository, times(1)).flush();
+        verify(boardLikeRepository, never()).save(any());
+    }
+
+    @Test
+    void 게시글별좋아요수목록은_빈목록이면_조회를_생략하고_집계결과를_맵으로_변환한다() {
+        assertThat(boardService.게시글별좋아요수목록(List.of())).isEmpty();
+        verify(boardLikeRepository, never()).countGroupByBoardIds(any());
+
+        Board b1 = Board.builder().id(1).build();
+        Board b2 = Board.builder().id(2).build();
+        when(boardLikeRepository.countGroupByBoardIds(List.of(1, 2)))
+                .thenReturn(List.<Object[]>of(new Object[]{1, 5L}));
+
+        Map<Integer, Long> counts = boardService.게시글별좋아요수목록(List.of(b1, b2));
+        assertThat(counts).containsEntry(1, 5L).doesNotContainKey(2);
     }
 }

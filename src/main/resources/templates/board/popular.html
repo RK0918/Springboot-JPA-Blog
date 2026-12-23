@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container">
+    <!-- 오늘의 인기글 전용 페이지: 추천수 높은 순(위→아래) 노출 -->
+    <div class="board-category-heading d-flex justify-content-between align-items-end mb-3">
+        <div class="d-flex align-items-center">
+            <img th:src="@{/image/like-star-heart.png}" alt="" class="popular-heading-icon mr-2">
+            <h3 class="font-weight-bold mb-0">
+                <span th:text="${category.name}">자유게시판</span>
+                <span class="popular-heading-sub">오늘의 인기글</span>
+            </h3>
+        </div>
+        <a th:href="@{/board/category/{id}(id=${category.id})}" class="small text-muted">‹ 전체글</a>
+    </div>
+
+    <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
+        <a th:each="board, stat : ${boards.content}"
+           th:href="@{/board/{id}(id=${board.id})}"
+           class="board-list-item"
+           th:classappend="${category.adminOnly} ? 'board-list-notice'">
+
+            <div class="popular-rank-badge"
+                 th:with="rank=${boards.number * boards.size + stat.count}"
+                 th:classappend="${rank <= 3} ? 'is-top'"
+                 th:text="${rank}">1</div>
+
+            <div class="board-list-left">
+                <div class="board-list-title d-flex align-items-center">
+                    <span class="text-truncate" th:text="${board.title}">제목</span>
+                    <span class="board-list-like flex-shrink-0"
+                          th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}">
+                        <img th:src="@{/image/like-star-heart.png}" alt="추천" class="board-like-icon"><span
+                            th:text="${likeCounts[board.id]}">0</span>
+                    </span>
+                    <span class="board-list-reply flex-shrink-0"
+                          th:if="${!#lists.isEmpty(board.replys)}"
+                          th:text="|[${#lists.size(board.replys)}]|">[0]</span>
+                </div>
+                <div class="board-list-meta">
+                    <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
+                    <span th:if="${board.user == null}" class="withdrawn-user mr-1">탈퇴한 유저</span>
+
+                    <small class="text-muted mr-2" th:if="${board.createDate != null}"
+                           th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'MM.dd HH:mm')}">19:40</small>
+                    <small class="text-muted" title="조회수">
+                        <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
+                             style="vertical-align: -2px; margin-right: 3px;"><span
+                            th:text="${board.count}">0</span>
+                    </small>
+                </div>
+            </div>
+
+            <th:block th:if="${!category.adminOnly}">
+                <div class="board-list-thumb"></div>
+                <div class="board-content" style="display:none;" th:text="${board.content}"></div>
+            </th:block>
+        </a>
+    </div>
+
+    <div class="text-center text-muted py-5 bg-white border rounded mb-3" th:if="${boards.content.isEmpty()}">
+        아직 추천을 받은 인기글이 없습니다.
+    </div>
+
+    <div class="board-bottom-bar">
+        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+            <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/board/category/{id}/popular(id=${category.id}, page=${boards.number - 1})}">Previous</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
+            </li>
+            <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/board/category/{id}/popular(id=${category.id}, page=${boards.number + 1})}">Next</a>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $(".board-list-item").each(function() {
+            let content = $(this).find(".board-content").text();
+            let html = $("<div>").html(content);
+            let image = html.find("img").first();
+
+            if (image.length > 0) {
+                let thumbImg = image.clone().removeAttr("style width height");
+                $(this).find(".board-list-thumb").append(thumbImg).addClass("has-thumb");
+            }
+        });
+    });
+</script>
+
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

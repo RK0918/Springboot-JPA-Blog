@@ -6,9 +6,18 @@
 
 <div class="container">
     <!-- 카테고리 전용 페이지: 좌측 사이드바 없이 깔끔한 풀폭 + 페이지당 최대 20개 노출 -->
-    <div class="board-category-heading d-flex justify-content-between align-items-end mb-3">
+    <div class="board-category-heading d-flex justify-content-between align-items-end mb-2">
         <h3 class="font-weight-bold mb-0" th:text="${category.name}">자유게시판</h3>
         <a th:href="@{/boards}" class="small text-muted">게시판 목록 ›</a>
+    </div>
+
+    <!-- 카테고리 제목과 글목록 사이: 오늘의 인기글 이동 버튼 -->
+    <div class="category-sub-bar mb-3">
+        <a th:href="@{/board/category/{id}/popular(id=${category.id})}" class="btn-popular-pill">
+            <img th:src="@{/image/like-star-heart.png}" alt="" class="popular-pill-icon">
+            <span>오늘의 인기글</span>
+            <span class="popular-pill-arrow">›</span>
+        </a>
     </div>
 
     <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
@@ -20,9 +29,14 @@
             <div class="board-list-left">
                 <div class="board-list-title d-flex align-items-center">
                     <span class="text-truncate" th:text="${board.title}">제목</span>
-                    <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
+                    <span class="board-list-like flex-shrink-0"
+                          th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}">
+                        <img th:src="@{/image/like-star-heart.png}" alt="추천" class="board-like-icon"><span
+                            th:text="${likeCounts[board.id]}">0</span>
+                    </span>
+                    <span class="board-list-reply flex-shrink-0"
                           th:if="${!#lists.isEmpty(board.replys)}"
-                          th:text="${#lists.size(board.replys)}">0</span>
+                          th:text="|[${#lists.size(board.replys)}]|">[0]</span>
                 </div>
                 <div class="board-list-meta">
                     <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>

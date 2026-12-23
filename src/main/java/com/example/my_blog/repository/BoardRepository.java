@@ -19,6 +19,16 @@ public interface BoardRepository extends JpaRepository<Board, Integer> {
     // 메인 페이지에서 각 카테고리별 최신 글 5개씩 미리보기 노출
     List<Board> findTop5ByCategoryIdOrderByIdDesc(int categoryId);
 
+    // MySQL ONLY_FULL_GROUP_BY와 충돌 없도록 GROUP BY 대신 서브쿼리로 추천 1건 이상 게시글을 추천수 내림차순 조회
+    @Query(value = "SELECT b FROM Board b " +
+            "WHERE b.category.id = :categoryId " +
+            "AND (SELECT COUNT(bl) FROM BoardLike bl WHERE bl.board = b) > 0 " +
+            "ORDER BY (SELECT COUNT(bl) FROM BoardLike bl WHERE bl.board = b) DESC, b.id DESC",
+            countQuery = "SELECT COUNT(b) FROM Board b " +
+                    "WHERE b.category.id = :categoryId " +
+                    "AND EXISTS (SELECT 1 FROM BoardLike bl WHERE bl.board = b)")
+    Page<Board> findPopularByCategoryId(@Param("categoryId") int categoryId, Pageable pageable);
+
     // 회원탈퇴 시 게시글은 보존하고 작성자 FK만 NULL로 익명화 (1차 캐시 동기화 포함)
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Board b SET b.user = null WHERE b.user.id = :userId")

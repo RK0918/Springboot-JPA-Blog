@@ -4,6 +4,7 @@ import com.example.my_blog.model.Board;
 import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
@@ -23,6 +24,7 @@ public class AdminService {
     private final BoardRepository boardRepository;
     private final ReplyRepository replyRepository;
     private final CategoryRepository categoryRepository;
+    private final BoardLikeRepository boardLikeRepository;
     private final UserService userService;
 
     @Transactional(readOnly = true)
@@ -76,6 +78,7 @@ public class AdminService {
     public void 관리자_게시글삭제(int boardId) {
         Board board = boardRepository.findById(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("삭제할 게시글을 찾을 수 없습니다."));
+        boardLikeRepository.deleteByBoardId(boardId);
         boardRepository.delete(board);
     }
 
@@ -108,6 +111,7 @@ public class AdminService {
             }
         }
 
+        boardLikeRepository.deleteByUserId(targetUserId);
         replyRepository.detachUser(targetUserId);
         boardRepository.detachUser(targetUserId);
         userRepository.deleteById(targetUserId);

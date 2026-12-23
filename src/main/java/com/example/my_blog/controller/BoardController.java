@@ -61,18 +61,42 @@ public class BoardController {
         Category category = boardService.카테고리조회(categoryId);
         boolean isAdmin = (principal != null && principal.getUser().getRole() == RoleType.ADMIN);
         boolean canWrite = (!category.isAdminOnly() || isAdmin);
+        var boards = boardService.글목록(categoryId, pageable);
 
         model.addAttribute("category", category);
         model.addAttribute("canWrite", canWrite);
-        model.addAttribute("boards", boardService.글목록(categoryId, pageable));
+        model.addAttribute("boards", boards);
+        model.addAttribute("likeCounts", boardService.게시글별좋아요수목록(boards.getContent()));
         return "board/category";
+    }
+
+    // 카테고리별 오늘의 인기글 전용 페이지: 추천수 높은 순(위→아래)으로 정렬 노출
+    @GetMapping("/board/category/{categoryId}/popular")
+    public String categoryPopularBoards(
+            @PathVariable int categoryId,
+            @PageableDefault(size = 20) Pageable pageable,
+            Model model) {
+        Category category = boardService.카테고리조회(categoryId);
+        var boards = boardService.카테고리인기글목록(categoryId, pageable);
+
+        model.addAttribute("category", category);
+        model.addAttribute("boards", boards);
+        model.addAttribute("likeCounts", boardService.게시글별좋아요수목록(boards.getContent()));
+        return "board/popular";
     }
 
     // 게시물 클릭 -> 게시물 상세보기(fiindById())로 갈 때 조회수 증가 메서드 호출
     @GetMapping("/board/{id}")
-    public String findById(@PathVariable int id, Model model) {
+    public String findById(
+            @PathVariable int id,
+            @AuthenticationPrincipal PrincipalDetail principal,
+            Model model) {
         boardService.조회수증가(id);
+        Integer loginUserId = (principal != null) ? principal.getUser().getId() : null;
         model.addAttribute("board", boardService.글상세보기(id));
+        model.addAttribute("likeCount", boardService.좋아요수조회(id));
+        model.addAttribute("liked", boardService.좋아요여부조회(id, loginUserId));
+        model.addAttribute("isLoggedIn", principal != null);
         return "board/detail";
     }
 

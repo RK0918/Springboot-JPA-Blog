@@ -549,9 +549,155 @@ body {
     font-weight: 700;
     color: #111827;
     margin-bottom: 4px;
+    gap: 6px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.board-list-like {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #dc2626;
+    line-height: 1;
+}
+
+.board-like-icon {
+    height: 16px;
+    width: auto;
+    object-fit: contain;
+    display: inline-block;
+}
+
+.board-list-reply {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2563eb;
+    line-height: 1;
+}
+
+/* 카테고리 제목과 글목록 사이 '오늘의 인기글' 진입 바 */
+.category-sub-bar {
+    display: flex;
+    align-items: center;
+}
+
+.btn-popular-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #fecaca;
+    background-color: #fff5f5;
+    color: #b91c1c;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-popular-pill:hover {
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+    transform: translateY(-1px);
+}
+
+.popular-pill-icon {
+    height: 18px;
+    width: auto;
+    object-fit: contain;
+}
+
+.popular-pill-arrow {
+    font-size: 0.95rem;
+    line-height: 1;
+    color: #dc2626;
+}
+
+.popular-heading-icon {
+    height: 28px;
+    width: auto;
+    object-fit: contain;
+}
+
+.popular-heading-sub {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #dc2626;
+    margin-left: 6px;
+}
+
+.popular-rank-badge {
+    flex-shrink: 0;
+    width: 24px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.popular-rank-badge.is-top {
+    color: #dc2626;
+}
+
+/* 게시글 상세보기 하단 중앙 추천 버튼 */
+.detail-like-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 28px 0 12px;
+}
+
+.detail-like-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 120px;
+    height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 1.5px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #334155;
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.detail-like-btn:hover {
+    border-color: #fca5a5;
+    background-color: #fff5f5;
+    color: #dc2626;
+    transform: translateY(-1px);
+}
+
+.detail-like-btn:active {
+    transform: scale(0.97);
+}
+
+.detail-like-btn.is-liked {
+    border-color: #ef4444;
+    background-color: #fef2f2;
+    color: #dc2626;
+    box-shadow: 0 3px 12px rgba(239, 68, 68, 0.16);
+}
+
+.detail-like-icon {
+    height: 28px;
+    width: auto;
+    object-fit: contain;
+}
+
+.detail-like-count {
+    color: #dc2626;
+    font-weight: 800;
 }
 
 .board-list-meta {

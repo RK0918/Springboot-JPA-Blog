@@ -3,6 +3,7 @@ package com.example.my_blog.service;
 
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
@@ -31,6 +32,9 @@ public class UserService {
 
     @Autowired
     private BoardRepository boardRepository;
+
+    @Autowired
+    private BoardLikeRepository boardLikeRepository;
 
     @Autowired
     private ReplyRepository replyRepository;
@@ -181,7 +185,8 @@ public class UserService {
             unlinkKakaoUser(kakaoId);
         }
 
-        // 2. 게시글·댓글은 삭제하지 않고 작성자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
+        // 2. 추천 기록을 정리하고 게시글·댓글은 작성자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
+        boardLikeRepository.deleteByUserId(loginUserId);
         replyRepository.detachUser(loginUserId);
         boardRepository.detachUser(loginUserId);
         userRepository.deleteById(loginUserId);

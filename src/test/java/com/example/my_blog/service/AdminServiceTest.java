@@ -5,6 +5,7 @@ import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
@@ -36,6 +37,9 @@ class AdminServiceTest {
     private CategoryRepository categoryRepository;
 
     @Mock
+    private BoardLikeRepository boardLikeRepository;
+
+    @Mock
     private UserService userService;
 
     @InjectMocks
@@ -62,6 +66,7 @@ class AdminServiceTest {
         adminService.관리자_유저강제탈퇴(7, 1);
 
         verify(userService, times(1)).unlinkKakaoUser(987654321L);
+        verify(boardLikeRepository, times(1)).deleteByUserId(7);
         verify(replyRepository, times(1)).detachUser(7);
         verify(boardRepository, times(1)).detachUser(7);
         verify(userRepository, times(1)).deleteById(7);
@@ -77,6 +82,7 @@ class AdminServiceTest {
         adminService.관리자_게시글삭제(10);
         adminService.관리자_댓글삭제(20);
 
+        verify(boardLikeRepository, times(1)).deleteByBoardId(10);
         verify(boardRepository, times(1)).delete(board);
         verify(replyRepository, times(1)).delete(reply);
     }

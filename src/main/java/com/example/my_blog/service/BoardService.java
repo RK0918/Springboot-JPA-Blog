@@ -1,12 +1,15 @@
 package com.example.my_blog.service;
 
 
+import com.example.my_blog.dto.BoardLikeResponseDto;
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.model.Board;
+import com.example.my_blog.model.BoardLike;
 import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
+import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
@@ -14,14 +17,18 @@ import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // 스프링이 컴포넌트 스캔을 통해서 Bean에 등록, IoC를 해줌
 
@@ -32,6 +39,7 @@ public class BoardService {
     private final BoardRepository boardRepository;
     private final ReplyRepository replyRepository;
     private final CategoryRepository categoryRepository;
+    private final BoardLikeRepository boardLikeRepository;
 
 
     @Transactional
@@ -90,6 +98,60 @@ public class BoardService {
         return boardRepository.findByCategoryId(categoryId, pageable);
     }
 
+    @Transactional(readOnly = true)
+    public Page<Board> 카테고리인기글목록(int categoryId, Pageable pageable) {
+        // JPQL 자체 ORDER BY와 충돌하지 않도록 정렬 없는 PageRequest로 페이지 번호·크기만 전달
+        Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        return boardRepository.findPopularByCategoryId(categoryId, unsorted);
+    }
+
+    @Transactional
+    public BoardLikeResponseDto 좋아요토글(int boardId, User user) {
+        Board board = boardRepository.findById(boardId)
+                .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+
+        Optional<BoardLike> existing = boardLikeRepository.findByBoardIdAndUserId(boardId, user.getId());
+        boolean liked;
+        if (existing.isPresent()) {
+            boardLikeRepository.delete(existing.get());
+            boardLikeRepository.flush();
+            liked = false;
+        } else {
+            BoardLike boardLike = BoardLike.builder()
+                    .board(board)
+                    .user(user)
+                    .build();
+            boardLikeRepository.save(boardLike);
+            liked = true;
+        }
+
+        long likeCount = boardLikeRepository.countByBoardId(boardId);
+        return new BoardLikeResponseDto(liked, likeCount);
+    }
+
+    @Transactional(readOnly = true)
+    public long 좋아요수조회(int boardId) {
+        return boardLikeRepository.countByBoardId(boardId);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean 좋아요여부조회(int boardId, Integer userId) {
+        return userId != null && boardLikeRepository.existsByBoardIdAndUserId(boardId, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, Long> 게시글별좋아요수목록(List<Board> boards) {
+        if (boards == null || boards.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Integer> boardIds = boards.stream().map(Board::getId).toList();
+        Map<Integer, Long> result = new HashMap<>();
+        for (Object[] row : boardLikeRepository.countGroupByBoardIds(boardIds)) {
+            result.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+        }
+        return result;
+    }
+
 
     // Optional 반환함
     @Transactional(readOnly = true) // select만 하므로
@@ -109,6 +171,7 @@ public class BoardService {
         if (board.getUser() == null || board.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 게시글만 삭제할 수 있습니다.");
         }
+        boardLikeRepository.deleteByBoardId(id);
         boardRepository.delete(board);
     }
 

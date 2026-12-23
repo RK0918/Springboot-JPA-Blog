@@ -63,6 +63,20 @@
         </div>
         <!-- Summernote HTML 본문 렌더링 -->
         <div class="board-content" th:utext="${board.content}"></div>
+
+        <!-- 게시물 하단 중앙 추천 버튼 -->
+        <div class="detail-like-wrap">
+            <button type="button"
+                    id="btn-board-like"
+                    class="detail-like-btn"
+                    th:classappend="${liked} ? 'is-liked'"
+                    th:data-board-id="${board.id}"
+                    th:data-logged-in="${isLoggedIn}">
+                <img th:src="@{/image/like-star-heart.png}" alt="추천" class="detail-like-icon">
+                <span class="detail-like-label">추천</span>
+                <span id="board-like-count" class="detail-like-count" th:text="${likeCount}">0</span>
+            </button>
+        </div>
     </div>
     <hr/>
 
