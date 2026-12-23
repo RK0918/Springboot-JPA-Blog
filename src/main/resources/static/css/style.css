@@ -61,7 +61,7 @@ body {
     margin-top: 10px;
 }
 
-/* URL 복사 · 글목록 · 등록 버튼 크기 및 우측 정렬선 통일 */
+/* URL 복사 · 글목록 · 등록 버튼 — 글수정/글삭제 아이콘 버튼과 동일한 컴팩트 미니멀 UI로 통일 */
 .detail-action-row {
     display: flex;
     justify-content: flex-end;
@@ -69,14 +69,40 @@ body {
 }
 
 .detail-action-btn {
-    min-width: 100px;
-    height: 38px;
-    padding: 0 12px;
+    min-width: 72px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     white-space: nowrap;
-    font-size: 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.detail-action-btn:hover {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #2563eb;
+}
+
+.detail-action-primary {
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    background-color: #f8fbff;
+}
+
+.detail-action-primary:hover {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
 }
 
 /* 메인 하단 바: 페이지네이션 중앙 + 우측 끝 Previous/Next 동일 스타일 글쓰기 버튼 */
@@ -292,6 +318,95 @@ body {
 .detail-icon-delete:hover {
     background-color: #fef2f2;
     border-color: #fca5a5;
+}
+
+/* 사이드바 '게시판 목록' 단독 구분 서체 · 스타일 */
+.cocomi-directory-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #f0f7ff;
+    border-bottom: 2px solid #dbeafe;
+    color: #1d4ed8;
+    font-family: "Georgia", "Batang", "Noto Serif KR", serif;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.cocomi-directory-link:hover {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.cocomi-directory-arrow {
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.cocomi-directory-title {
+    font-family: "Georgia", "Batang", "Noto Serif KR", serif;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #1e3a8a;
+}
+
+/* /boards 5열 게시판 디렉터리 그리드 (행당 5개 반복) */
+.cocomi-board-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.cocomi-board-grid-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 22px 14px;
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    color: #1e293b;
+    text-decoration: none !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.05);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cocomi-board-grid-card:hover {
+    transform: translateY(-2px);
+    border-color: #3b82f6;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+}
+
+.cocomi-board-grid-card.is-notice {
+    background-color: #f4f8ff;
+    border-color: #93c5fd;
+}
+
+.cocomi-board-grid-name {
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    word-break: keep-all;
+}
+
+.cocomi-board-grid-sub {
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+@media (max-width: 991.98px) {
+    .cocomi-board-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .cocomi-board-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */

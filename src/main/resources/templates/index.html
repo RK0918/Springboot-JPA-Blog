@@ -17,9 +17,11 @@
             <div class="cocomi-side-card">
                 <div class="cocomi-side-header">게시판</div>
                 <div class="cocomi-category-list">
-                    <a th:href="@{/}"
-                       class="cocomi-category-item"
-                       th:classappend="${selectedCategoryId == null} ? 'active'">전체 글</a>
+                    <a th:href="@{/boards}"
+                       class="cocomi-category-item cocomi-directory-link">
+                        <span>게시판 목록</span>
+                        <span class="cocomi-directory-arrow">›</span>
+                    </a>
                     <a th:each="cat : ${categories}"
                        th:href="@{/(categoryId=${cat.id})}"
                        class="cocomi-category-item"
@@ -89,7 +91,9 @@
                         <a class="page-link" th:href="@{/(page=${boards.number + 1}, categoryId=${selectedCategoryId})}">Next</a>
                     </li>
                 </ul>
-                <a th:href="@{/board/saveForm(categoryId=${selectedCategoryId})}" class="btn-write-square">
+                <a th:if="${canWrite}"
+                   th:href="@{/board/saveForm(categoryId=${selectedCategoryId})}"
+                   class="btn-write-square">
                     <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
                     <span>글쓰기</span>
                 </a>

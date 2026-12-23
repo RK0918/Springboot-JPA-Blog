@@ -5,17 +5,15 @@
 <div th:replace="~{layout/header :: nav}"></div>
 
 <div class="container">
+    <!-- 수정 시에도 카테고리 변경 불가: 기존 카테고리를 상단에 커다랗게 고정 표시 -->
+    <div class="board-category-heading mb-3">
+        <h3 class="font-weight-bold mb-0"
+            th:text="${board.category != null ? board.category.name : '전체 글'}">자유게시판</h3>
+    </div>
+
     <form>
         <input type="hidden" id="id" th:value="${board.id}"/>
-        <div class="form-group">
-            <label for="categoryId" class="font-weight-bold">게시판 (카테고리)</label>
-            <select id="categoryId" class="form-control">
-                <option th:each="cat : ${categories}"
-                        th:value="${cat.id}"
-                        th:selected="${board.category != null and board.category.id == cat.id}"
-                        th:text="${cat.adminOnly ? cat.name + ' (관리자 전용)' : cat.name}">카테고리</option>
-            </select>
-        </div>
+        <input type="hidden" id="categoryId" th:value="${board.category != null ? board.category.id : ''}"/>
 
         <div class="form-group">
             <input th:value="${board.title}" type="text" class="form-control" placeholder="Enter title" id="title">

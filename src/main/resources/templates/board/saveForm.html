@@ -5,16 +5,13 @@
 <div th:replace="~{layout/header :: nav}"></div>
 
 <div class="container">
+    <!-- 카테고리 선택 불가: 진입한 게시판 카테고리를 상단에 커다랗게 고정 표시 -->
+    <div class="board-category-heading mb-3">
+        <h3 class="font-weight-bold mb-0" th:text="${targetCategory.name}">자유게시판</h3>
+    </div>
+
     <form>
-        <div class="form-group">
-            <label for="categoryId" class="font-weight-bold">게시판 (카테고리)</label>
-            <select id="categoryId" class="form-control">
-                <option th:each="cat : ${categories}"
-                        th:value="${cat.id}"
-                        th:selected="${selectedCategoryId != null and selectedCategoryId == cat.id}"
-                        th:text="${cat.adminOnly ? cat.name + ' (관리자 전용)' : cat.name}">카테고리</option>
-            </select>
-        </div>
+        <input type="hidden" id="categoryId" th:value="${targetCategory.id}"/>
 
         <div class="form-group">
             <label for="title">Title</label>

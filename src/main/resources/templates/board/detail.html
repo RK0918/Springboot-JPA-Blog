@@ -52,9 +52,13 @@
     </div>
     <hr/>
     <div>
-        <div class="detail-action-row mt-3 mb-2">
-            <button class="btn btn-outline-secondary detail-action-btn" onclick="copyUrl()">
-                🔗 URL 복사
+        <div class="detail-action-row mt-2 mb-2">
+            <button type="button" class="detail-action-btn" onclick="copyUrl()">
+                <svg class="mr-1" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+                <span>URL 복사</span>
             </button>
         </div>
         <!-- Summernote HTML 본문 렌더링 -->
@@ -64,7 +68,8 @@
 
     <!-- 게시물 본문과 댓글 입력 영역 사이의 글목록 이동 버튼 -->
     <div class="detail-action-row mb-3">
-        <a th:href="@{/}" class="btn btn-outline-primary detail-action-btn">글목록</a>
+        <a th:href="${board.category != null} ? @{/(categoryId=${board.category.id})} : @{/}"
+           class="detail-action-btn">글목록</a>
     </div>
 
     <!-- 댓글 영역 -->
@@ -72,10 +77,10 @@
         <form sec:authorize="isAuthenticated()">
             <input type="hidden" id="userId" th:value="${#authentication.principal.user.id}"/>
             <input type="hidden" id="boardId" th:value="${board.id}"/>
-            <div class="card-body d-flex align-items-center">
-                <textarea id="reply-content" class="form-control flex-grow-1 mr-2" rows="1"
+            <div class="card-body d-flex align-items-center py-2">
+                <textarea id="reply-content" class="form-control form-control-sm flex-grow-1 mr-2" rows="1"
                           placeholder="댓글을 입력하세요"></textarea>
-                <button type="button" id="btn-reply-save" class="btn btn-primary detail-action-btn flex-shrink-0">등록</button>
+                <button type="button" id="btn-reply-save" class="detail-action-btn detail-action-primary flex-shrink-0">등록</button>
             </div>
         </form>
 

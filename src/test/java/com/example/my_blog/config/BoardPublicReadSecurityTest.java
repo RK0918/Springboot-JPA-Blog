@@ -63,4 +63,13 @@ class BoardPublicReadSecurityTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
     }
+
+    @Test
+    void 비로그인_사용자도_게시판_목록_페이지에_접근할_수_있다() throws Exception {
+        when(boardService.전체카테고리목록()).thenReturn(List.of());
+
+        mockMvc.perform(get("/boards"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("board/categories"));
+    }
 }

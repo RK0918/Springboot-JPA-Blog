@@ -48,7 +48,7 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/").permitAll()
+                        .requestMatchers("/", "/boards").permitAll()
                         .requestMatchers("/js/**", "/css/**", "/image/**", "/dummy/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         // 관리자 화면 및 관리자 API는 ADMIN 권한 전용
