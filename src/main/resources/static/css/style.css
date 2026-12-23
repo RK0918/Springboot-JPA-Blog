@@ -248,6 +248,52 @@ body {
     font-weight: 700;
 }
 
+/* 목록 및 상세페이지 상단 대형 카테고리 헤더 */
+.board-category-heading {
+    padding-bottom: 10px;
+    border-bottom: 2px solid #2563eb;
+    color: #1e3a8a;
+}
+
+.detail-category-link {
+    display: inline-block;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    text-decoration: none !important;
+    transition: color 0.15s ease;
+}
+
+.detail-category-link:hover {
+    color: #2563eb;
+}
+
+/* 상세페이지 제목 우측 작은 글수정·글삭제 아이콘 버튼 */
+.detail-icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 6px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.detail-icon-edit:hover {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.detail-icon-delete:hover {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+}
+
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */
 .withdrawn-user {
     color: #868e96;

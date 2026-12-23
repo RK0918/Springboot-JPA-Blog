@@ -10,25 +10,33 @@
     <!-- board.js deleteById()가 $("#id").text()로 게시글 ID를 조회하므로 숨김 요소 유지 -->
     <span id="id" style="display:none;" th:text="${board.id}"></span>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <button class="btn btn-secondary" onclick="history.back()">돌아가기</button>
-
-        <!-- sec:authorize를 바깥 블록에 둬야 비로그인 시 #authentication.principal.user 평가(500 에러)를 건너뜀 -->
-        <th:block sec:authorize="isAuthenticated()">
-            <div th:if="${board.user != null and board.user.id == #authentication.principal.user.id}">
-                <a th:href="@{/board/{id}/updateForm(id=${board.id})}" class="btn btn-warning">수정</a>
-                <button id="btn-delete" class="btn btn-danger ml-1">삭제</button>
-            </div>
-        </th:block>
+    <!-- 글 제목 위 대형 카테고리 헤더 (클릭 시 해당 카테고리 글 목록으로 이동) -->
+    <div class="board-category-heading mb-3">
+        <a th:href="${board.category != null} ? @{/(categoryId=${board.category.id})} : @{/}"
+           class="detail-category-link"
+           th:text="${board.category != null ? board.category.name : '전체 글'}">자유게시판</a>
     </div>
+
     <div>
-        <div class="mb-1" th:if="${board.category != null}">
-            <a th:href="@{/(categoryId=${board.category.id})}"
-               class="badge"
-               th:classappend="${board.category.adminOnly} ? 'badge-primary' : 'badge-light border text-primary'"
-               th:text="${board.category.name}">공지사항</a>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <h3 class="mb-0 mr-2" style="word-break: break-word;" th:text="${board.title}">제목</h3>
+            <!-- sec:authorize를 바깥 블록에 둬야 비로그인 시 #authentication.principal.user 평가(500 에러)를 건너뜀 -->
+            <th:block sec:authorize="isAuthenticated()">
+                <div class="d-flex align-items-center flex-shrink-0"
+                     th:if="${board.user != null and board.user.id == #authentication.principal.user.id}">
+                    <a th:href="@{/board/{id}/updateForm(id=${board.id})}"
+                       class="detail-icon-btn detail-icon-edit mr-1"
+                       title="게시물 수정" aria-label="게시물 수정">
+                        <img th:src="@{/image/edit-icon.svg}" alt="수정" width="18" height="18">
+                    </a>
+                    <button type="button" id="btn-delete"
+                            class="detail-icon-btn detail-icon-delete"
+                            title="게시물 삭제" aria-label="게시물 삭제">
+                        <img th:src="@{/image/delete-icon.svg}" alt="삭제" width="18" height="18">
+                    </button>
+                </div>
+            </th:block>
         </div>
-        <h3 th:text="${board.title}">제목</h3>
         <strong th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
         <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
         <div>

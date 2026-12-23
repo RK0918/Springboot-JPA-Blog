@@ -35,10 +35,18 @@ public class BoardController {
         var allCategories = boardService.전체카테고리목록();
         var normalCategories = allCategories.stream().filter(c -> !c.isAdminOnly()).toList();
         var noticeCategory = allCategories.stream().filter(c -> c.isAdminOnly()).findFirst().orElse(null);
+        String selectedCategoryName = (categoryId == null)
+                ? "전체 글"
+                : allCategories.stream()
+                        .filter(c -> c.getId() == categoryId)
+                        .map(c -> c.getName())
+                        .findFirst()
+                        .orElse("전체 글");
 
         model.addAttribute("categories", normalCategories);
         model.addAttribute("noticeCategory", noticeCategory);
         model.addAttribute("selectedCategoryId", categoryId);
+        model.addAttribute("selectedCategoryName", selectedCategoryName);
         model.addAttribute("boards", boardService.글목록(categoryId, pageable));
         return "index";
     }

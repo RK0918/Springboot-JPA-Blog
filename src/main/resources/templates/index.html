@@ -29,8 +29,12 @@
             </div>
         </aside>
 
-        <!-- 2. 메인 게시글 목록 (공지사항 선택 시 썸네일 없이 제목 중심으로 깔끔하게 표시) -->
+        <!-- 2. 메인 게시글 목록 (상단 대형 카테고리 헤더 + 목록 내 태그 제거) -->
         <main class="col-lg-10 col-md-9 mb-3">
+            <div class="board-category-heading mb-3">
+                <h3 class="font-weight-bold mb-0" th:text="${selectedCategoryName}">전체 글</h3>
+            </div>
+
             <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
                 <!-- 행 전체(제목·작성자·여백)를 클릭해 상세보기로 이동 -->
                 <a th:each="board : ${boards.content}"
@@ -38,13 +42,9 @@
                    class="board-list-item"
                    th:classappend="${board.category != null and board.category.adminOnly} ? 'board-list-notice'">
 
-                    <!-- 왼쪽 2줄: 윗줄 카테고리+글제목 / 아랫줄 작성자(볼드) + 작성일 + 조회수 -->
+                    <!-- 왼쪽 2줄: 윗줄 글제목+댓글수 / 아랫줄 작성자(볼드) + 작성일 + 조회수 -->
                     <div class="board-list-left">
                         <div class="board-list-title d-flex align-items-center">
-                            <span th:if="${board.category != null}"
-                                  class="badge mr-2 flex-shrink-0"
-                                  th:classappend="${board.category.adminOnly} ? 'badge-primary' : 'badge-light border text-primary'"
-                                  th:text="${board.category.name}">공지사항</span>
                             <span class="text-truncate" th:text="${board.title}">제목</span>
                             <span class="text-primary ml-2 flex-shrink-0" style="font-size: 0.7rem;"
                                   th:if="${!#lists.isEmpty(board.replys)}"
