@@ -9,12 +9,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 //
 @Controller
@@ -47,6 +50,8 @@ public class BoardController {
 
         model.addAttribute("categories", normalCategories);
         model.addAttribute("noticeCategory", noticeCategory);
+        model.addAttribute("latestNoticeId",
+                noticeCategory != null ? boardService.최신공지글ID(noticeCategory.getId()) : null);
         model.addAttribute("cloudRandomBoards", boardService.구름랜덤인기글(10, 3));
         model.addAttribute("boardsByCategory", boardService.카테고리별최신글목록(normalCategories));
         return "index";
@@ -95,6 +100,7 @@ public class BoardController {
 
         model.addAttribute("category", category);
         model.addAttribute("canWrite", canWrite);
+        model.addAttribute("latestNoticeId", category.isAdminOnly() ? boardService.최신공지글ID(categoryId) : null);
         model.addAttribute("searchType", normalizedType);
         model.addAttribute("keyword", trimmedKeyword);
         model.addAttribute("boards", boards);
@@ -102,13 +108,16 @@ public class BoardController {
         return "board/category";
     }
 
-    // 카테고리별 오늘의 인기글 전용 페이지: 추천수 높은 순(위→아래)으로 정렬 노출
+    // 카테고리별 오늘의 인기글 전용 페이지: 공지사항은 인기글 없이 일반 목록으로 리다이렉트
     @GetMapping("/board/category/{categoryId}/popular")
     public String categoryPopularBoards(
             @PathVariable int categoryId,
             @PageableDefault(size = 20) Pageable pageable,
             Model model) {
         Category category = boardService.카테고리조회(categoryId);
+        if (category.isAdminOnly()) {
+            return "redirect:/board/category/" + categoryId;
+        }
         var boards = boardService.카테고리인기글목록(categoryId, pageable);
 
         model.addAttribute("category", category);
@@ -170,5 +179,11 @@ public class BoardController {
         return "board/saveForm";
     }
 
-
+    // 삭제된 글/게시판으로 뒤로가기·직접 접근 시 raw JSON 대신 깔끔한 안내 화면 반환 (REST API 예외 처리는 유지)
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleBoardNotFound(IllegalArgumentException e, Model model) {
+        model.addAttribute("message", e.getMessage());
+        return "board/notFound";
+    }
 }

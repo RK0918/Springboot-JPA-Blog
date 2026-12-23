@@ -79,8 +79,8 @@ let index = {
                 dataType : "json" // 요청을 서버로 해서 응답이 왔을 때 기본적으로 모든 것이 문자열( 생긴게 json이면 =>
             }).done(function(resp){
                 alert("글삭제 완료");
-                console.log(resp);
-                location.href = "/";
+                // 삭제된 게시글 URL이 뒤로가기 히스토리에 남지 않도록 replace 사용
+                location.replace("/");
             }).fail(function(error){
                 alert(JSON.stringify(error));
             });

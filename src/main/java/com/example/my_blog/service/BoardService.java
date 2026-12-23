@@ -89,6 +89,16 @@ public class BoardService {
     }
 
     @Transactional(readOnly = true)
+    public Integer 최신공지글ID(Integer noticeCategoryId) {
+        if (noticeCategoryId == null) {
+            return null;
+        }
+        return boardRepository.findTop1ByCategoryIdOrderByIdDesc(noticeCategoryId)
+                .map(Board::getId)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
     public List<Category> 작성가능카테고리목록(User user) {
         List<Category> all = categoryRepository.findAllByOrderByAdminOnlyDescIdAsc();
         if (user != null && user.getRole() == RoleType.ADMIN) {
@@ -252,9 +262,7 @@ public class BoardService {
     @Transactional(readOnly = true) // select만 하므로
     public Board 글상세보기(int id) {
         return boardRepository.findById(id)
-                .orElseThrow(() -> {
-                    return new IllegalArgumentException("글 상세보기 실패: 아이디 찾이 못함");
-                });
+                .orElseThrow(() -> new IllegalArgumentException("삭제되었거나 존재하지 않는 게시글입니다."));
     }
 
     @Transactional

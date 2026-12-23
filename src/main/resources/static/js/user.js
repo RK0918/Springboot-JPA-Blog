@@ -210,7 +210,7 @@ let index = {
             dataType: "json"
         }).done(function(resp) {
             alert("회원 탈퇴가 완료되었습니다.");
-            location.href = "/";
+            location.replace("/");
         }).fail(function(xhr) {
             let msg = (xhr.responseJSON && xhr.responseJSON.data)
                 ? xhr.responseJSON.data

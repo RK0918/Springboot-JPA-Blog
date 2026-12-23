@@ -11,8 +11,8 @@
         <a th:href="@{/boards}" class="small text-muted">게시판 목록 ›</a>
     </div>
 
-    <!-- 카테고리 제목과 글목록 사이: 오늘의 인기글 이동 버튼 -->
-    <div class="category-sub-bar mb-3">
+    <!-- 공지사항이 아닌 일반 게시판에서만 오늘의 인기글 이동 버튼 노출 -->
+    <div class="category-sub-bar mb-3" th:if="${!category.adminOnly}">
         <a th:href="@{/board/category/{id}/popular(id=${category.id})}" class="btn-popular-pill">
             <span>오늘의 인기글</span>
             <span class="popular-pill-arrow">›</span>
@@ -103,8 +103,16 @@
     </div>
 </div>
 
-<script>
+<script th:inline="javascript">
     $(document).ready(function() {
+        const latestNoticeId = /*[[${latestNoticeId}]]*/ null;
+        if (latestNoticeId) {
+            const prev = Number(localStorage.getItem("cocomi_seen_notice_id") || 0);
+            if (Number(latestNoticeId) > prev) {
+                localStorage.setItem("cocomi_seen_notice_id", String(latestNoticeId));
+            }
+        }
+
         $(".board-list-item").each(function() {
             let content = $(this).find(".board-content").text();
             let html = $("<div>").html(content);

@@ -113,4 +113,25 @@ class BoardPublicReadSecurityTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
     }
+
+    @Test
+    void 삭제되었거나_없는_게시글로_접근하면_JSON이_아니라_notFound_안내화면을_반환한다() throws Exception {
+        when(boardService.글상세보기(999))
+                .thenThrow(new IllegalArgumentException("삭제되었거나 존재하지 않는 게시글입니다."));
+
+        mockMvc.perform(get("/board/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("board/notFound"))
+                .andExpect(model().attribute("message", "삭제되었거나 존재하지 않는 게시글입니다."));
+    }
+
+    @Test
+    void 공지사항_카테고리의_인기글_주소로_접근하면_공지목록으로_리다이렉트된다() throws Exception {
+        when(boardService.카테고리조회(1))
+                .thenReturn(Category.builder().id(1).name("공지사항").adminOnly(true).build());
+
+        mockMvc.perform(get("/board/category/1/popular"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/board/category/1"));
+    }
 }

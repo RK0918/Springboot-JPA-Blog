@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 // jsp로 치면 -> DAO (Data Access Object)
 // bean으로 등록이 되나요 ? -> 스프링에서 ioc에서 객체로 가지고 있나요 ?
@@ -53,6 +54,9 @@ public interface BoardRepository extends JpaRepository<Board, Integer> {
 
     // 메인 페이지에서 각 카테고리별 최신 글 5개씩 미리보기 노출
     List<Board> findTop5ByCategoryIdOrderByIdDesc(int categoryId);
+
+    // 공지사항 NEW 배지 판별용 최신 공지 1건 조회
+    Optional<Board> findTop1ByCategoryIdOrderByIdDesc(int categoryId);
 
     // MySQL ONLY_FULL_GROUP_BY와 충돌 없도록 GROUP BY 대신 서브쿼리로 추천 1건 이상 게시글을 추천수 내림차순 조회
     @Query(value = "SELECT b FROM Board b " +

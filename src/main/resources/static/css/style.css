@@ -745,7 +745,10 @@ body {
 
 /* 왼쪽 사이드바: 단독 공지사항 버튼 + 세로 게시판 목록 */
 .cocomi-notice-btn {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     padding: 8px 14px;
     background-color: #ffffff;
     border: 1px solid #bfdbfe;
@@ -756,6 +759,30 @@ body {
     text-decoration: none !important;
     box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
     transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cocomi-notice-new-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background-color: #ef4444;
+    color: #ffffff;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    line-height: 1.3;
+    margin-left: 5px;
+}
+
+/* 삭제·미존재 페이지 안내 카드 */
+.cocomi-notfound-card {
+    max-width: 440px;
+    margin: 48px auto;
+    padding: 40px 28px;
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(37, 99, 235, 0.06);
 }
 
 .cocomi-notice-btn:hover {
