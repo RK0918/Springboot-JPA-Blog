@@ -174,12 +174,30 @@ body {
     font-weight: 600;
 }
 
-/* 메인 3단 레이아웃: 왼쪽 세로 카테고리 · 가운데 게시글 · 오른쪽 공지사항 */
-.cocomi-main-wrap {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding-left: 16px;
-    padding-right: 16px;
+/* 왼쪽 사이드바: 단독 공지사항 버튼 + 세로 게시판 목록 */
+.cocomi-notice-btn {
+    display: block;
+    padding: 8px 14px;
+    background-color: #ffffff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    color: #1e3a8a;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cocomi-notice-btn:hover {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+}
+
+.cocomi-notice-btn.active {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
 }
 
 .cocomi-side-card {
@@ -228,41 +246,6 @@ body {
     background-color: #2563eb;
     color: #ffffff;
     font-weight: 700;
-}
-
-.cocomi-notice-header {
-    background: linear-gradient(90deg, #eff6ff 0%, #e0e7ff 100%);
-}
-
-.cocomi-notice-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.cocomi-notice-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 14px;
-    border-bottom: 1px solid #f1f5f9;
-    color: #1e293b;
-    font-size: 0.88rem;
-    text-decoration: none !important;
-    transition: background-color 0.15s ease;
-}
-
-.cocomi-notice-item:last-child {
-    border-bottom: none;
-}
-
-.cocomi-notice-item:hover {
-    background-color: #f4f8ff;
-    color: #1d4ed8;
-}
-
-.cocomi-notice-title {
-    font-weight: 600;
-    min-width: 0;
 }
 
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */

@@ -13,7 +13,7 @@
                 <option th:each="cat : ${categories}"
                         th:value="${cat.id}"
                         th:selected="${board.category != null and board.category.id == cat.id}"
-                        th:text="${cat.adminOnly ? '📢 ' + cat.name + ' (관리자 전용)' : cat.name}">카테고리</option>
+                        th:text="${cat.adminOnly ? cat.name + ' (관리자 전용)' : cat.name}">카테고리</option>
             </select>
         </div>
 

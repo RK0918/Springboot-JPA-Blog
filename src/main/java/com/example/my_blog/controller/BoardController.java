@@ -38,7 +38,6 @@ public class BoardController {
 
         model.addAttribute("categories", normalCategories);
         model.addAttribute("noticeCategory", noticeCategory);
-        model.addAttribute("noticeBoards", boardService.최신공지목록());
         model.addAttribute("selectedCategoryId", categoryId);
         model.addAttribute("boards", boardService.글목록(categoryId, pageable));
         return "index";

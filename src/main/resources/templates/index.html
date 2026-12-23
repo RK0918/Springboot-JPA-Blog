@@ -4,10 +4,16 @@
 <body>
 <div th:replace="~{layout/header :: nav}"></div>
 
-<div class="container-fluid cocomi-main-wrap">
+<div class="container">
     <div class="row">
-        <!-- 1. 왼쪽 세로 카테고리 사이드바 -->
+        <!-- 1. 왼쪽 사이드바: 상단 심플 '공지사항' 버튼 + 세로 게시판 목록 -->
         <aside class="col-lg-2 col-md-3 mb-3">
+            <a th:if="${noticeCategory != null}"
+               th:href="@{/(categoryId=${noticeCategory.id})}"
+               class="cocomi-notice-btn mb-2"
+               th:classappend="${selectedCategoryId != null and selectedCategoryId == noticeCategory.id} ? 'active'"
+               th:text="${noticeCategory.name}">공지사항</a>
+
             <div class="cocomi-side-card">
                 <div class="cocomi-side-header">게시판</div>
                 <div class="cocomi-category-list">
@@ -23,8 +29,8 @@
             </div>
         </aside>
 
-        <!-- 2. 가운데 메인 게시글 목록 -->
-        <main class="col-lg-7 col-md-9 mb-3">
+        <!-- 2. 메인 게시글 목록 (공지사항 선택 시 썸네일 없이 제목 중심으로 깔끔하게 표시) -->
+        <main class="col-lg-10 col-md-9 mb-3">
             <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
                 <!-- 행 전체(제목·작성자·여백)를 클릭해 상세보기로 이동 -->
                 <a th:each="board : ${boards.content}"
@@ -89,30 +95,6 @@
                 </a>
             </div>
         </main>
-
-        <!-- 3. 맨 오른쪽 공지사항 전용 사이드바 (제목 중심, 이미지 미표시) -->
-        <aside class="col-lg-3 col-md-12 mb-3">
-            <div class="cocomi-side-card cocomi-notice-card">
-                <div class="cocomi-side-header cocomi-notice-header d-flex justify-content-between align-items-center">
-                    <span>📢 공지사항</span>
-                    <a th:if="${noticeCategory != null}"
-                       th:href="@{/(categoryId=${noticeCategory.id})}"
-                       class="small text-primary font-weight-normal">전체보기</a>
-                </div>
-                <div class="cocomi-notice-list" th:if="${noticeBoards != null and !noticeBoards.isEmpty()}">
-                    <a th:each="notice : ${noticeBoards}"
-                       th:href="@{/board/{id}(id=${notice.id})}"
-                       class="cocomi-notice-item">
-                        <span class="cocomi-notice-title text-truncate" th:text="${notice.title}">공지 제목</span>
-                        <small class="text-muted flex-shrink-0 ml-2" th:if="${notice.createDate != null}"
-                               th:text="${#dates.format(notice.createDate, 'MM.dd')}">12.23</small>
-                    </a>
-                </div>
-                <div class="p-3 text-center text-muted small" th:if="${noticeBoards == null or noticeBoards.isEmpty()}">
-                    등록된 공지사항이 없습니다.
-                </div>
-            </div>
-        </aside>
     </div>
 </div>
 
