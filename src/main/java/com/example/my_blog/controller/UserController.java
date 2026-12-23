@@ -54,18 +54,22 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    private String buildKakaoLoginUrl() {
+        return "https://kauth.kakao.com/oauth/authorize"
+                + "?response_type=code"
+                + "&client_id=" + kakaoClientId
+                + "&redirect_uri=" + kakaoRedirectUri;
+    }
+
     @GetMapping("/auth/joinForm")
-    public String joinForm() {
+    public String joinForm(Model model) {
+        model.addAttribute("kakaoLoginUrl", buildKakaoLoginUrl());
         return "user/joinForm";
     }
 
     @GetMapping("/auth/loginForm")
     public String loginForm(Model model) {
-        String kakaoLoginUrl = "https://kauth.kakao.com/oauth/authorize"
-                + "?response_type=code"
-                + "&client_id=" + kakaoClientId
-                + "&redirect_uri=" + kakaoRedirectUri;
-        model.addAttribute("kakaoLoginUrl", kakaoLoginUrl);
+        model.addAttribute("kakaoLoginUrl", buildKakaoLoginUrl());
         return "user/loginForm";
     }
 
