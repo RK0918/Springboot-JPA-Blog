@@ -46,18 +46,24 @@
         아직 작성된 게시글이 없습니다.
     </div>
 
-    <!-- Pagination (페이지당 10개 노출) -->
-    <ul class="pagination justify-content-center" th:if="${boards.totalPages > 0}">
-        <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
-            <a class="page-link" th:href="@{/(page=${boards.number - 1})}">Previous</a>
-        </li>
-        <li class="page-item disabled">
-            <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
-        </li>
-        <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
-            <a class="page-link" th:href="@{/(page=${boards.number + 1})}">Next</a>
-        </li>
-    </ul>
+    <!-- Pagination (페이지당 10개 노출) + 바로 오른쪽 네모난 글쓰기 버튼 -->
+    <div class="d-flex justify-content-center align-items-center my-3 flex-wrap" style="gap: 8px;">
+        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+            <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/(page=${boards.number - 1})}">Previous</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
+            </li>
+            <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/(page=${boards.number + 1})}">Next</a>
+            </li>
+        </ul>
+        <a th:href="@{/board/saveForm}" class="btn btn-primary btn-write-square">
+            <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
+            <span>글쓰기</span>
+        </a>
+    </div>
 </div>
 
 <script>

@@ -1,0 +1,79 @@
+package com.example.my_blog.config;
+
+import com.example.my_blog.config.auth.PrincipalDetail;
+import com.example.my_blog.controller.AdminController;
+import com.example.my_blog.controller.api.AdminApiController;
+import com.example.my_blog.model.RoleType;
+import com.example.my_blog.model.User;
+import com.example.my_blog.service.AdminService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest({AdminController.class, AdminApiController.class})
+@Import(SecurityConfig.class)
+class AdminAccessSecurityTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private AdminService adminService;
+
+    private MockHttpSession sessionFor(RoleType role) {
+        User user = User.builder().id(1).username("tester").nickname("테스터").role(role).build();
+        PrincipalDetail principal = new PrincipalDetail(user);
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, new SecurityContextImpl(auth));
+        return session;
+    }
+
+    @Test
+    void 비로그인_사용자는_관리자_페이지에_접근하면_로그인화면으로_리다이렉트된다() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+    }
+
+    @Test
+    void 일반_USER는_관리자_페이지와_관리자_API에_403_차단된다() throws Exception {
+        MockHttpSession userSession = sessionFor(RoleType.USER);
+
+        mockMvc.perform(get("/admin").session(userSession))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/admin/boards/1").session(userSession))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ADMIN_권한_사용자는_관리자_대시보드와_삭제_API에_정상_접근한다() throws Exception {
+        MockHttpSession adminSession = sessionFor(RoleType.ADMIN);
+        when(adminService.전체유저목록()).thenReturn(List.of());
+        when(adminService.전체게시글목록()).thenReturn(List.of());
+        when(adminService.전체댓글목록()).thenReturn(List.of());
+
+        mockMvc.perform(get("/admin").session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/dashboard"));
+
+        mockMvc.perform(delete("/api/admin/boards/1").session(adminSession))
+                .andExpect(status().isOk());
+    }
+}

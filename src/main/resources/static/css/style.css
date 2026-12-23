@@ -70,11 +70,71 @@ body {
     margin-top: 10px;
 }
 
-/* URL 복사 버튼 */
-.board-url-copy {
+/* URL 복사 · 글목록 · 등록 버튼 크기 및 우측 정렬선 통일 */
+.detail-action-row {
     display: flex;
     justify-content: flex-end;
-    margin-top: 15px;
+    padding-right: 1.25rem;
+}
+
+.detail-action-btn {
+    min-width: 100px;
+    height: 38px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    font-size: 0.9rem;
+}
+
+/* 메인 페이지네이션 옆 네모난 글쓰기 버튼 */
+.btn-write-square {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.92rem;
+    white-space: nowrap;
+}
+
+.write-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    object-fit: cover;
+}
+
+/* 가운데 정렬 대형 로그인 카드 & 카카오 버튼 */
+.cocomi-login-card {
+    max-width: 440px;
+    margin: 24px auto;
+    padding: 36px 32px;
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(37, 99, 235, 0.08);
+}
+
+.cocomi-login-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.btn-kakao-login {
+    background-color: #fee500;
+    border: 1px solid #f0d800;
+    padding: 6px 12px;
+    height: 48px;
+}
+
+.btn-kakao-login:hover {
+    background-color: #f6dc00;
 }
 
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */

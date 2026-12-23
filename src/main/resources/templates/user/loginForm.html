@@ -5,23 +5,44 @@
 <div th:replace="~{layout/header :: nav}"></div>
 
 <div class="container">
-    <form th:action="@{/auth/loginProc}" method="post">
-        <div class="form-group">
-            <label for="username">ID</label>
-            <input type="text" name="username" class="form-control" placeholder="Enter username" id="username">
+    <div class="cocomi-login-card mx-auto">
+        <div class="text-center mb-4">
+            <img th:src="@{/image/cocomi-logo.jpg}" alt="COCOmi" class="cocomi-login-logo mb-2">
+            <h2 class="font-weight-bold mb-1">로그인</h2>
+            <p class="text-muted small mb-0">COCOmi에 오신 것을 환영합니다</p>
         </div>
 
-        <div class="form-group">
-            <label for="password">Password:</label>
-            <input type="password" name="password" class="form-control" placeholder="Enter password" id="password">
-        </div>
+        <form th:action="@{/auth/loginProc}" method="post">
+            <div class="form-group">
+                <label for="username" class="font-weight-bold">ID</label>
+                <input type="text" name="username" class="form-control form-control-lg" placeholder="아이디를 입력하세요" id="username">
+            </div>
 
-        <button id="btn-login" class="btn btn-primary">로그인</button>
-        <a th:href="${kakaoLoginUrl}">
-            <img height="38" th:src="@{/image/kakao_login_button.png}" alt="카카오 로그인"/>
-        </a>
-    </form>
+            <div class="form-group mb-4">
+                <label for="password" class="font-weight-bold">Password</label>
+                <input type="password" name="password" class="form-control form-control-lg" placeholder="비밀번호를 입력하세요" id="password">
+            </div>
+
+            <button id="btn-login" class="btn btn-primary btn-lg btn-block font-weight-bold mb-3">로그인</button>
+
+            <a th:href="${kakaoLoginUrl}"
+               class="btn btn-kakao-login btn-lg btn-block d-flex align-items-center justify-content-center"
+               onclick="return confirmKakaoLogin(event, this.href)">
+                <img height="34" th:src="@{/image/kakao_login_button.png}" alt="카카오 로그인"/>
+            </a>
+        </form>
+    </div>
 </div>
+
+<script>
+    function confirmKakaoLogin(event, url) {
+        event.preventDefault();
+        if (confirm("카카오 계정으로 회원가입하여 로그인 하시겠습니까?")) {
+            location.href = url;
+        }
+        return false;
+    }
+</script>
 
 <div th:replace="~{layout/footer :: footer}"></div>
 </body>

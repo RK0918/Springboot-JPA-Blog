@@ -51,6 +51,8 @@ public class SecurityConfig {
                         .requestMatchers("/").permitAll()
                         .requestMatchers("/js/**", "/css/**", "/image/**", "/dummy/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        // 관리자 화면 및 관리자 API는 ADMIN 권한 전용
+                        .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                         // 글쓰기·수정 화면은 로그인 필수, 게시글 상세 조회(GET /board/{id})만 비로그인 허용
                         .requestMatchers("/board/saveForm", "/board/*/updateForm").authenticated()
                         .requestMatchers(HttpMethod.GET, "/board/*").permitAll()

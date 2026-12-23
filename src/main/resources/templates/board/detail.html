@@ -38,8 +38,8 @@
     </div>
     <hr/>
     <div>
-        <div class="board-url-copy">
-            <button class="btn btn-outline-secondary btn-sm" onclick="copyUrl()">
+        <div class="detail-action-row mt-3 mb-2">
+            <button class="btn btn-outline-secondary detail-action-btn" onclick="copyUrl()">
                 🔗 URL 복사
             </button>
         </div>
@@ -49,8 +49,8 @@
     <hr/>
 
     <!-- 게시물 본문과 댓글 입력 영역 사이의 글목록 이동 버튼 -->
-    <div class="d-flex justify-content-end mb-3">
-        <a th:href="@{/}" class="btn btn-outline-primary btn-sm">글목록</a>
+    <div class="detail-action-row mb-3">
+        <a th:href="@{/}" class="btn btn-outline-primary detail-action-btn">글목록</a>
     </div>
 
     <!-- 댓글 영역 -->
@@ -61,7 +61,7 @@
             <div class="card-body d-flex align-items-center">
                 <textarea id="reply-content" class="form-control flex-grow-1 mr-2" rows="1"
                           placeholder="댓글을 입력하세요"></textarea>
-                <button type="button" id="btn-reply-save" class="btn btn-primary text-nowrap flex-shrink-0">등록</button>
+                <button type="button" id="btn-reply-save" class="btn btn-primary detail-action-btn flex-shrink-0">등록</button>
             </div>
         </form>
 
