@@ -15,16 +15,10 @@
                    class="form-control" placeholder="Enter username" id="username" readonly>
         </div>
 
-        <!-- 일반 회원가입 유저(oauth가 비어있을 때)만 비밀번호 수정 가능 -->
-        <div class="form-group" th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
-            <label for="password">Password:</label>
-            <input type="password" class="form-control" placeholder="변경할 경우에만 새 비밀번호를 입력하세요" id="password">
-        </div>
-
         <div class="form-group">
-            <label for="email">Email address:</label>
+            <label for="email">Email address</label>
             <input type="email" th:value="${#authentication.principal.user.email}"
-                   class="form-control" placeholder="Enter email" id="email" readonly>
+                   class="form-control" placeholder="등록된 이메일 없음" id="email" readonly>
         </div>
 
         <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->
@@ -39,6 +33,13 @@
 
     <hr/>
     <div class="mt-4">
+        <!-- 일반 가입 회원 전용: 비밀번호 변경 전용 페이지 이동 (회원탈퇴 바로 위) -->
+        <div class="d-flex justify-content-between align-items-center border border-primary rounded p-3 bg-light mb-3"
+             th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
+            <span class="font-weight-bold">비밀번호 변경</span>
+            <a th:href="@{/user/passwordForm}" class="btn btn-outline-primary btn-sm">비밀번호 변경</a>
+        </div>
+
         <p class="text-danger small font-weight-bold mb-2">
             * 주의 : 탈퇴 시 계정은 복구할 수 없으며, 작성하신 게시글과 댓글은 '탈퇴한 유저'로 남게 됩니다.
         </p>

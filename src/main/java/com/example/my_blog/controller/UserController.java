@@ -1,6 +1,7 @@
 package com.example.my_blog.controller;
 
 
+import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.model.KakaoProfile;
 import com.example.my_blog.model.OAuthToken;
 import com.example.my_blog.model.User;
@@ -14,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -167,6 +169,15 @@ public class UserController {
     @GetMapping("/user/updateForm")
     public String UpdateForm() {
         return "user/updateForm";
+    }
+
+    @GetMapping("/user/passwordForm")
+    public String passwordForm(@AuthenticationPrincipal PrincipalDetail principal) {
+        // 카카오 소셜 로그인 회원은 비밀번호 변경 화면 접근 차단
+        if (principal != null && principal.getUser().getOauth() != null && !principal.getUser().getOauth().isEmpty()) {
+            return "redirect:/user/updateForm";
+        }
+        return "user/passwordForm";
     }
 
     @GetMapping("/user/withdrawForm")

@@ -180,6 +180,11 @@ body {
     color: #191919 !important;
 }
 
+.cocomi-email-warn {
+    color: #d97706;
+    font-weight: 600;
+}
+
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */
 .withdrawn-user {
     color: #868e96;

@@ -95,16 +95,76 @@ class UserNicknameAndUpdateTest {
         User req = User.builder()
                 .username("newuser")
                 .nickname("중복닉네임")
-                .password("1234")
+                .password("12345678")
                 .email("n@test.com")
                 .build();
-        when(encoder.encode("1234")).thenReturn("hashed");
+        when(userRepository.findByUsername("newuser")).thenReturn(Optional.empty());
         when(userRepository.existsByNickname("중복닉네임")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.회원가입(req))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("이미 사용 중인 닉네임입니다.");
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void 회원가입시_아이디_4자미만_또는_비밀번호_8자미만_또는_공란이면_거부된다() {
+        User blankId = User.builder().username("   ").password("12345678").email("").build();
+        assertThatThrownBy(() -> userService.회원가입(blankId))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("아이디를 입력해주세요.");
+
+        User shortId = User.builder().username("abc").password("12345678").email("").build();
+        assertThatThrownBy(() -> userService.회원가입(shortId))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("아이디는 4자 이상 입력해주세요.");
+
+        User shortPw = User.builder().username("validid").password("1234567").email("").build();
+        when(userRepository.findByUsername("validid")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.회원가입(shortPw))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("비밀번호는 8자 이상 입력해주세요.");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void 회원가입시_이메일은_공란이면_허용되고_형식에_안맞으면_거부된다() {
+        User badEmail = User.builder().username("user01").password("12345678").email("not-an-email").build();
+        when(userRepository.findByUsername("user01")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.회원가입(badEmail))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이메일 형식에 맞지 않습니다.");
+
+        User emptyEmail = User.builder().username("user02").password("12345678").email("").nickname("코코유저").build();
+        when(userRepository.findByUsername("user02")).thenReturn(Optional.empty());
+        when(userRepository.existsByNickname("코코유저")).thenReturn(false);
+        when(encoder.encode("12345678")).thenReturn("hashedPw");
+
+        userService.회원가입(emptyEmail);
+
+        assertThat(emptyEmail.getEmail()).isEqualTo("");
+        verify(userRepository, times(1)).save(emptyEmail);
+    }
+
+    @Test
+    void 비밀번호변경시_현재비밀번호_불일치나_소셜회원은_거부되고_정상입력시_변경된다() {
+        User kakaoUser = User.builder().id(2).username("kakao_111").oauth("kakao").password("cos").build();
+        when(userRepository.findById(2)).thenReturn(Optional.of(kakaoUser));
+        assertThatThrownBy(() -> userService.비밀번호변경(2, "cos", "newpass123", "newpass123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("소셜 로그인 회원은 비밀번호를 변경할 수 없습니다.");
+
+        User general = User.builder().id(1).username("user1").password("oldHash").build();
+        when(userRepository.findById(1)).thenReturn(Optional.of(general));
+        when(encoder.matches("wrongPw", "oldHash")).thenReturn(false);
+        assertThatThrownBy(() -> userService.비밀번호변경(1, "wrongPw", "newpass123", "newpass123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 비밀번호가 일치하지 않습니다.");
+
+        when(encoder.matches("oldPass12", "oldHash")).thenReturn(true);
+        when(encoder.encode("newPass12")).thenReturn("newHash");
+        User changed = userService.비밀번호변경(1, "oldPass12", "newPass12", "newPass12");
+        assertThat(changed.getPassword()).isEqualTo("newHash");
     }
 
     @Test

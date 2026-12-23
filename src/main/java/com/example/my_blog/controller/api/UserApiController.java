@@ -2,6 +2,7 @@ package com.example.my_blog.controller.api;
 
 
 import com.example.my_blog.config.auth.PrincipalDetail;
+import com.example.my_blog.dto.PasswordChangeRequestDto;
 import com.example.my_blog.dto.ResponseDto;
 import com.example.my_blog.dto.UserWithdrawRequestDto;
 import com.example.my_blog.model.RoleType;
@@ -80,6 +81,31 @@ public class UserApiController {
         User updatedUser = userService.회원수정(user);
 
         // 일반(비번 변경/미변경)·카카오 회원 모두 갱신된 닉네임이 세션에 즉시 반영되도록 SecurityContext 재저장
+        PrincipalDetail updatedPrincipal = new PrincipalDetail(updatedUser);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                updatedPrincipal, null, updatedPrincipal.getAuthorities()
+        );
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(authentication);
+        SecurityContextHolder.setContext(securityContext);
+        securityContextRepository.saveContext(securityContext, request, response);
+
+        return new ResponseDto<Integer>(HttpStatus.OK.value(), 1);
+    }
+
+    @PutMapping("/user/password")
+    public ResponseDto<Integer> changePassword(
+            @RequestBody PasswordChangeRequestDto dto,
+            @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        User updatedUser = userService.비밀번호변경(
+                principal.getUser().getId(),
+                dto.getCurrentPassword(),
+                dto.getNewPassword(),
+                dto.getConfirmPassword()
+        );
+
         PrincipalDetail updatedPrincipal = new PrincipalDetail(updatedUser);
         Authentication authentication = new UsernamePasswordAuthenticationToken(
                 updatedPrincipal, null, updatedPrincipal.getAuthorities()

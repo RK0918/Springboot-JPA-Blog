@@ -5,29 +5,40 @@
 <div th:replace="~{layout/header :: nav}"></div>
 
 <div class="container">
-    <form>
-        <div class="form-group">
-            <label for="username">ID</label>
-            <input type="text" class="form-control" placeholder="Enter username" id="username">
+    <div class="cocomi-login-card mx-auto">
+        <div class="text-center mb-4">
+            <img th:src="@{/image/cocomi-logo.jpg}" alt="COCOmi" class="cocomi-login-logo mb-2">
+            <h2 class="font-weight-bold mb-1">회원가입</h2>
+            <p class="text-muted small mb-0">COCOmi 회원이 되어 자유롭게 소통해보세요</p>
         </div>
 
-        <div class="form-group">
-            <label for="password">Password:</label>
-            <input type="password" class="form-control" placeholder="Enter password" id="password">
-        </div>
+        <form novalidate>
+            <div class="form-group">
+                <label for="username" class="font-weight-bold">ID</label>
+                <input type="text" class="form-control form-control-lg" placeholder="아이디를 입력하세요 (4자 이상)" id="username">
+                <small id="username-error" class="form-text text-danger d-none"></small>
+            </div>
 
-        <div class="form-group">
-            <label for="email">Email address:</label>
-            <input type="email" class="form-control" placeholder="Enter email" id="email">
-        </div>
+            <div class="form-group">
+                <label for="password" class="font-weight-bold">Password</label>
+                <input type="password" class="form-control form-control-lg" placeholder="비밀번호를 입력하세요 (8자 이상)" id="password">
+                <small id="password-error" class="form-text text-danger d-none"></small>
+            </div>
 
-        <div class="form-group">
-            <label for="nickname">닉네임 (활동명)</label>
-            <input type="text" class="form-control" placeholder="게시판에 표시될 닉네임 (미입력 시 아이디 사용)" id="nickname">
-        </div>
+            <div class="form-group">
+                <label for="email" class="font-weight-bold">Email address <span class="text-muted font-weight-normal">(선택)</span></label>
+                <input type="email" class="form-control form-control-lg" placeholder="example@domain.com" id="email">
+                <small id="email-warning" class="form-text cocomi-email-warn d-none">형식에 맞지 않습니다</small>
+            </div>
 
-    </form>
-    <button id="btn-save" class="btn btn-primary">회원가입 완료</button>
+            <div class="form-group mb-4">
+                <label for="nickname" class="font-weight-bold">닉네임 <span class="text-muted font-weight-normal">(활동명)</span></label>
+                <input type="text" class="form-control form-control-lg" placeholder="미입력 시 아이디 사용" id="nickname">
+            </div>
+
+            <button type="button" id="btn-save" class="btn btn-primary btn-lg btn-block font-weight-bold cocomi-login-btn">회원가입 완료</button>
+        </form>
+    </div>
 </div>
 
 <script th:src="@{/js/user.js}"></script>

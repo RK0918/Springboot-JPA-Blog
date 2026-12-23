@@ -1,44 +1,103 @@
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 let index = {
     init: function() {
-        $("#btn-save").on("click", ()=> { // function() {}, () => this를 바인딩하기 위해서
+        $("#btn-save").on("click", ()=> {
             this.save();
-            });
+        });
 
-        $("#btn-update").on("click", ()=> { // function() {}, () => this를 바인딩하기 위해서
+        $("#btn-update").on("click", ()=> {
             this.update();
-            });
+        });
+
+        $("#btn-password-change").on("click", () => {
+            this.changePassword();
+        });
+
         $("#btn-withdraw").on("click", () => {
             this.withdraw();
-             });
-         },
+        });
 
+        // 회원가입 입력 시 실시간 검증 피드백
+        if ($("#btn-save").length > 0) {
+            $("#username").on("input", () => this.validateUsername());
+            $("#password").on("input", () => this.validatePassword());
+            $("#email").on("input", () => this.validateEmail());
+        }
+    },
+
+    validateUsername: function() {
+        let username = ($("#username").val() || "").trim();
+        let $err = $("#username-error");
+        if (!username) {
+            $err.text("아이디를 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        if (username.length < 4) {
+            $err.text("아이디는 4자 이상 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        $err.addClass("d-none").text("");
+        return true;
+    },
+
+    validatePassword: function() {
+        let password = $("#password").val() || "";
+        let $err = $("#password-error");
+        if (!password.trim()) {
+            $err.text("비밀번호를 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        if (password.length < 8) {
+            $err.text("비밀번호는 8자 이상 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        $err.addClass("d-none").text("");
+        return true;
+    },
+
+    validateEmail: function() {
+        let email = ($("#email").val() || "").trim();
+        let $warn = $("#email-warning");
+        // 이메일은 선택 항목이므로 공란이면 정상 통과
+        if (!email) {
+            $warn.addClass("d-none");
+            return true;
+        }
+        if (!EMAIL_REGEX.test(email)) {
+            $warn.text("형식에 맞지 않습니다").removeClass("d-none");
+            return false;
+        }
+        $warn.addClass("d-none");
+        return true;
+    },
 
     save: function() {
-        // alert('user의 save함수 호출됨.')
+        let validId = this.validateUsername();
+        let validPw = this.validatePassword();
+        let validEmail = this.validateEmail();
+        if (!validId || !validPw || !validEmail) {
+            return;
+        }
+
         let data = {
-            username : $("#username").val(),
+            username : ($("#username").val() || "").trim(),
             nickname : $("#nickname").val(),
             password : $("#password").val(),
-            email : $("#email").val(),
-
+            email : ($("#email").val() || "").trim()
         };
 
-        // console.log(data);
-        // ajax({오브젝트}).done(function(){}).fail(function(){});
-        // -> 성공하면 done, 실패하면 fail 실행
-        // ajax 호출시 default가 비동기 호출
-        // ajax가 통신 성공-> 서버 json 리턴-> 자동으로 자자바 오브젝트로 변환
         $.ajax({
-            type : "POST", // 아래에 /join을 하지 않는건 POST -> insert(회원가입)인걸 알기 때문이다 굳이 join까지 x
-            url : "/auth/joinProc", // user 컨트롤러를 보면 /user로 시작하기 때문
-            data : JSON.stringify(data),// http body 데이터, data: data로 해버리면 java에서 던져버릴 때 java에서 이해못함. json 문자열로 변경
-            contentType : "application/json; charset = utf-8", // body데이터가 어떤 타입인지(MIME)
-            dataType : "json" // 요청을 서버로 해서 응답이 왔을 때 기본적으로 모든 것이 문자열( 생긴게 json이면 =>
+            type : "POST",
+            url : "/auth/joinProc",
+            data : JSON.stringify(data),
+            contentType : "application/json; charset=utf-8",
+            dataType : "json"
         }).done(function(resp){
-            if(resp.status === 500)  {
-              alert("회원가입에 실패하였습니다.")
+            if(resp.status === 500) {
+                alert("회원가입에 실패하였습니다.");
             } else {
-                alert("회원가입이 완료되었습니다.")
+                alert("회원가입이 완료되었습니다.");
                 location.href = "/";
             }
         }).fail(function(xhr){
@@ -46,72 +105,114 @@ let index = {
                 ? xhr.responseJSON.data
                 : "회원가입에 실패하였습니다.";
             alert(msg);
-        }); // ajax통신을 통해서 3개의 ㅍ ㅏ라미터를 데이터를 json 변경하고 insert 요청
-
+        });
     },
 
-    // 또한 회원수정 시 세션값을 변경하기 위해 username 데이터도 보내야됨.
-    // 그래야 Authentication 객체를 생성할 수 있음.
-
     update: function() {
-            // 아래 data값을 수정하고 -
-            let data = {
-                id : $("#id").val(),
-                username : $("#username").val(),
-                nickname : $("#nickname").val(),
-                password : $("#password").val(),
-                email : $("#email").val(),
+        let data = {
+            id : $("#id").val(),
+            username : $("#username").val(),
+            nickname : $("#nickname").val(),
+            email : $("#email").val()
+        };
 
-            };
+        $.ajax({
+            type : "PUT",
+            url : "/user",
+            data : JSON.stringify(data),
+            contentType : "application/json; charset=utf-8",
+            dataType : "json"
+        }).done(function(resp){
+            alert("회원수정 완료");
+            location.href = "/";
+        }).fail(function(xhr) {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                ? xhr.responseJSON.data
+                : "회원수정에 실패하였습니다.";
+            alert(msg);
+        });
+    },
 
+    changePassword: function() {
+        let currentPassword = $("#current-password").val() || "";
+        let newPassword = $("#new-password").val() || "";
+        let confirmPassword = $("#confirm-password").val() || "";
 
-            $.ajax({
-                type : "PUT",
-                // 이제 마지막으로 UserApiController 로 넘어가서 아래 url 페이지 작성("/user") -> 그리고 userService.회원수정() 메서드 만들러 userService로
-                url : "/user", // user 컨트롤러를 보면 /user로 시작하기 때문
-                data : JSON.stringify(data),// http body 데이터, data: data로 해버리면 java에서 던져버릴 때 java에서 이해못함. json 문자열로 변경
-                contentType : "application/json; charset = utf-8", // body데이터가 어떤 타입인지(MIME)
-                dataType : "json" // 요청을 서버로 해서 응답이 왔을 때 기본적으로 모든 것이 문자열( 생긴게 json이면 =>
-            }).done(function(resp){
-                alert("회원수정 완료");
-                console.log(resp);
-                location.href = "/";
-            }).fail(function(xhr) {
-                  let msg = (xhr.responseJSON && xhr.responseJSON.data)
-                      ? xhr.responseJSON.data
-                      : "회원수정에 실패하였습니다.";
-                  alert(msg);
-              });
+        let valid = true;
+        if (!currentPassword.trim()) {
+            $("#current-password-error").text("현재 비밀번호를 입력해주세요.").removeClass("d-none");
+            valid = false;
+        } else {
+            $("#current-password-error").addClass("d-none").text("");
+        }
 
+        if (!newPassword.trim()) {
+            $("#new-password-error").text("새 비밀번호를 입력해주세요.").removeClass("d-none");
+            valid = false;
+        } else if (newPassword.length < 8) {
+            $("#new-password-error").text("새 비밀번호는 8자 이상 입력해주세요.").removeClass("d-none");
+            valid = false;
+        } else {
+            $("#new-password-error").addClass("d-none").text("");
+        }
 
-        },
+        if (newPassword !== confirmPassword) {
+            $("#confirm-password-error").text("새 비밀번호가 일치하지 않습니다.").removeClass("d-none");
+            valid = false;
+        } else {
+            $("#confirm-password-error").addClass("d-none").text("");
+        }
 
-        withdraw: function() {
-            if (!confirm("정말 탈퇴하시겠습니까? 계정은 복구할 수 없으며, 작성하신 글과 댓글은 '탈퇴한 유저'로 남게 됩니다.")) {
-                return;
-            }
+        if (!valid) {
+            return;
+        }
 
-            let data = {
-                password: $("#withdraw-password").val() || ""
-            };
+        $.ajax({
+            type: "PUT",
+            url: "/user/password",
+            data: JSON.stringify({
+                currentPassword: currentPassword,
+                newPassword: newPassword,
+                confirmPassword: confirmPassword
+            }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done(function() {
+            alert("비밀번호가 변경되었습니다.");
+            location.href = "/user/updateForm";
+        }).fail(function(xhr) {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                ? xhr.responseJSON.data
+                : "비밀번호 변경에 실패했습니다.";
+            alert(msg);
+        });
+    },
 
-            $.ajax({
-                type: "DELETE",
-                url: "/user",
-                data: JSON.stringify(data),
-                contentType: "application/json; charset=utf-8",
-                dataType: "json"
-            }).done(function(resp) {
-                alert("회원 탈퇴가 완료되었습니다.");
-                location.href = "/";
-            }).fail(function(xhr) {
-                let msg = (xhr.responseJSON && xhr.responseJSON.data)
-                    ? xhr.responseJSON.data
-                    : "회원 탈퇴에 실패했습니다.";
-                alert(msg);
-            });
-        },
+    withdraw: function() {
+        if (!confirm("정말 탈퇴하시겠습니까? 계정은 복구할 수 없으며, 작성하신 글과 댓글은 '탈퇴한 유저'로 남게 됩니다.")) {
+            return;
+        }
 
-   }
+        let data = {
+            password: $("#withdraw-password").val() || ""
+        };
 
-index.init(); // 저기 위 let index = {} 은 오브젝트라 호출해줘야됨.
+        $.ajax({
+            type: "DELETE",
+            url: "/user",
+            data: JSON.stringify(data),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done(function(resp) {
+            alert("회원 탈퇴가 완료되었습니다.");
+            location.href = "/";
+        }).fail(function(xhr) {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                ? xhr.responseJSON.data
+                : "회원 탈퇴에 실패했습니다.";
+            alert(msg);
+        });
+    }
+};
+
+index.init();

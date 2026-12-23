@@ -21,9 +21,13 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.util.regex.Pattern;
+
 // 스프링이 컴포넌트 스캔을 통해서 Bean에 등록, IoC를 해줌
 @Service
 public class UserService {
+
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     @Autowired
     private BoardRepository boardRepository;
@@ -66,19 +70,67 @@ public class UserService {
 
     @Transactional
     public void 회원가입(User user) {
-        String rawPassword = user.getPassword(); // 1234 원문
-        String encPassword = encoder.encode(rawPassword); // 해쉬
-        user.setPassword(encPassword);
-        user.setRole(RoleType.USER);
-        // 닉네임 미입력 시 로그인 아이디를 기본 표시 이름으로 사용
+        String username = (user.getUsername() == null) ? "" : user.getUsername().trim();
+        if (username.isEmpty()) {
+            throw new IllegalArgumentException("아이디를 입력해주세요.");
+        }
+        if (username.length() < 4) {
+            throw new IllegalArgumentException("아이디는 4자 이상 입력해주세요.");
+        }
+        if (userRepository.findByUsername(username).isPresent()) {
+            throw new IllegalArgumentException("이미 사용 중인 아이디입니다.");
+        }
+
+        String rawPassword = user.getPassword();
+        if (rawPassword == null || rawPassword.isBlank()) {
+            throw new IllegalArgumentException("비밀번호를 입력해주세요.");
+        }
+        if (rawPassword.length() < 8) {
+            throw new IllegalArgumentException("비밀번호는 8자 이상 입력해주세요.");
+        }
+
+        // 이메일은 선택 항목(공란 허용, NOT NULL 컬럼 호환을 위해 빈 문자열 저장). 입력 시 형식 검증
+        String email = (user.getEmail() == null) ? "" : user.getEmail().trim();
+        if (!email.isEmpty() && !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new IllegalArgumentException("이메일 형식에 맞지 않습니다.");
+        }
+
         String finalNickname = (user.getNickname() == null || user.getNickname().isBlank())
-                ? user.getUsername()
+                ? username
                 : user.getNickname().trim();
         if (userRepository.existsByNickname(finalNickname)) {
             throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
         }
+
+        user.setUsername(username);
+        user.setPassword(encoder.encode(rawPassword));
+        user.setEmail(email);
+        user.setRole(RoleType.USER);
         user.setNickname(finalNickname);
         userRepository.save(user);
+    }
+
+    @Transactional
+    public User 비밀번호변경(int loginUserId, String currentPassword, String newPassword, String confirmPassword) {
+        User persistance = userRepository.findById(loginUserId)
+                .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
+
+        if (persistance.getOauth() != null && !persistance.getOauth().isEmpty()) {
+            throw new IllegalArgumentException("소셜 로그인 회원은 비밀번호를 변경할 수 없습니다.");
+        }
+        if (currentPassword == null || currentPassword.isBlank()
+                || !encoder.matches(currentPassword, persistance.getPassword())) {
+            throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+        }
+        if (newPassword == null || newPassword.isBlank() || newPassword.length() < 8) {
+            throw new IllegalArgumentException("새 비밀번호는 8자 이상 입력해주세요.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("새 비밀번호가 일치하지 않습니다.");
+        }
+
+        persistance.setPassword(encoder.encode(newPassword));
+        return persistance;
     }
 
     @Transactional
