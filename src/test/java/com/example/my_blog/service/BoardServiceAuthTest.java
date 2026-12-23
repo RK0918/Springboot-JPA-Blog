@@ -1,9 +1,12 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.model.Board;
+import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
+import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +29,9 @@ class BoardServiceAuthTest {
 
     @Mock
     private ReplyRepository replyRepository;
+
+    @Mock
+    private CategoryRepository categoryRepository;
 
     @InjectMocks
     private BoardService boardService;
@@ -120,5 +126,40 @@ class BoardServiceAuthTest {
         assertThatThrownBy(() -> boardService.댓글삭제(200, 1))
                 .isInstanceOf(AccessDeniedException.class);
         verify(replyRepository, never()).delete(any());
+    }
+
+    @Test
+    void 일반_유저는_관리자_전용_공지사항_카테고리에_글을_작성할_수_없다() {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        User normalUser = User.builder().id(2).username("user2").role(RoleType.USER).build();
+        Board board = Board.builder().title("공지 사칭").content("내용").category(Category.builder().id(1).build()).build();
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
+
+        assertThatThrownBy(() -> boardService.글쓰기(board, normalUser))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("관리자만 작성할 수 있는 게시판입니다.");
+        verify(boardRepository, never()).save(any());
+    }
+
+    @Test
+    void 관리자는_공지사항에_작성가능하고_일반유저는_일반_카테고리에_작성가능하다() {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        Category free = Category.builder().id(2).name("자유게시판").adminOnly(false).build();
+        User admin = User.builder().id(1).username("admin").role(RoleType.ADMIN).build();
+        User normalUser = User.builder().id(2).username("user2").role(RoleType.USER).build();
+
+        Board noticeBoard = Board.builder().title("공지").content("내용").category(Category.builder().id(1).build()).build();
+        Board freeBoard = Board.builder().title("자유").content("내용").category(Category.builder().id(2).build()).build();
+
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
+        when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
+
+        boardService.글쓰기(noticeBoard, admin);
+        boardService.글쓰기(freeBoard, normalUser);
+
+        assertThat(noticeBoard.getCategory()).isEqualTo(notice);
+        assertThat(freeBoard.getCategory()).isEqualTo(free);
+        verify(boardRepository, times(1)).save(noticeBoard);
+        verify(boardRepository, times(1)).save(freeBoard);
     }
 }

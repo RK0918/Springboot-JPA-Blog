@@ -3,10 +3,12 @@ package com.example.my_blog.service;
 
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.model.Board;
+import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,30 +29,51 @@ public class BoardService {
 
     private final BoardRepository boardRepository;
     private final ReplyRepository replyRepository;
+    private final CategoryRepository categoryRepository;
 
 
     @Transactional
     public void 글쓰기(Board board, User user) { // title, content
-        // UserService 를 복사해서 만듦.
-        // model에서 Board를 확인하여 데이터를 뭘 다루는지 확인
+        if (board.getCategory() == null || board.getCategory().getId() <= 0) {
+            throw new IllegalArgumentException("카테고리를 선택해주세요.");
+        }
+        Category category = categoryRepository.findById(board.getCategory().getId())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
+        if (category.isAdminOnly() && user.getRole() != RoleType.ADMIN) {
+            throw new AccessDeniedException("관리자만 작성할 수 있는 게시판입니다.");
+        }
 
-        // 유저 데이터도 같이 다뤄야 하기 때문에 -> BoardApiController로 가서
+        board.setCategory(category);
         board.setCount(0);  // 조회수는 0으로 초기설정
         board.setUser(user);
         boardRepository.save(board);
-
-
     }
 
-    // BoardController에서 @Pageable ~~ 이 더 들어가지고 이걸 받기 위해 List<Board> -> Page<Board>로 반환 타입변경
-    // 글목록을 보는데 왜 List<Board>가 아니라 Page<Board>를 반환받음?
-    // => dummyControllerTest에서 pageable을 테스트하면 알 수 있지만
-    // 기존에선 우리가 설정한 board 정보(content)(만 나오지만 추가적으로
-    // Pageable 정보를 통해 첫글인지 마지막글인지 알 수 있는 "last(true/false)" 정보를 가져올 수 있음
-    // 이 last 정보를 통해 첫글인지 마지막인지 파악하여 토글버튼을 활성화/비활성화 가능
+    @Transactional(readOnly = true)
+    public List<Category> 전체카테고리목록() {
+        return categoryRepository.findAllByOrderByAdminOnlyDescIdAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Category> 작성가능카테고리목록(User user) {
+        List<Category> all = categoryRepository.findAllByOrderByAdminOnlyDescIdAsc();
+        if (user != null && user.getRole() == RoleType.ADMIN) {
+            return all;
+        }
+        return all.stream().filter(c -> !c.isAdminOnly()).toList();
+    }
+
     @Transactional(readOnly = true) // select만 하므로
     public Page<Board> 글목록(Pageable pageable) {
         return boardRepository.findAll(pageable); // 반환타입을 Page<Board>
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Board> 글목록(Integer categoryId, Pageable pageable) {
+        if (categoryId == null) {
+            return boardRepository.findAll(pageable);
+        }
+        return boardRepository.findByCategoryId(categoryId, pageable);
     }
 
 
@@ -87,6 +110,15 @@ public class BoardService {
         // 탈퇴 유저(user == null)의 게시글은 누구도 수정할 수 없도록 NPE 방어 포함
         if (board.getUser() == null || board.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 게시글만 수정할 수 있습니다.");
+        }
+
+        if (requestBoard.getCategory() != null && requestBoard.getCategory().getId() > 0) {
+            Category category = categoryRepository.findById(requestBoard.getCategory().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
+            if (category.isAdminOnly() && board.getUser().getRole() != RoleType.ADMIN) {
+                throw new AccessDeniedException("관리자만 작성할 수 있는 게시판입니다.");
+            }
+            board.setCategory(category);
         }
 
         board.setTitle(requestBoard.getTitle());

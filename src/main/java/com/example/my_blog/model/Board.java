@@ -39,10 +39,12 @@ public class Board {
 
     // ManyToOne에 의해 user 데이터는 한 건 밖에 없다 => EAGER 전략 사용(그냥 무조건 가져와라, Board(게시물)에선 무조건 user(작성자)가 필요하기 때문에 EAGER)
     @ManyToOne(fetch = FetchType.EAGER)
-    // => Many = Board, one = User (여래 개의 게시글은 한 명의 유저에 의해 쓰일 수 있다는 뜻, 마찬가지로 응용하면 Many = one, User = one => 연관관계가 만들어지는 것
     @JoinColumn(name = "userId")
-    // 실제로 데이터가 만들어질 땐 userId로 만들어질거다란 뜻 => 근데 userId라고 그냥 들어가면 연관관계가 없으니 연관관계를 맺어줘야됨. => ManyToOne
     private User user;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "categoryId")
+    private Category category;
     // userId값을 통해서 다시 user를 select 하거나
     // 아니면 userId값과 user와 board의 id를  join해서 데이터를 가져올 수 있으나
     // jpa에선 key값을 이용하지 않고 userId를 바로 넣음

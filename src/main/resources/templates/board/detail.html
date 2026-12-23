@@ -22,8 +22,14 @@
         </th:block>
     </div>
     <div>
+        <div class="mb-1" th:if="${board.category != null}">
+            <a th:href="@{/(categoryId=${board.category.id})}"
+               class="badge"
+               th:classappend="${board.category.adminOnly} ? 'badge-primary' : 'badge-light border text-primary'"
+               th:text="${board.category.name}">공지사항</a>
+        </div>
         <h3 th:text="${board.title}">제목</h3>
-        <span th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
+        <strong th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
         <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
         <div>
             <small class="text-muted mr-2"

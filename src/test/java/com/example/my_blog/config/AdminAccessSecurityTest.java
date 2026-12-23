@@ -22,6 +22,7 @@ import java.util.List;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({AdminController.class, AdminApiController.class})
@@ -60,11 +61,18 @@ class AdminAccessSecurityTest {
 
         mockMvc.perform(delete("/api/admin/boards/1").session(userSession))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/admin/categories")
+                        .session(userSession)
+                        .contentType("application/json")
+                        .content("{\"name\":\"해킹\",\"adminOnly\":false}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void ADMIN_권한_사용자는_관리자_대시보드와_삭제_API에_정상_접근한다() throws Exception {
         MockHttpSession adminSession = sessionFor(RoleType.ADMIN);
+        when(adminService.전체카테고리목록()).thenReturn(List.of());
         when(adminService.전체유저목록()).thenReturn(List.of());
         when(adminService.전체게시글목록()).thenReturn(List.of());
         when(adminService.전체댓글목록()).thenReturn(List.of());
@@ -74,6 +82,12 @@ class AdminAccessSecurityTest {
                 .andExpect(view().name("admin/dashboard"));
 
         mockMvc.perform(delete("/api/admin/boards/1").session(adminSession))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/admin/categories")
+                        .session(adminSession)
+                        .contentType("application/json")
+                        .content("{\"name\":\"자유게시판\",\"adminOnly\":false}"))
                 .andExpect(status().isOk());
     }
 }

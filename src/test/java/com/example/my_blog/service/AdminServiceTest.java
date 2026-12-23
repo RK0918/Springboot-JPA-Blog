@@ -1,10 +1,12 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.model.Board;
+import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,9 @@ class AdminServiceTest {
 
     @Mock
     private ReplyRepository replyRepository;
+
+    @Mock
+    private CategoryRepository categoryRepository;
 
     @Mock
     private UserService userService;
@@ -74,5 +79,25 @@ class AdminServiceTest {
 
         verify(boardRepository, times(1)).delete(board);
         verify(replyRepository, times(1)).delete(reply);
+    }
+
+    @Test
+    void 관리자는_카테고리를_생성할_수_있고_공지사항은_삭제할_수_없다() {
+        when(categoryRepository.existsByName("질문게시판")).thenReturn(false);
+        adminService.관리자_카테고리생성("질문게시판", false);
+        verify(categoryRepository, times(1)).save(any(Category.class));
+
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
+        assertThatThrownBy(() -> adminService.관리자_카테고리삭제(1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("기본 공지사항 카테고리는 삭제할 수 없습니다.");
+        verify(categoryRepository, never()).delete(any());
+
+        Category custom = Category.builder().id(3).name("잡담").adminOnly(false).build();
+        when(categoryRepository.findById(3)).thenReturn(Optional.of(custom));
+        adminService.관리자_카테고리삭제(3);
+        verify(boardRepository, times(1)).detachCategory(3);
+        verify(categoryRepository, times(1)).delete(custom);
     }
 }

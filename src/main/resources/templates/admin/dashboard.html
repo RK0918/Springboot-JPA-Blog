@@ -12,6 +12,59 @@
         <a th:href="@{/}" class="btn btn-outline-primary btn-sm">메인으로</a>
     </div>
 
+    <!-- 0. 카테고리(게시판 주제) 관리 -->
+    <div class="card mb-4">
+        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
+            <span>카테고리(게시판 주제) 관리</span>
+            <span class="badge badge-primary" th:text="|${#lists.size(categories)}개|">0개</span>
+        </div>
+        <div class="card-body border-bottom">
+            <div class="form-inline flex-wrap" style="gap: 10px;">
+                <input type="text" id="new-category-name" class="form-control form-control-sm"
+                       placeholder="새 게시판 이름 (예: 자유게시판, Q&amp;A)" style="min-width: 240px;">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="new-category-admin-only">
+                    <label class="custom-control-label small" for="new-category-admin-only">관리자만 글쓰기</label>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="createCategory()">카테고리 추가</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="thead-light">
+                <tr>
+                    <th>ID</th>
+                    <th>게시판 이름</th>
+                    <th>글쓰기 권한</th>
+                    <th class="text-right">관리</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${categories}">
+                    <td th:text="${c.id}">1</td>
+                    <td class="font-weight-bold" th:text="${c.name}">공지사항</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${c.adminOnly} ? 'badge-warning' : 'badge-info'"
+                              th:text="${c.adminOnly ? '관리자 전용' : '전체 회원'}">전체 회원</span>
+                    </td>
+                    <td class="text-right">
+                        <span class="badge badge-secondary" th:if="${c.name == '공지사항'}">기본</span>
+                        <button th:if="${c.name != '공지사항'}"
+                                type="button"
+                                class="btn btn-outline-danger btn-sm"
+                                th:data-id="${c.id}"
+                                th:data-name="${c.name}"
+                                onclick="adminDelete('/api/admin/categories/' + this.dataset.id, '카테고리 [' + this.dataset.name + ']을(를) 삭제')">
+                            삭제
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- 1. 회원 관리 -->
     <div class="card mb-4">
         <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
@@ -78,6 +131,8 @@
                 <tr th:each="b : ${boards}">
                     <td th:text="${b.id}">1</td>
                     <td>
+                        <span th:if="${b.category != null}" class="badge badge-light border text-primary mr-1"
+                              th:text="${b.category.name}">공지사항</span>
                         <a th:href="@{/board/{id}(id=${b.id})}" th:text="${b.title}">제목</a>
                     </td>
                     <td>
@@ -143,6 +198,30 @@
 </div>
 
 <script>
+    function createCategory() {
+        let name = ($("#new-category-name").val() || "").trim();
+        let adminOnly = $("#new-category-admin-only").is(":checked");
+        if (!name) {
+            alert("카테고리 이름을 입력해주세요.");
+            return;
+        }
+        $.ajax({
+            type: "POST",
+            url: "/api/admin/categories",
+            data: JSON.stringify({ name: name, adminOnly: adminOnly }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done(function() {
+            alert("카테고리가 추가되었습니다.");
+            location.reload();
+        }).fail(function(xhr) {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                ? xhr.responseJSON.data
+                : "카테고리 추가에 실패했습니다.";
+            alert(msg);
+        });
+    }
+
     function adminDelete(url, label) {
         if (!confirm(label + "하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) {
             return;
