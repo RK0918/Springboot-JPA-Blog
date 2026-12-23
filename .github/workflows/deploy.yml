@@ -33,7 +33,7 @@ jobs:
       - name: Run unit and security tests and build bootJar
         run: |
           chmod +x ./gradlew
-          ./gradlew test --tests "com.example.my_blog.service.*" --tests "com.example.my_blog.config.BoardPublicReadSecurityTest" bootJar
+          ./gradlew test --tests "com.example.my_blog.service.*" --tests "com.example.my_blog.controller.*" --tests "com.example.my_blog.config.BoardPublicReadSecurityTest" bootJar
 
       - name: Log in to GitHub Container Registry (GHCR)
         uses: docker/login-action@v3

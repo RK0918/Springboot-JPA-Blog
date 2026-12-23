@@ -22,6 +22,7 @@ import org.springframework.ui.Model;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClient;
 
 @Controller
@@ -72,9 +73,14 @@ public class UserController {
     @GetMapping("/auth/kakao/callback")
     //원래 아래 String 앞에 @ResponseBody가 있었는데 지워줘야 view리졸버가 파일을 찾아감
     public String kakaoCallback(
-            String code,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String error,
             HttpServletRequest request,
             HttpServletResponse response) { // Data를 응답(리턴)해주는 컨트롤러 함수
+        // 사용자가 카카오 로그인·동의 화면에서 '취소'를 누르거나 code 없이 접근한 경우 로그인 화면으로 안전 복귀
+        if (error != null || code == null || code.isBlank()) {
+            return "redirect:/auth/loginForm";
+        }
         // 위에서 requset, response를 추가하는 이유는 인증 정보를
         // 세션에 저장할 때 현재 HTTP 요청과 응답 객체가 필요하기 때문
 
