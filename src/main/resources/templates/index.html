@@ -57,17 +57,14 @@
         <main class="col-lg-10 col-md-9 mb-3">
             <!-- 구름처럼 날아온 랜덤 인기글 섹션 -->
             <section class="cocomi-cloud-random-card mb-4">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                    <div>
-                        <div class="cocomi-cloud-random-title d-flex align-items-center">
-                            <img th:src="@{/image/cocomi-logo.png}" alt="" class="cocomi-cloud-random-icon mr-2">
-                            <span>짜자잔~ 구름처럼 날아온 오늘의 랜덤 글</span>
-                        </div>
-                        <p class="cocomi-cloud-random-sub mb-0">
-                            추천 10개 이상을 받은 글 중 당신에게만 랜덤하게 보이는 구름같은 글입니다
-                        </p>
+                <div class="mb-2">
+                    <div class="cocomi-cloud-random-title d-flex align-items-center">
+                        <img th:src="@{/image/cocomi-logo.png}" alt="" class="cocomi-cloud-random-icon mr-2">
+                        <span>짜자잔~ 구름처럼 날아온 오늘의 랜덤 글</span>
                     </div>
-                    <a th:href="@{/}" class="cocomi-cloud-refresh-btn flex-shrink-0" title="다른 구름 글 보기">↻ 다시 띄우기</a>
+                    <p class="cocomi-cloud-random-sub mb-0">
+                        추천 10개 이상을 받은 글 중 당신에게만 랜덤하게 보이는 구름같은 글입니다
+                    </p>
                 </div>
 
                 <div class="cocomi-cloud-random-list" th:if="${cloudRandomBoards != null and !cloudRandomBoards.isEmpty()}">

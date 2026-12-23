@@ -3,6 +3,7 @@
 <head th:replace="~{layout/header :: head}"></head>
 <body>
 <div th:replace="~{layout/header :: nav}"></div>
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
 
 <div class="container">
     <!-- 카테고리 선택 불가: 진입한 게시판 카테고리를 상단에 커다랗게 고정 표시 -->
@@ -14,26 +15,23 @@
         <input type="hidden" id="categoryId" th:value="${targetCategory.id}"/>
 
         <div class="form-group">
-            <label for="title">Title</label>
-            <input type="text" class="form-control" placeholder="Enter title" id="title">
+            <label for="title" class="font-weight-bold">제목</label>
+            <input type="text" class="form-control" placeholder="제목을 입력하세요" id="title">
         </div>
 
         <div class="form-group">
-            <label for="content">Content:</label>
-            <textarea class="form-control summernote" rows="5" id="content"></textarea>
+            <label class="font-weight-bold">내용</label>
+            <div id="quill-editor" class="cocomi-quill-editor"></div>
+            <textarea id="content" style="display:none;"></textarea>
         </div>
     </form>
-    <button id="btn-save" class="btn btn-primary">글쓰기 완료</button>
+    <div class="d-flex justify-content-end mb-4">
+        <button id="btn-save" class="btn btn-primary font-weight-bold px-4">글쓰기 완료</button>
+    </div>
 </div>
 
-<script>
-    $('.summernote').summernote({
-        placeholder: 'Hello Bootstrap 4',
-        tabsize: 2,
-        height: 300
-    });
-</script>
-
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script th:src="@{/js/editor.js}"></script>
 <script th:src="@{/js/board.js}"></script>
 <div th:replace="~{layout/footer :: footer}"></div>
 </body>

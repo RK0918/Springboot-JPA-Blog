@@ -61,6 +61,71 @@ body {
     margin-top: 10px;
 }
 
+/* Quill 2 본문 서식 렌더링 호환 (상세보기 페이지에서 Quill JS 로드 없이 깔끔히 표현) */
+.board-content .ql-align-center {
+    text-align: center;
+}
+
+.board-content .ql-align-center img {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.board-content .ql-align-right {
+    text-align: right;
+}
+
+.board-content .ql-align-justify {
+    text-align: justify;
+}
+
+.board-content .ql-size-small {
+    font-size: 0.82em;
+}
+
+.board-content .ql-size-large {
+    font-size: 1.35em;
+}
+
+.board-content .ql-size-huge {
+    font-size: 1.8em;
+}
+
+.board-content blockquote {
+    border-left: 3px solid #93c5fd;
+    margin: 12px 0;
+    padding: 4px 0 4px 14px;
+    color: #475569;
+    background-color: #f8fbff;
+}
+
+/* Quill 2 작성/수정 에디터 컨테이너 */
+.ql-toolbar.ql-snow {
+    background-color: #f8fbff;
+    border-color: #cbd5e1;
+    border-radius: 8px 8px 0 0;
+}
+
+.cocomi-quill-editor.ql-container.ql-snow {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    border-radius: 0 0 8px 8px;
+    min-height: 320px;
+    font-size: 1rem;
+}
+
+.cocomi-quill-editor .ql-editor {
+    min-height: 320px;
+    line-height: 1.65;
+}
+
+.cocomi-quill-editor .ql-editor img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 10px 0;
+}
+
 /* URL 복사 · 글목록 · 등록 버튼 — 글수정/글삭제 아이콘 버튼과 동일한 컴팩트 미니멀 UI로 통일 */
 .detail-action-row {
     display: flex;
@@ -277,25 +342,6 @@ body {
     margin-top: 2px;
     font-size: 0.8rem;
     color: #475569;
-}
-
-.cocomi-cloud-refresh-btn {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid #bfdbfe;
-    background-color: #ffffff;
-    color: #2563eb;
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-decoration: none !important;
-    white-space: nowrap;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.cocomi-cloud-refresh-btn:hover {
-    background-color: #2563eb;
-    border-color: #2563eb;
-    color: #ffffff;
 }
 
 .cocomi-cloud-random-list {

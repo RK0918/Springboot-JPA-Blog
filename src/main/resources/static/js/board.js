@@ -31,8 +31,20 @@ let index = {
             alert("카테고리를 선택해주세요.");
             return;
         }
+        let title = ($("#title").val() || "").trim();
+        if (!title) {
+            alert("제목을 입력해주세요.");
+            return;
+        }
+        if (window.cocomiEditor) {
+            if (window.cocomiEditor.isEmpty()) {
+                alert("내용을 입력해주세요.");
+                return;
+            }
+            window.cocomiEditor.syncToInput();
+        }
         let data = {
-            title : $("#title").val(),
+            title : title,
             content : $("#content").val(),
             category : { id : Number(categoryId) }
         };
@@ -78,9 +90,21 @@ let index = {
         update: function() {
                 let id = $("#id").val();
                 let categoryId = $("#categoryId").val();
+                let title = ($("#title").val() || "").trim();
+                if (!title) {
+                    alert("제목을 입력해주세요.");
+                    return;
+                }
+                if (window.cocomiEditor) {
+                    if (window.cocomiEditor.isEmpty()) {
+                        alert("내용을 입력해주세요.");
+                        return;
+                    }
+                    window.cocomiEditor.syncToInput();
+                }
 
                 let data = {
-                    title : $("#title").val(),
+                    title : title,
                     content : $("#content").val(),
                     category : categoryId ? { id : Number(categoryId) } : null
                 };
