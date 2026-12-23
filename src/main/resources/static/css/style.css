@@ -88,27 +88,58 @@ body {
     font-size: 0.9rem;
 }
 
-/* 메인 페이지네이션 옆 네모난 글쓰기 버튼 */
+/* 메인 하단 바: 페이지네이션 중앙 + 우측 끝 Previous/Next 동일 스타일 글쓰기 버튼 */
+.board-bottom-bar {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 38px;
+    margin: 16px 0;
+}
+
 .btn-write-square {
+    position: absolute;
+    right: 0;
     height: 38px;
-    padding: 0 14px;
-    border-radius: 4px;
+    padding: 0 12px;
+    background-color: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    color: #007bff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-weight: 600;
-    font-size: 0.92rem;
+    font-size: 1rem;
+    line-height: 1.25;
+    text-decoration: none !important;
     white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-write-square:hover {
+    background-color: #e9ecef;
+    border-color: #dee2e6;
+    color: #0056b3;
+}
+
+@media (max-width: 575.98px) {
+    .board-bottom-bar {
+        justify-content: space-between;
+    }
+
+    .btn-write-square {
+        position: static;
+    }
 }
 
 .write-icon {
-    width: 20px;
-    height: 20px;
-    border-radius: 3px;
-    object-fit: cover;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
 }
 
-/* 가운데 정렬 대형 로그인 카드 & 카카오 버튼 */
+/* 가운데 정렬 대형 로그인 카드 & 카카오싱크 공식 규격 버튼 */
 .cocomi-login-card {
     max-width: 440px;
     margin: 24px auto;
@@ -126,15 +157,27 @@ body {
     object-fit: cover;
 }
 
+.cocomi-login-btn {
+    height: 48px;
+    border-radius: 6px;
+    font-size: 1.05rem;
+}
+
 .btn-kakao-login {
     background-color: #fee500;
-    border: 1px solid #f0d800;
-    padding: 6px 12px;
+    border: 1px solid #fee500;
+    border-radius: 6px;
+    color: #191919 !important;
+    font-weight: 700;
+    font-size: 1.05rem;
     height: 48px;
+    text-decoration: none !important;
 }
 
 .btn-kakao-login:hover {
-    background-color: #f6dc00;
+    background-color: #f5dc00;
+    border-color: #f5dc00;
+    color: #191919 !important;
 }
 
 /* 탈퇴한 유저 익명 작성자 구분 스타일 */

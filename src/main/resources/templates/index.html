@@ -46,8 +46,8 @@
         아직 작성된 게시글이 없습니다.
     </div>
 
-    <!-- Pagination (페이지당 10개 노출) + 바로 오른쪽 네모난 글쓰기 버튼 -->
-    <div class="d-flex justify-content-center align-items-center my-3 flex-wrap" style="gap: 8px;">
+    <!-- Pagination 중앙 정렬 + 우측 끝 Previous/Next 동일 스타일 글쓰기 버튼 -->
+    <div class="board-bottom-bar">
         <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
             <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
                 <a class="page-link" th:href="@{/(page=${boards.number - 1})}">Previous</a>
@@ -59,7 +59,7 @@
                 <a class="page-link" th:href="@{/(page=${boards.number + 1})}">Next</a>
             </li>
         </ul>
-        <a th:href="@{/board/saveForm}" class="btn btn-primary btn-write-square">
+        <a th:href="@{/board/saveForm}" class="btn-write-square">
             <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
             <span>글쓰기</span>
         </a>
