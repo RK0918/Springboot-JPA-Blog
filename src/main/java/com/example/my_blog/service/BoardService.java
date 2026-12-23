@@ -108,7 +108,25 @@ public class BoardService {
         if ("titleContent".equals(searchType)) {
             return boardRepository.searchByCategoryIdAndTitleOrContent(categoryId, trimmed, pageable);
         }
+        if ("nickname".equals(searchType)) {
+            return boardRepository.searchByCategoryIdAndNickname(categoryId, trimmed, pageable);
+        }
         return boardRepository.findByCategoryIdAndTitleContaining(categoryId, trimmed, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Board> 통합검색(String searchType, String keyword, Pageable pageable) {
+        String trimmed = (keyword == null) ? "" : keyword.trim();
+        if (trimmed.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        if ("titleContent".equals(searchType)) {
+            return boardRepository.searchAllByTitleOrContent(trimmed, pageable);
+        }
+        if ("nickname".equals(searchType)) {
+            return boardRepository.searchAllByNickname(trimmed, pageable);
+        }
+        return boardRepository.findByTitleContaining(trimmed, pageable);
     }
 
     @Transactional(readOnly = true)

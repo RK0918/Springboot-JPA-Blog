@@ -25,6 +25,26 @@ public interface BoardRepository extends JpaRepository<Board, Integer> {
             @Param("keyword") String keyword,
             Pageable pageable);
 
+    // 닉네임 검색 시 카카오 회원의 username(이메일 포함 가능)은 노출·매칭되지 않도록 방어
+    @Query("SELECT b FROM Board b JOIN b.user u WHERE b.category.id = :categoryId " +
+            "AND ((u.nickname IS NOT NULL AND u.nickname <> '' AND u.nickname LIKE CONCAT('%', :keyword, '%')) " +
+            "OR ((u.nickname IS NULL OR u.nickname = '') AND (u.oauth IS NULL OR u.oauth <> 'kakao') AND u.username LIKE CONCAT('%', :keyword, '%')))")
+    Page<Board> searchByCategoryIdAndNickname(
+            @Param("categoryId") int categoryId,
+            @Param("keyword") String keyword,
+            Pageable pageable);
+
+    // 통합검색(전체 게시판): 제목 / 제목+내용 / 닉네임
+    Page<Board> findByTitleContaining(String keyword, Pageable pageable);
+
+    @Query("SELECT b FROM Board b WHERE b.title LIKE CONCAT('%', :keyword, '%') OR b.content LIKE CONCAT('%', :keyword, '%')")
+    Page<Board> searchAllByTitleOrContent(@Param("keyword") String keyword, Pageable pageable);
+
+    @Query("SELECT b FROM Board b JOIN b.user u " +
+            "WHERE (u.nickname IS NOT NULL AND u.nickname <> '' AND u.nickname LIKE CONCAT('%', :keyword, '%')) " +
+            "OR ((u.nickname IS NULL OR u.nickname = '') AND (u.oauth IS NULL OR u.oauth <> 'kakao') AND u.username LIKE CONCAT('%', :keyword, '%'))")
+    Page<Board> searchAllByNickname(@Param("keyword") String keyword, Pageable pageable);
+
     // 메인 페이지 구름 랜덤 추천용: 공지사항을 제외한 일반 게시판 중 추천수 minLikes 이상 게시글 조회
     @Query("SELECT b FROM Board b " +
             "WHERE b.category IS NOT NULL AND b.category.adminOnly = false " +

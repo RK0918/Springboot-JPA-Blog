@@ -52,7 +52,32 @@ public class BoardController {
         return "index";
     }
 
-    // 개별 카테고리(공지사항 포함) 전용 페이지: 좌측 사이드바 없이 페이지당 최대 20개 노출 + 제목/제목+내용 검색
+    private String normalizeSearchType(String searchType) {
+        if ("titleContent".equals(searchType) || "nickname".equals(searchType)) {
+            return searchType;
+        }
+        return "title";
+    }
+
+    // 전체 게시판 통합검색 페이지: 제목 / 제목+내용 / 닉네임
+    @GetMapping("/board/search")
+    public String searchBoards(
+            @RequestParam(required = false, defaultValue = "title") String searchType,
+            @RequestParam(required = false) String keyword,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
+            Model model) {
+        String normalizedType = normalizeSearchType(searchType);
+        String trimmedKeyword = (keyword == null) ? "" : keyword.trim();
+        var boards = boardService.통합검색(normalizedType, trimmedKeyword, pageable);
+
+        model.addAttribute("globalSearchType", normalizedType);
+        model.addAttribute("globalKeyword", trimmedKeyword);
+        model.addAttribute("boards", boards);
+        model.addAttribute("likeCounts", boardService.게시글별좋아요수목록(boards.getContent()));
+        return "board/search";
+    }
+
+    // 개별 카테고리(공지사항 포함) 전용 페이지: 좌측 사이드바 없이 페이지당 최대 20개 노출 + 제목/제목+내용/닉네임 검색
     @GetMapping("/board/category/{categoryId}")
     public String categoryBoards(
             @PathVariable int categoryId,
@@ -64,7 +89,7 @@ public class BoardController {
         Category category = boardService.카테고리조회(categoryId);
         boolean isAdmin = (principal != null && principal.getUser().getRole() == RoleType.ADMIN);
         boolean canWrite = (!category.isAdminOnly() || isAdmin);
-        String normalizedType = "titleContent".equals(searchType) ? "titleContent" : "title";
+        String normalizedType = normalizeSearchType(searchType);
         String trimmedKeyword = (keyword == null) ? "" : keyword.trim();
         var boards = boardService.글목록검색(categoryId, normalizedType, trimmedKeyword, pageable);
 

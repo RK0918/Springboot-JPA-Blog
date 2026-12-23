@@ -27,6 +27,75 @@ body {
     display: block;
 }
 
+/* 상단 네비게이션 통합검색 바 (PC 우측 정렬, 모바일 1줄 상시 노출) */
+.cocomi-global-search {
+    display: inline-flex;
+    align-items: stretch;
+    margin-left: auto;
+}
+
+.cocomi-global-search-select,
+.cocomi-global-search-input,
+.cocomi-global-search-btn {
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    font-size: 0.84rem;
+    line-height: 1.2;
+    outline: none;
+}
+
+.cocomi-global-search-select {
+    padding: 0 6px;
+    background-color: rgba(255, 255, 255, 0.94);
+    color: #1e293b;
+    border-radius: 6px 0 0 6px;
+    cursor: pointer;
+}
+
+.cocomi-global-search-input {
+    width: 170px;
+    padding: 0 10px;
+    background-color: #ffffff;
+    color: #111827;
+    border-left: 1px solid #e2e8f0;
+    border-right: none;
+}
+
+.cocomi-global-search-input::placeholder {
+    color: #94a3b8;
+    font-size: 0.82rem;
+}
+
+.cocomi-global-search-btn {
+    padding: 0 11px;
+    background-color: #1d4ed8;
+    color: #ffffff;
+    font-weight: 600;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+}
+
+.cocomi-global-search-btn:hover {
+    background-color: #1e40af;
+}
+
+@media (max-width: 767.98px) {
+    .cocomi-global-search {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 8px;
+    }
+
+    .cocomi-global-search-input {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+}
+
 .cocomi-footer {
     margin-top: 48px;
     margin-bottom: 0;

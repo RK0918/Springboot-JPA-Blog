@@ -78,6 +78,7 @@ class BoardPublicReadSecurityTest {
         when(boardService.카테고리별최신글목록(any())).thenReturn(Map.of());
         when(boardService.카테고리조회(2)).thenReturn(Category.builder().id(2).name("자유게시판").adminOnly(false).build());
         when(boardService.글목록검색(eq(2), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
+        when(boardService.통합검색(any(), any(), any(Pageable.class))).thenReturn(Page.empty());
         when(boardService.카테고리인기글목록(eq(2), any(Pageable.class))).thenReturn(Page.empty());
         when(boardService.게시글별좋아요수목록(any())).thenReturn(Map.of());
 
@@ -89,7 +90,11 @@ class BoardPublicReadSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/categories"));
 
-        mockMvc.perform(get("/board/category/2").param("searchType", "titleContent").param("keyword", "테스트"))
+        mockMvc.perform(get("/board/search").param("searchType", "nickname").param("keyword", "코코미"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("board/search"));
+
+        mockMvc.perform(get("/board/category/2").param("searchType", "nickname").param("keyword", "테스트"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/category"));
 

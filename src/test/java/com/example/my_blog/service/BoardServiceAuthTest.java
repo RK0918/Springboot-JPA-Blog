@@ -223,19 +223,41 @@ class BoardServiceAuthTest {
     }
 
     @Test
-    void 카테고리_검색은_검색어가_비면_전체조회하고_제목_및_제목내용_조건으로_분기한다() {
+    void 카테고리_검색은_검색어가_비면_전체조회하고_제목_제목내용_닉네임_조건으로_분기한다() {
         PageRequest pageable = PageRequest.of(0, 20);
         when(boardRepository.findByCategoryId(2, pageable)).thenReturn(Page.empty());
         when(boardRepository.findByCategoryIdAndTitleContaining(2, "스프링", pageable)).thenReturn(Page.empty());
         when(boardRepository.searchByCategoryIdAndTitleOrContent(2, "도커", pageable)).thenReturn(Page.empty());
+        when(boardRepository.searchByCategoryIdAndNickname(2, "코코미", pageable)).thenReturn(Page.empty());
 
         boardService.글목록검색(2, "title", "   ", pageable);
         boardService.글목록검색(2, "title", " 스프링 ", pageable);
         boardService.글목록검색(2, "titleContent", "도커", pageable);
+        boardService.글목록검색(2, "nickname", " 코코미 ", pageable);
 
         verify(boardRepository, times(1)).findByCategoryId(2, pageable);
         verify(boardRepository, times(1)).findByCategoryIdAndTitleContaining(2, "스프링", pageable);
         verify(boardRepository, times(1)).searchByCategoryIdAndTitleOrContent(2, "도커", pageable);
+        verify(boardRepository, times(1)).searchByCategoryIdAndNickname(2, "코코미", pageable);
+    }
+
+    @Test
+    void 통합검색은_검색어가_비면_빈페이지를_반환하고_제목_제목내용_닉네임으로_분기한다() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        assertThat(boardService.통합검색("title", "  ", pageable).isEmpty()).isTrue();
+        verify(boardRepository, never()).findByTitleContaining(any(), any());
+
+        when(boardRepository.findByTitleContaining("공지", pageable)).thenReturn(Page.empty());
+        when(boardRepository.searchAllByTitleOrContent("배포", pageable)).thenReturn(Page.empty());
+        when(boardRepository.searchAllByNickname("작성자", pageable)).thenReturn(Page.empty());
+
+        boardService.통합검색("title", " 공지 ", pageable);
+        boardService.통합검색("titleContent", "배포", pageable);
+        boardService.통합검색("nickname", "작성자", pageable);
+
+        verify(boardRepository, times(1)).findByTitleContaining("공지", pageable);
+        verify(boardRepository, times(1)).searchAllByTitleOrContent("배포", pageable);
+        verify(boardRepository, times(1)).searchAllByNickname("작성자", pageable);
     }
 
     @Test
