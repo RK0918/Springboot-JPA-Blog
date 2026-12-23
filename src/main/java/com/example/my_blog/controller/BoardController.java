@@ -47,24 +47,31 @@ public class BoardController {
 
         model.addAttribute("categories", normalCategories);
         model.addAttribute("noticeCategory", noticeCategory);
+        model.addAttribute("cloudRandomBoards", boardService.구름랜덤인기글(10, 3));
         model.addAttribute("boardsByCategory", boardService.카테고리별최신글목록(normalCategories));
         return "index";
     }
 
-    // 개별 카테고리(공지사항 포함) 전용 페이지: 좌측 사이드바 없이 페이지당 최대 20개 노출
+    // 개별 카테고리(공지사항 포함) 전용 페이지: 좌측 사이드바 없이 페이지당 최대 20개 노출 + 제목/제목+내용 검색
     @GetMapping("/board/category/{categoryId}")
     public String categoryBoards(
             @PathVariable int categoryId,
+            @RequestParam(required = false, defaultValue = "title") String searchType,
+            @RequestParam(required = false) String keyword,
             @AuthenticationPrincipal PrincipalDetail principal,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
             Model model) {
         Category category = boardService.카테고리조회(categoryId);
         boolean isAdmin = (principal != null && principal.getUser().getRole() == RoleType.ADMIN);
         boolean canWrite = (!category.isAdminOnly() || isAdmin);
-        var boards = boardService.글목록(categoryId, pageable);
+        String normalizedType = "titleContent".equals(searchType) ? "titleContent" : "title";
+        String trimmedKeyword = (keyword == null) ? "" : keyword.trim();
+        var boards = boardService.글목록검색(categoryId, normalizedType, trimmedKeyword, pageable);
 
         model.addAttribute("category", category);
         model.addAttribute("canWrite", canWrite);
+        model.addAttribute("searchType", normalizedType);
+        model.addAttribute("keyword", trimmedKeyword);
         model.addAttribute("boards", boards);
         model.addAttribute("likeCounts", boardService.게시글별좋아요수목록(boards.getContent()));
         return "board/category";

@@ -29,6 +29,8 @@ import java.util.regex.Pattern;
 public class UserService {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    // 일반 회원가입 아이디: 한글·특수문자 불가, 영문과 숫자를 반드시 모두 포함한 4자 이상
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{4,}$");
 
     @Autowired
     private BoardRepository boardRepository;
@@ -75,11 +77,15 @@ public class UserService {
     @Transactional
     public void 회원가입(User user) {
         String username = (user.getUsername() == null) ? "" : user.getUsername().trim();
+        boolean isSocial = (user.getOauth() != null && !user.getOauth().isEmpty());
         if (username.isEmpty()) {
             throw new IllegalArgumentException("아이디를 입력해주세요.");
         }
         if (username.length() < 4) {
             throw new IllegalArgumentException("아이디는 4자 이상 입력해주세요.");
+        }
+        if (!isSocial && !USERNAME_PATTERN.matcher(username).matches()) {
+            throw new IllegalArgumentException("아이디는 영문과 숫자를 조합해서 입력해주세요. (한글·특수문자 불가)");
         }
         if (userRepository.findByUsername(username).isPresent()) {
             throw new IllegalArgumentException("이미 사용 중인 아이디입니다.");

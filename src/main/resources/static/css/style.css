@@ -150,6 +150,215 @@ body {
     }
 }
 
+/* 카테고리 하단 바: 좌측 검색(글쓰기 버튼과 동일 색상·높이·폰트) + 중앙 페이지네이션 + 우측 글쓰기 */
+.board-bottom-bar.has-search {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+}
+
+.board-bottom-bar.has-search .category-search-form {
+    justify-self: start;
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+}
+
+.board-bottom-bar.has-search .category-pagination {
+    justify-self: center;
+}
+
+.board-bottom-bar.has-search .category-write-slot {
+    justify-self: end;
+}
+
+.board-bottom-bar.has-search .btn-write-square {
+    position: static;
+}
+
+.category-search-select,
+.category-search-input,
+.category-search-btn {
+    height: 38px;
+    background-color: #ffffff;
+    border: 1px solid #dee2e6;
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.category-search-select {
+    padding: 0 8px;
+    color: #334155;
+    border-radius: 0.25rem 0 0 0.25rem;
+    outline: none;
+    cursor: pointer;
+}
+
+.category-search-input {
+    width: 150px;
+    padding: 0 10px;
+    color: #212529;
+    border-left: none;
+    border-right: none;
+    outline: none;
+}
+
+.category-search-input::placeholder {
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+
+.category-search-btn {
+    padding: 0 12px;
+    color: #007bff;
+    border-radius: 0 0.25rem 0.25rem 0;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.category-search-btn:hover {
+    background-color: #e9ecef;
+    color: #0056b3;
+}
+
+@media (max-width: 991.98px) {
+    .board-bottom-bar.has-search {
+        grid-template-columns: 1fr auto;
+    }
+
+    .board-bottom-bar.has-search .category-pagination {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .board-bottom-bar.has-search .category-write-slot {
+        grid-column: 2;
+        justify-self: end;
+    }
+
+    .board-bottom-bar.has-search .category-search-form {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: stretch;
+        width: 100%;
+    }
+
+    .category-search-input {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+/* 메인 페이지 상단: 구름처럼 날아온 랜덤 인기글 배너 (추천 10+ 랜덤 3건) */
+.cocomi-cloud-random-card {
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid #bfdbfe;
+    background: linear-gradient(135deg, #f0f8ff 0%, #ffffff 55%, #eff6ff 100%);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.07);
+}
+
+.cocomi-cloud-random-icon {
+    height: 24px;
+    width: auto;
+}
+
+.cocomi-cloud-random-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #1e3a8a;
+    letter-spacing: -0.2px;
+}
+
+.cocomi-cloud-random-sub {
+    margin-top: 2px;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.cocomi-cloud-refresh-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid #bfdbfe;
+    background-color: #ffffff;
+    color: #2563eb;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cocomi-cloud-refresh-btn:hover {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+.cocomi-cloud-random-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.cocomi-cloud-random-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.88);
+    border: 1px solid #e0efff;
+    color: inherit;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.cocomi-cloud-random-item:hover {
+    background-color: #ffffff;
+    border-color: #93c5fd;
+    color: inherit;
+    transform: translateX(2px);
+}
+
+.cocomi-cloud-cat-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.cocomi-cloud-item-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.cocomi-cloud-item-author {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.cocomi-cloud-random-empty {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.75);
+    border: 1px dashed #bfdbfe;
+    text-align: center;
+    font-size: 0.84rem;
+    color: #64748b;
+}
+
 .write-icon {
     width: 18px;
     height: 18px;
@@ -645,29 +854,29 @@ body {
     color: #dc2626;
 }
 
-/* 게시글 상세보기 하단 중앙 추천 버튼 */
+/* 게시글 상세보기 하단 중앙 추천 버튼 (컴팩트 사이즈) */
 .detail-like-wrap {
     display: flex;
     justify-content: center;
-    margin: 28px 0 12px;
+    margin: 22px 0 10px;
 }
 
 .detail-like-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-width: 120px;
-    height: 48px;
-    padding: 0 22px;
+    gap: 6px;
+    min-width: 88px;
+    height: 36px;
+    padding: 0 14px;
     border-radius: 999px;
-    border: 1.5px solid #e2e8f0;
+    border: 1px solid #e2e8f0;
     background-color: #ffffff;
     color: #334155;
-    font-size: 0.96rem;
+    font-size: 0.85rem;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
@@ -686,11 +895,11 @@ body {
     border-color: #ef4444;
     background-color: #fef2f2;
     color: #dc2626;
-    box-shadow: 0 3px 12px rgba(239, 68, 68, 0.16);
+    box-shadow: 0 2px 10px rgba(239, 68, 68, 0.15);
 }
 
 .detail-like-icon {
-    height: 28px;
+    height: 20px;
     width: auto;
     object-fit: contain;
 }

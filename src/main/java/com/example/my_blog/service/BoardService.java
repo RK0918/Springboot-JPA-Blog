@@ -23,6 +23,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -96,6 +97,28 @@ public class BoardService {
     @Transactional(readOnly = true)
     public Page<Board> 글목록(int categoryId, Pageable pageable) {
         return boardRepository.findByCategoryId(categoryId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Board> 글목록검색(int categoryId, String searchType, String keyword, Pageable pageable) {
+        String trimmed = (keyword == null) ? "" : keyword.trim();
+        if (trimmed.isEmpty()) {
+            return boardRepository.findByCategoryId(categoryId, pageable);
+        }
+        if ("titleContent".equals(searchType)) {
+            return boardRepository.searchByCategoryIdAndTitleOrContent(categoryId, trimmed, pageable);
+        }
+        return boardRepository.findByCategoryIdAndTitleContaining(categoryId, trimmed, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Board> 구름랜덤인기글(long minLikes, int limit) {
+        List<Board> candidates = new ArrayList<>(boardRepository.findBoardsWithMinLikes(minLikes));
+        if (candidates.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Collections.shuffle(candidates);
+        return candidates.subList(0, Math.min(limit, candidates.size()));
     }
 
     @Transactional(readOnly = true)

@@ -74,16 +74,22 @@ class BoardPublicReadSecurityTest {
     @Test
     void 비로그인_사용자도_게시판_목록과_개별_카테고리_및_인기글_페이지에_접근할_수_있다() throws Exception {
         when(boardService.전체카테고리목록()).thenReturn(List.of());
+        when(boardService.구름랜덤인기글(10, 3)).thenReturn(List.of());
+        when(boardService.카테고리별최신글목록(any())).thenReturn(Map.of());
         when(boardService.카테고리조회(2)).thenReturn(Category.builder().id(2).name("자유게시판").adminOnly(false).build());
-        when(boardService.글목록(eq(2), any(Pageable.class))).thenReturn(Page.empty());
+        when(boardService.글목록검색(eq(2), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
         when(boardService.카테고리인기글목록(eq(2), any(Pageable.class))).thenReturn(Page.empty());
         when(boardService.게시글별좋아요수목록(any())).thenReturn(Map.of());
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"));
 
         mockMvc.perform(get("/boards"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/categories"));
 
-        mockMvc.perform(get("/board/category/2"))
+        mockMvc.perform(get("/board/category/2").param("searchType", "titleContent").param("keyword", "테스트"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/category"));
 

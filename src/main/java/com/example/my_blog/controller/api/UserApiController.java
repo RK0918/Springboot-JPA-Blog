@@ -54,7 +54,8 @@ public class UserApiController {
     public ResponseDto<Integer> save(@RequestBody User user) {
         System.out.println("UserApiController : save 호출됨");
 
-        // 실제로 DB에 isnert하고 아래에서 return 이 되면 됨.
+        // 일반 회원가입 API에서는 소셜 로그인 위변조를 막기 위해 oauth를 강제로 null 고정
+        user.setOauth(null);
         user.setRole(RoleType.USER);
         userService.회원가입(user);
         // status -> OK 보다는 value()로 설정하  여 200(성공), 500(실퍠) 상태값을 보여주는게 좋음

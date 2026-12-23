@@ -53,8 +53,42 @@
             </div>
         </aside>
 
-        <!-- 메인 영역: 각 카테고리별로 최신 글 5개씩 섹션 노출 -->
+        <!-- 메인 영역: 상단 구름 랜덤 추천(추천 10+ 랜덤 3개) + 카테고리별 최신 글 5개씩 -->
         <main class="col-lg-10 col-md-9 mb-3">
+            <!-- 구름처럼 날아온 랜덤 인기글 섹션 -->
+            <section class="cocomi-cloud-random-card mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="cocomi-cloud-random-title d-flex align-items-center">
+                            <img th:src="@{/image/cocomi-logo.png}" alt="" class="cocomi-cloud-random-icon mr-2">
+                            <span>짜자잔~ 구름처럼 날아온 오늘의 랜덤 글</span>
+                        </div>
+                        <p class="cocomi-cloud-random-sub mb-0">
+                            추천 10개 이상을 받은 글 중 당신에게만 랜덤하게 보이는 구름같은 글입니다
+                        </p>
+                    </div>
+                    <a th:href="@{/}" class="cocomi-cloud-refresh-btn flex-shrink-0" title="다른 구름 글 보기">↻ 다시 띄우기</a>
+                </div>
+
+                <div class="cocomi-cloud-random-list" th:if="${cloudRandomBoards != null and !cloudRandomBoards.isEmpty()}">
+                    <a th:each="rboard : ${cloudRandomBoards}"
+                       th:href="@{/board/{id}(id=${rboard.id})}"
+                       class="cocomi-cloud-random-item">
+                        <span class="cocomi-cloud-cat-pill flex-shrink-0"
+                              th:text="${rboard.category != null ? rboard.category.name : '게시판'}">자유게시판</span>
+                        <span class="cocomi-cloud-item-title text-truncate" th:text="${rboard.title}">제목</span>
+                        <span class="cocomi-cloud-item-author flex-shrink-0"
+                              th:if="${rboard.user != null}" th:text="${rboard.user.displayName}">작성자</span>
+                        <span class="cocomi-cloud-item-author withdrawn-user flex-shrink-0"
+                              th:if="${rboard.user == null}">탈퇴한 유저</span>
+                    </a>
+                </div>
+
+                <div class="cocomi-cloud-random-empty" th:if="${cloudRandomBoards == null or cloudRandomBoards.isEmpty()}">
+                    아직 추천 10개 이상을 모은 구름 글이 없어요. 마음에 드는 글에 따봉을 눌러 구름 위로 띄워보세요!
+                </div>
+            </section>
+
             <div th:each="cat : ${categories}" class="cocomi-home-section mb-4">
                 <div class="board-category-heading d-flex justify-content-between align-items-end mb-2">
                     <a th:href="@{/board/category/{id}(id=${cat.id})}"

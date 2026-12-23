@@ -1,4 +1,5 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{4,}$/;
 
 let index = {
     init: function() {
@@ -35,6 +36,10 @@ let index = {
         }
         if (username.length < 4) {
             $err.text("아이디는 4자 이상 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        if (!USERNAME_REGEX.test(username)) {
+            $err.text("아이디는 영문과 숫자를 조합해서 입력해주세요. (한글·특수문자 불가)").removeClass("d-none");
             return false;
         }
         $err.addClass("d-none").text("");
@@ -95,7 +100,7 @@ let index = {
             dataType : "json"
         }).done(function(resp){
             if(resp.status === 500) {
-                alert("회원가입에 실패하였습니다.");
+                alert(resp.data || "회원가입에 실패하였습니다.");
             } else {
                 alert("회원가입이 완료되었습니다.");
                 location.href = "/";

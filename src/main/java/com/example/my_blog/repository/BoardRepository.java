@@ -16,6 +16,21 @@ import java.util.List;
 public interface BoardRepository extends JpaRepository<Board, Integer> {
     Page<Board> findByCategoryId(int categoryId, Pageable pageable);
 
+    Page<Board> findByCategoryIdAndTitleContaining(int categoryId, String keyword, Pageable pageable);
+
+    @Query("SELECT b FROM Board b WHERE b.category.id = :categoryId " +
+            "AND (b.title LIKE CONCAT('%', :keyword, '%') OR b.content LIKE CONCAT('%', :keyword, '%'))")
+    Page<Board> searchByCategoryIdAndTitleOrContent(
+            @Param("categoryId") int categoryId,
+            @Param("keyword") String keyword,
+            Pageable pageable);
+
+    // 메인 페이지 구름 랜덤 추천용: 공지사항을 제외한 일반 게시판 중 추천수 minLikes 이상 게시글 조회
+    @Query("SELECT b FROM Board b " +
+            "WHERE b.category IS NOT NULL AND b.category.adminOnly = false " +
+            "AND (SELECT COUNT(bl) FROM BoardLike bl WHERE bl.board = b) >= :minLikes")
+    List<Board> findBoardsWithMinLikes(@Param("minLikes") long minLikes);
+
     // 메인 페이지에서 각 카테고리별 최신 글 5개씩 미리보기 노출
     List<Board> findTop5ByCategoryIdOrderByIdDesc(int categoryId);
 

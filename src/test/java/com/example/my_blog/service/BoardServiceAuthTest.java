@@ -16,6 +16,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
@@ -218,5 +220,38 @@ class BoardServiceAuthTest {
 
         Map<Integer, Long> counts = boardService.게시글별좋아요수목록(List.of(b1, b2));
         assertThat(counts).containsEntry(1, 5L).doesNotContainKey(2);
+    }
+
+    @Test
+    void 카테고리_검색은_검색어가_비면_전체조회하고_제목_및_제목내용_조건으로_분기한다() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(boardRepository.findByCategoryId(2, pageable)).thenReturn(Page.empty());
+        when(boardRepository.findByCategoryIdAndTitleContaining(2, "스프링", pageable)).thenReturn(Page.empty());
+        when(boardRepository.searchByCategoryIdAndTitleOrContent(2, "도커", pageable)).thenReturn(Page.empty());
+
+        boardService.글목록검색(2, "title", "   ", pageable);
+        boardService.글목록검색(2, "title", " 스프링 ", pageable);
+        boardService.글목록검색(2, "titleContent", "도커", pageable);
+
+        verify(boardRepository, times(1)).findByCategoryId(2, pageable);
+        verify(boardRepository, times(1)).findByCategoryIdAndTitleContaining(2, "스프링", pageable);
+        verify(boardRepository, times(1)).searchByCategoryIdAndTitleOrContent(2, "도커", pageable);
+    }
+
+    @Test
+    void 구름랜덤인기글은_추천10개이상_후보중_최대_3개만_랜덤추출한다() {
+        List<Board> five = List.of(
+                Board.builder().id(1).title("글1").build(),
+                Board.builder().id(2).title("글2").build(),
+                Board.builder().id(3).title("글3").build(),
+                Board.builder().id(4).title("글4").build(),
+                Board.builder().id(5).title("글5").build()
+        );
+        when(boardRepository.findBoardsWithMinLikes(10)).thenReturn(five);
+
+        List<Board> picked = boardService.구름랜덤인기글(10, 3);
+
+        assertThat(picked).hasSize(3);
+        assertThat(picked).doesNotHaveDuplicates();
     }
 }

@@ -93,12 +93,12 @@ class UserNicknameAndUpdateTest {
     @Test
     void 회원가입시_이미_사용중인_닉네임이면_예외가_발생한다() {
         User req = User.builder()
-                .username("newuser")
+                .username("newuser1")
                 .nickname("중복닉네임")
                 .password("12345678")
                 .email("n@test.com")
                 .build();
-        when(userRepository.findByUsername("newuser")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("newuser1")).thenReturn(Optional.empty());
         when(userRepository.existsByNickname("중복닉네임")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.회원가입(req))
@@ -114,17 +114,41 @@ class UserNicknameAndUpdateTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("아이디를 입력해주세요.");
 
-        User shortId = User.builder().username("abc").password("12345678").email("").build();
+        User shortId = User.builder().username("ab1").password("12345678").email("").build();
         assertThatThrownBy(() -> userService.회원가입(shortId))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("아이디는 4자 이상 입력해주세요.");
 
-        User shortPw = User.builder().username("validid").password("1234567").email("").build();
-        when(userRepository.findByUsername("validid")).thenReturn(Optional.empty());
+        User shortPw = User.builder().username("validid1").password("1234567").email("").build();
+        when(userRepository.findByUsername("validid1")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.회원가입(shortPw))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("비밀번호는 8자 이상 입력해주세요.");
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void 일반회원가입시_한글_영문단독_숫자단독_특수문자_아이디는_거부되고_카카오회원은_허용된다() {
+        for (String invalid : new String[]{"ㅇㅇ12", "홍길동1", "abcdef", "123456", "abc_12"}) {
+            User bad = User.builder().username(invalid).password("12345678").email("").build();
+            assertThatThrownBy(() -> userService.회원가입(bad))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("아이디는 영문과 숫자를 조합해서 입력해주세요. (한글·특수문자 불가)");
+        }
+
+        User kakaoUser = User.builder()
+                .username("kakao_123456")
+                .nickname("코코미_3456")
+                .password("cosSecret1234")
+                .email("kakao_123456@kakao.local")
+                .oauth("kakao")
+                .build();
+        when(userRepository.findByUsername("kakao_123456")).thenReturn(Optional.empty());
+        when(userRepository.existsByNickname("코코미_3456")).thenReturn(false);
+        when(encoder.encode("cosSecret1234")).thenReturn("hashedCos");
+
+        userService.회원가입(kakaoUser);
+        verify(userRepository, times(1)).save(kakaoUser);
     }
 
     @Test
