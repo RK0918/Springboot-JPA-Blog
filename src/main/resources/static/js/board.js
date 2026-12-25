@@ -199,7 +199,7 @@ let index = {
                     dataType: "json"
                 }).done(function(resp) {
                     if (resp && resp.status === 200 && resp.data) {
-                        $("#board-like-count").text(resp.data.likeCount);
+                        $("#board-like-count, #detail-header-like-count").text(resp.data.likeCount);
                         $btn.toggleClass("is-liked", Boolean(resp.data.liked));
                     } else {
                         alert((resp && resp.data) ? resp.data : "추천 처리에 실패했습니다.");

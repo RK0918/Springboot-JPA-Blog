@@ -43,20 +43,23 @@
                 </div>
             </th:block>
         </div>
-        <div class="detail-author-row">
-            <span class="board-list-author detail-board-author" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
-            <span th:if="${board.user == null}" class="withdrawn-user detail-board-author">탈퇴한 유저</span>
+        <div class="detail-author-row d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <span class="board-list-author detail-board-author" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
+                <span th:if="${board.user == null}" class="withdrawn-user detail-board-author">탈퇴한 유저</span>
+            </div>
+            <div class="detail-stats text-muted">
+                <span th:if="${board.category == null or !board.category.adminOnly}">
+                    추천 <span id="detail-header-like-count" th:text="${likeCount != null ? likeCount : 0}">0</span>
+                </span>
+                <span th:if="${board.category == null or !board.category.adminOnly}"
+                      th:text="|댓글 ${board.replys != null ? #lists.size(board.replys) : 0}|">댓글 0</span>
+                <span th:text="|조회수 ${board.count}|">조회수 0</span>
+            </div>
         </div>
         <div>
-            <small class="text-muted mr-2"
-                   th:text="${#dates.format(board.createDate, 'yyyy.MM.dd HH:mm')}">2026.12.09 18:18</small>
-            <small class="text-muted mr-2" title="조회수">
-                <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
-                     style="vertical-align: -2px; margin-right: 3px;"><span th:text="${board.count}">0</span>
-            </small>
             <small class="text-muted"
-                   th:if="${board.category == null or !board.category.adminOnly}"
-                   th:text="|댓글 ${board.replys != null ? #lists.size(board.replys) : 0}|">댓글 0</small>
+                   th:text="${#dates.format(board.createDate, 'yyyy.MM.dd HH:mm')}">2026.12.09 18:18</small>
         </div>
     </div>
     <hr/>

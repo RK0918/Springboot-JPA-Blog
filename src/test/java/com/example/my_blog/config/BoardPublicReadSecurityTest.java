@@ -185,6 +185,8 @@ class BoardPublicReadSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/detail"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("[알림]")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("조회수 0")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("detail-header-like-count"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("btn-board-like"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("공지사항에는 댓글을 작성할 수 없습니다."))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("reply-section"))));
