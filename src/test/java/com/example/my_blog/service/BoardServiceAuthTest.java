@@ -338,6 +338,20 @@ class BoardServiceAuthTest {
     }
 
     @Test
+    void 공지사항에는_추천을_할_수_없으며_AccessDeniedException이_발생한다() {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        Board noticeBoard = Board.builder().id(31).title("공지").category(notice).build();
+        User user = User.builder().id(2).username("liker").build();
+        when(boardRepository.findById(31)).thenReturn(Optional.of(noticeBoard));
+
+        assertThatThrownBy(() -> boardService.좋아요토글(31, user))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("공지사항에는 추천할 수 없습니다.");
+        verify(boardLikeRepository, never()).save(any());
+        verify(boardLikeRepository, never()).delete(any());
+    }
+
+    @Test
     void 공지사항_글쓰기와_수정시_분류값이_정규화되고_일반글은_null이_유지된다() {
         Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
         Category free = Category.builder().id(2).name("자유게시판").adminOnly(false).build();

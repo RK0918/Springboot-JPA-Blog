@@ -204,8 +204,11 @@ let index = {
                     } else {
                         alert((resp && resp.data) ? resp.data : "추천 처리에 실패했습니다.");
                     }
-                }).fail(function() {
-                    alert("추천 처리에 실패했습니다.");
+                }).fail(function(xhr) {
+                    let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                        ? xhr.responseJSON.data
+                        : "추천 처리에 실패했습니다.";
+                    alert(msg);
                 }).always(function() {
                     $btn.prop("disabled", false);
                 });

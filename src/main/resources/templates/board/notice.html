@@ -73,7 +73,7 @@
                               aria-label="새 글">N</span>
                     </a>
                     <div class="notice-mobile-meta d-md-none">
-                        <span th:if="${board.user != null}" th:text="${board.user.displayName}">관리자</span>
+                        <span class="board-list-author" th:if="${board.user != null}" th:text="${board.user.displayName}">관리자</span>
                         <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
                         <span>·</span>
                         <span th:if="${board.createDate != null}"
@@ -83,7 +83,7 @@
                     </div>
                 </td>
                 <td class="notice-col-author d-none d-md-table-cell">
-                    <span th:if="${board.user != null}" th:text="${board.user.displayName}">관리자</span>
+                    <span class="board-list-author" th:if="${board.user != null}" th:text="${board.user.displayName}">관리자</span>
                     <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
                 </td>
                 <td class="notice-col-date d-none d-md-table-cell"

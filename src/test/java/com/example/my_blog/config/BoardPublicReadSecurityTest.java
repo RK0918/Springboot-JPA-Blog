@@ -166,7 +166,7 @@ class BoardPublicReadSecurityTest {
     }
 
     @Test
-    void 공지사항_상세보기에서는_댓글_작성영역이_숨겨지고_안내문구가_표시된다() throws Exception {
+    void 공지사항_상세보기에서는_추천버튼과_댓글영역과_안내문구가_모두_숨겨진다() throws Exception {
         Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
         User admin = User.builder().id(1).username("admin").nickname("관리자").build();
         Board noticeBoard = Board.builder()
@@ -185,7 +185,8 @@ class BoardPublicReadSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/detail"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("[알림]")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("공지사항에는 댓글을 작성할 수 없습니다.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("btn-board-like"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("공지사항에는 댓글을 작성할 수 없습니다."))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("reply-section"))));
     }
 }

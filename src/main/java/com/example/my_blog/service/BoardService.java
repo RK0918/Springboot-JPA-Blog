@@ -191,6 +191,9 @@ public class BoardService {
     public BoardLikeResponseDto 좋아요토글(int boardId, User user) {
         Board board = boardRepository.findById(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+        if (board.getCategory() != null && board.getCategory().isAdminOnly()) {
+            throw new AccessDeniedException("공지사항에는 추천할 수 없습니다.");
+        }
 
         Optional<BoardLike> existing = boardLikeRepository.findByBoardIdAndUserId(boardId, user.getId());
         boolean liked;

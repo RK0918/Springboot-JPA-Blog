@@ -19,13 +19,13 @@
 
     <div>
         <div class="d-flex justify-content-between align-items-center mb-1">
-            <h3 class="mb-0 mr-2" style="word-break: break-word;">
+            <h1 class="detail-board-title mb-0 mr-2">
                 <span th:if="${board.category != null and board.category.adminOnly and board.noticeType == '긴급 공지'}"
                       class="notice-cat-tag is-urgent mr-1">[긴급 공지]</span>
                 <span th:if="${board.category != null and board.category.adminOnly and board.noticeType != '긴급 공지'}"
                       class="notice-cat-tag is-normal mr-1">[알림]</span>
                 <span th:text="${board.title}">제목</span>
-            </h3>
+            </h1>
             <!-- sec:authorize를 바깥 블록에 둬야 비로그인 시 #authentication.principal.user 평가(500 에러)를 건너뜀 -->
             <th:block sec:authorize="isAuthenticated()">
                 <div class="d-flex align-items-center flex-shrink-0"
@@ -43,8 +43,10 @@
                 </div>
             </th:block>
         </div>
-        <strong th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</strong>
-        <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
+        <div class="detail-author-row">
+            <span class="board-list-author detail-board-author" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
+            <span th:if="${board.user == null}" class="withdrawn-user detail-board-author">탈퇴한 유저</span>
+        </div>
         <div>
             <small class="text-muted mr-2"
                    th:text="${#dates.format(board.createDate, 'yyyy.MM.dd HH:mm')}">2026.12.09 18:18</small>
@@ -61,7 +63,8 @@
     <div>
         <div class="detail-action-row mt-2 mb-2">
             <button type="button" class="detail-action-btn detail-action-sm" onclick="copyUrl()">
-                <svg class="mr-1" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="mr-1" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor"
+                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
                     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                 </svg>
@@ -71,8 +74,8 @@
         <!-- Summernote HTML 본문 렌더링 -->
         <div class="board-content" th:utext="${board.content}"></div>
 
-        <!-- 게시물 하단 중앙 추천 버튼 -->
-        <div class="detail-like-wrap">
+        <!-- 게시물 하단 중앙 추천 버튼 (공지사항 제외) -->
+        <div class="detail-like-wrap" th:if="${board.category == null or !board.category.adminOnly}">
             <button type="button"
                     id="btn-board-like"
                     class="detail-like-btn"
@@ -93,13 +96,7 @@
            class="detail-action-btn">글목록</a>
     </div>
 
-    <!-- 공지사항은 댓글 작성 불가 안내만 표시하고 댓글 영역 숨김 -->
-    <div class="notice-reply-disabled"
-         th:if="${board.category != null and board.category.adminOnly}">
-        공지사항에는 댓글을 작성할 수 없습니다.
-    </div>
-
-    <!-- 댓글 영역 (일반 게시판 전용, 목록/버튼 UI와 통일된 미니멀 카드) -->
+    <!-- 댓글 영역 (일반 게시판 전용, 공지사항은 숨김) -->
     <section class="reply-section" th:if="${board.category == null or !board.category.adminOnly}">
         <div class="reply-section-header">
             <span class="font-weight-bold">댓글</span>
@@ -112,7 +109,8 @@
             <input type="hidden" id="boardId" th:value="${board.id}"/>
             <textarea id="reply-content" class="form-control form-control-sm reply-textarea flex-grow-1 mr-2" rows="1"
                       placeholder="댓글을 입력하세요"></textarea>
-            <button type="button" id="btn-reply-save" class="detail-action-btn detail-action-primary flex-shrink-0">등록</button>
+            <button type="button" id="btn-reply-save" class="detail-action-btn detail-action-primary flex-shrink-0">등록
+            </button>
         </form>
 
         <ul id="reply-box" class="reply-list" th:if="${board.replys != null and !board.replys.isEmpty()}">
@@ -131,7 +129,8 @@
                         <button th:if="${reply.user != null and reply.user.id == #authentication.principal.user.id}"
                                 th:onclick="|index.replyDelete(${board.id}, ${reply.id})|"
                                 type="button"
-                                class="reply-delete-btn">삭제</button>
+                                class="reply-delete-btn">삭제
+                        </button>
                     </th:block>
                 </div>
                 <div class="reply-content" th:text="${reply.content}">댓글 내용</div>
