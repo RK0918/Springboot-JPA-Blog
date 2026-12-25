@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -133,5 +134,58 @@ class BoardPublicReadSecurityTest {
         mockMvc.perform(get("/board/category/1/popular"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/board/category/1"));
+    }
+
+    @Test
+    void 공지사항_카테고리_접근시_분류와_검색조건으로_notice_전용_화면을_렌더링한다() throws Exception {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        User admin = User.builder().id(1).username("admin").nickname("관리자").build();
+        Board urgent = Board.builder()
+                .id(100)
+                .title("긴급 서버 점검 안내")
+                .category(notice)
+                .noticeType("긴급 공지")
+                .user(admin)
+                .count(42)
+                .createDate(new Timestamp(System.currentTimeMillis()))
+                .build();
+
+        when(boardService.카테고리조회(1)).thenReturn(notice);
+        when(boardService.공지목록검색(eq(1), eq("긴급 공지"), eq("title"), eq("점검"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(urgent)));
+        when(boardService.최신공지글ID(1)).thenReturn(100);
+
+        mockMvc.perform(get("/board/category/1")
+                        .param("noticeType", "긴급 공지")
+                        .param("searchType", "title")
+                        .param("keyword", "점검"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("board/notice"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("[긴급 공지]")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("긴급 서버 점검 안내")));
+    }
+
+    @Test
+    void 공지사항_상세보기에서는_댓글_작성영역이_숨겨지고_안내문구가_표시된다() throws Exception {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        User admin = User.builder().id(1).username("admin").nickname("관리자").build();
+        Board noticeBoard = Board.builder()
+                .id(10)
+                .title("서비스 업데이트 알림")
+                .content("<p>공지 본문</p>")
+                .category(notice)
+                .noticeType("알림")
+                .user(admin)
+                .createDate(new Timestamp(System.currentTimeMillis()))
+                .build();
+
+        when(boardService.글상세보기(10)).thenReturn(noticeBoard);
+
+        mockMvc.perform(get("/board/10"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("board/detail"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("[알림]")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("공지사항에는 댓글을 작성할 수 없습니다.")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("reply-section"))));
     }
 }

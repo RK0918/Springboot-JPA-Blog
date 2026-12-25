@@ -14,6 +14,14 @@
     <form>
         <input type="hidden" id="categoryId" th:value="${targetCategory.id}"/>
 
+        <div class="form-group" th:if="${targetCategory.adminOnly}">
+            <label for="noticeType" class="font-weight-bold">공지 분류</label>
+            <select id="noticeType" class="form-control notice-type-select">
+                <option value="알림" selected>알림</option>
+                <option value="긴급 공지">긴급 공지</option>
+            </select>
+        </div>
+
         <div class="form-group">
             <label for="title" class="font-weight-bold">제목</label>
             <input type="text" class="form-control" placeholder="제목을 입력하세요" id="title">

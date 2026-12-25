@@ -323,4 +323,63 @@ class BoardServiceAuthTest {
         boardService.좋아요토글(55, liker11);
         verify(notificationRepository, times(1)).save(any(Notification.class));
     }
+
+    @Test
+    void 공지사항에는_댓글을_작성할_수_없으며_AccessDeniedException이_발생한다() {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        Board noticeBoard = Board.builder().id(30).title("중요 공지").category(notice).build();
+        when(boardRepository.findById(30)).thenReturn(Optional.of(noticeBoard));
+
+        assertThatThrownBy(() -> boardService.댓글쓰기(new ReplySaveRequestDto(2, 30, "댓글 시도"), "방문자"))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("공지사항에는 댓글을 작성할 수 없습니다.");
+        verify(replyRepository, never()).mSave(anyInt(), anyInt(), anyString());
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void 공지사항_글쓰기와_수정시_분류값이_정규화되고_일반글은_null이_유지된다() {
+        Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
+        Category free = Category.builder().id(2).name("자유게시판").adminOnly(false).build();
+        User admin = User.builder().id(1).username("admin").role(RoleType.ADMIN).build();
+        User user = User.builder().id(2).username("user2").role(RoleType.USER).build();
+
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
+        when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
+
+        Board urgentNotice = Board.builder().title("긴급").content("내용").category(Category.builder().id(1).build()).noticeType("긴급 공지").build();
+        Board tamperedNotice = Board.builder().title("일반공지").content("내용").category(Category.builder().id(1).build()).noticeType("임의분류").build();
+        Board spoofedFree = Board.builder().title("자유글").content("내용").category(Category.builder().id(2).build()).noticeType("긴급 공지").build();
+
+        boardService.글쓰기(urgentNotice, admin);
+        boardService.글쓰기(tamperedNotice, admin);
+        boardService.글쓰기(spoofedFree, user);
+
+        assertThat(urgentNotice.getNoticeType()).isEqualTo("긴급 공지");
+        assertThat(tamperedNotice.getNoticeType()).isEqualTo("알림");
+        assertThat(spoofedFree.getNoticeType()).isNull();
+
+        // 공지 수정 시 분류 변경 검증
+        Board persistedNotice = Board.builder().id(77).title("원본").content("원본").user(admin).category(notice).noticeType("알림").build();
+        when(boardRepository.findById(77)).thenReturn(Optional.of(persistedNotice));
+
+        Board updateReq = Board.builder().title("수정됨").content("내용").category(Category.builder().id(1).build()).noticeType("긴급 공지").build();
+        boardService.글수정하기(77, updateReq, 1);
+
+        assertThat(persistedNotice.getNoticeType()).isEqualTo("긴급 공지");
+    }
+
+    @Test
+    void 공지목록검색은_분류와_검색조건을_정규화해_정렬없는_Pageable로_조회한다() {
+        PageRequest sortedPageable = PageRequest.of(0, 20, org.springframework.data.domain.Sort.by("id").descending());
+        PageRequest expectedUnsorted = PageRequest.of(0, 20);
+        when(boardRepository.searchNotices(1, "긴급 공지", "nickname", "관리자", expectedUnsorted)).thenReturn(Page.empty());
+        when(boardRepository.searchNotices(1, "", "title", "", expectedUnsorted)).thenReturn(Page.empty());
+
+        boardService.공지목록검색(1, "긴급 공지", "nickname", " 관리자 ", sortedPageable);
+        boardService.공지목록검색(1, "잘못된분류", "unknown", null, sortedPageable);
+
+        verify(boardRepository, times(1)).searchNotices(1, "긴급 공지", "nickname", "관리자", expectedUnsorted);
+        verify(boardRepository, times(1)).searchNotices(1, "", "title", "", expectedUnsorted);
+    }
 }

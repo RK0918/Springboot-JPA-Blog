@@ -64,6 +64,14 @@ public class BoardController {
         return "title";
     }
 
+    private String normalizeNoticeType(String noticeType) {
+        if (BoardService.NOTICE_TYPE_NORMAL.equals(noticeType)
+                || BoardService.NOTICE_TYPE_URGENT.equals(noticeType)) {
+            return noticeType;
+        }
+        return "";
+    }
+
     // 전체 게시판 통합검색 페이지: 제목 / 제목+내용 / 닉네임
     @GetMapping("/board/search")
     public String searchBoards(
@@ -82,10 +90,11 @@ public class BoardController {
         return "board/search";
     }
 
-    // 개별 카테고리(공지사항 포함) 전용 페이지: 좌측 사이드바 없이 페이지당 최대 20개 노출 + 제목/제목+내용/닉네임 검색
+    // 개별 카테고리(공지사항은 전용 테이블 화면) 페이지: 페이지당 최대 20개 노출 + 분류/검색
     @GetMapping("/board/category/{categoryId}")
     public String categoryBoards(
             @PathVariable int categoryId,
+            @RequestParam(required = false) String noticeType,
             @RequestParam(required = false, defaultValue = "title") String searchType,
             @RequestParam(required = false) String keyword,
             @AuthenticationPrincipal PrincipalDetail principal,
@@ -96,11 +105,25 @@ public class BoardController {
         boolean canWrite = (!category.isAdminOnly() || isAdmin);
         String normalizedType = normalizeSearchType(searchType);
         String trimmedKeyword = (keyword == null) ? "" : keyword.trim();
+
+        if (category.isAdminOnly()) {
+            String normalizedNoticeType = normalizeNoticeType(noticeType);
+            var boards = boardService.공지목록검색(categoryId, normalizedNoticeType, normalizedType, trimmedKeyword, pageable);
+            model.addAttribute("category", category);
+            model.addAttribute("canWrite", canWrite);
+            model.addAttribute("latestNoticeId", boardService.최신공지글ID(categoryId));
+            model.addAttribute("noticeType", normalizedNoticeType);
+            model.addAttribute("searchType", normalizedType);
+            model.addAttribute("keyword", trimmedKeyword);
+            model.addAttribute("boards", boards);
+            return "board/notice";
+        }
+
         var boards = boardService.글목록검색(categoryId, normalizedType, trimmedKeyword, pageable);
 
         model.addAttribute("category", category);
         model.addAttribute("canWrite", canWrite);
-        model.addAttribute("latestNoticeId", category.isAdminOnly() ? boardService.최신공지글ID(categoryId) : null);
+        model.addAttribute("latestNoticeId", null);
         model.addAttribute("searchType", normalizedType);
         model.addAttribute("keyword", trimmedKeyword);
         model.addAttribute("boards", boards);

@@ -46,7 +46,8 @@ let index = {
         let data = {
             title : title,
             content : $("#content").val(),
-            category : { id : Number(categoryId) }
+            category : { id : Number(categoryId) },
+            noticeType : $("#noticeType").length ? $("#noticeType").val() : null
         };
 
         $.ajax({
@@ -106,7 +107,8 @@ let index = {
                 let data = {
                     title : title,
                     content : $("#content").val(),
-                    category : categoryId ? { id : Number(categoryId) } : null
+                    category : categoryId ? { id : Number(categoryId) } : null,
+                    noticeType : $("#noticeType").length ? $("#noticeType").val() : null
                 };
 
                 $.ajax({
@@ -154,8 +156,11 @@ let index = {
                     }).done(function(resp){
                         alert("댓글 작성이 완료되었습니다");
                         location.href = `/board/${data.boardId}`;
-                    }).fail(function(error){
-                        alert(JSON.stringify(error));
+                    }).fail(function(xhr){
+                        let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                            ? xhr.responseJSON.data
+                            : "댓글 작성에 실패했습니다.";
+                        alert(msg);
                     }); // ajax통신을 통해서 3개의 ㅍ ㅏ라미터를 데이터를 json 변경하고 insert 요청
 
                 },

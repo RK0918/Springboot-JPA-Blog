@@ -35,6 +35,39 @@ public interface BoardRepository extends JpaRepository<Board, Integer> {
             @Param("keyword") String keyword,
             Pageable pageable);
 
+    // 공지사항 전용 목록 조회: 분류(전체/알림/긴급 공지) + 검색(제목/제목+내용/닉네임), 긴급 공지 상단 우선 정렬
+    @Query(value = "SELECT b FROM Board b LEFT JOIN b.user u " +
+            "WHERE b.category.id = :categoryId " +
+            "AND (:noticeType = '' " +
+            "     OR (:noticeType = '알림' AND (b.noticeType = '알림' OR b.noticeType IS NULL OR b.noticeType = '')) " +
+            "     OR (:noticeType <> '알림' AND b.noticeType = :noticeType)) " +
+            "AND (:keyword = '' " +
+            "     OR (:searchType = 'title' AND b.title LIKE CONCAT('%', :keyword, '%')) " +
+            "     OR (:searchType = 'titleContent' AND (b.title LIKE CONCAT('%', :keyword, '%') OR b.content LIKE CONCAT('%', :keyword, '%'))) " +
+            "     OR (:searchType = 'nickname' AND u IS NOT NULL AND (" +
+            "           (u.nickname IS NOT NULL AND u.nickname <> '' AND u.nickname LIKE CONCAT('%', :keyword, '%')) " +
+            "           OR ((u.nickname IS NULL OR u.nickname = '') AND (u.oauth IS NULL OR u.oauth <> 'kakao') AND u.username LIKE CONCAT('%', :keyword, '%'))" +
+            "        ))) " +
+            "ORDER BY CASE WHEN b.noticeType = '긴급 공지' THEN 0 ELSE 1 END ASC, b.id DESC",
+            countQuery = "SELECT COUNT(b) FROM Board b LEFT JOIN b.user u " +
+                    "WHERE b.category.id = :categoryId " +
+                    "AND (:noticeType = '' " +
+                    "     OR (:noticeType = '알림' AND (b.noticeType = '알림' OR b.noticeType IS NULL OR b.noticeType = '')) " +
+                    "     OR (:noticeType <> '알림' AND b.noticeType = :noticeType)) " +
+                    "AND (:keyword = '' " +
+                    "     OR (:searchType = 'title' AND b.title LIKE CONCAT('%', :keyword, '%')) " +
+                    "     OR (:searchType = 'titleContent' AND (b.title LIKE CONCAT('%', :keyword, '%') OR b.content LIKE CONCAT('%', :keyword, '%'))) " +
+                    "     OR (:searchType = 'nickname' AND u IS NOT NULL AND (" +
+                    "           (u.nickname IS NOT NULL AND u.nickname <> '' AND u.nickname LIKE CONCAT('%', :keyword, '%')) " +
+                    "           OR ((u.nickname IS NULL OR u.nickname = '') AND (u.oauth IS NULL OR u.oauth <> 'kakao') AND u.username LIKE CONCAT('%', :keyword, '%'))" +
+                    "        )))")
+    Page<Board> searchNotices(
+            @Param("categoryId") int categoryId,
+            @Param("noticeType") String noticeType,
+            @Param("searchType") String searchType,
+            @Param("keyword") String keyword,
+            Pageable pageable);
+
     // 통합검색(전체 게시판): 제목 / 제목+내용 / 닉네임
     Page<Board> findByTitleContaining(String keyword, Pageable pageable);
 

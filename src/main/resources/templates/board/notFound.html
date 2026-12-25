@@ -6,7 +6,7 @@
 
 <div class="container">
     <div class="cocomi-notfound-card mx-auto text-center">
-        <img th:src="@{/image/cocomi-logo.png}" alt="COCOmi" class="cocomi-login-logo mb-3">
+        <span class="cocomi-auth-mark darkreader-ignore mb-3" data-darkreader-ignore="true" role="img" aria-label="COCOmi"></span>
         <h4 class="font-weight-bold text-dark mb-2"
             th:text="${message != null and !message.isBlank() ? message : '삭제되었거나 존재하지 않는 페이지입니다.'}">
             삭제되었거나 존재하지 않는 게시글입니다.

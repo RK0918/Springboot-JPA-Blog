@@ -40,6 +40,9 @@ import java.util.Optional;
 @RequiredArgsConstructor // 생성자
 public class BoardService {
 
+    public static final String NOTICE_TYPE_NORMAL = "알림";
+    public static final String NOTICE_TYPE_URGENT = "긴급 공지";
+
     private static final String NOTIFY_TYPE_REPLY = "REPLY";
     private static final String NOTIFY_TYPE_POPULAR_10 = "POPULAR_10";
     private static final long POPULAR_NOTIFY_THRESHOLD = 10L;
@@ -63,9 +66,17 @@ public class BoardService {
         }
 
         board.setCategory(category);
+        board.setNoticeType(normalizeNoticeType(category, board.getNoticeType()));
         board.setCount(0);  // 조회수는 0으로 초기설정
         board.setUser(user);
         boardRepository.save(board);
+    }
+
+    private String normalizeNoticeType(Category category, String rawNoticeType) {
+        if (category == null || !category.isAdminOnly()) {
+            return null;
+        }
+        return NOTICE_TYPE_URGENT.equals(rawNoticeType) ? NOTICE_TYPE_URGENT : NOTICE_TYPE_NORMAL;
     }
 
     @Transactional(readOnly = true)
@@ -130,6 +141,18 @@ public class BoardService {
             return boardRepository.searchByCategoryIdAndNickname(categoryId, trimmed, pageable);
         }
         return boardRepository.findByCategoryIdAndTitleContaining(categoryId, trimmed, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Board> 공지목록검색(int categoryId, String noticeType, String searchType, String keyword, Pageable pageable) {
+        String normalizedNoticeType = (NOTICE_TYPE_NORMAL.equals(noticeType) || NOTICE_TYPE_URGENT.equals(noticeType))
+                ? noticeType : "";
+        String normalizedSearchType = ("titleContent".equals(searchType) || "nickname".equals(searchType))
+                ? searchType : "title";
+        String trimmed = (keyword == null) ? "" : keyword.trim();
+        // JPQL 자체 ORDER BY(긴급 공지 상단 고정 + 최신순)와 충돌하지 않도록 정렬 없는 PageRequest 전달
+        Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        return boardRepository.searchNotices(categoryId, normalizedNoticeType, normalizedSearchType, trimmed, unsorted);
     }
 
     @Transactional(readOnly = true)
@@ -293,6 +316,7 @@ public class BoardService {
             throw new AccessDeniedException("본인이 작성한 게시글만 수정할 수 있습니다.");
         }
 
+        Category effectiveCategory = board.getCategory();
         if (requestBoard.getCategory() != null && requestBoard.getCategory().getId() > 0) {
             Category category = categoryRepository.findById(requestBoard.getCategory().getId())
                     .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
@@ -300,6 +324,17 @@ public class BoardService {
                 throw new AccessDeniedException("관리자만 작성할 수 있는 게시판입니다.");
             }
             board.setCategory(category);
+            effectiveCategory = category;
+        }
+
+        if (effectiveCategory != null && effectiveCategory.isAdminOnly()) {
+            if (requestBoard.getNoticeType() != null) {
+                board.setNoticeType(normalizeNoticeType(effectiveCategory, requestBoard.getNoticeType()));
+            } else if (board.getNoticeType() == null || board.getNoticeType().isBlank()) {
+                board.setNoticeType(NOTICE_TYPE_NORMAL);
+            }
+        } else {
+            board.setNoticeType(null);
         }
 
         board.setTitle(requestBoard.getTitle());
@@ -319,23 +354,27 @@ public class BoardService {
 
     @Transactional
     public void 댓글쓰기(ReplySaveRequestDto replySaveRequestDto, String commenterName) {
+        Board board = boardRepository.findById(replySaveRequestDto.getBoardId())
+                .orElseThrow(() -> new IllegalArgumentException("댓글 작성 실패: 게시글을 찾을 수 없습니다."));
+        if (board.getCategory() != null && board.getCategory().isAdminOnly()) {
+            throw new AccessDeniedException("공지사항에는 댓글을 작성할 수 없습니다.");
+        }
+
         int result = replyRepository.mSave(replySaveRequestDto.getUserId(), replySaveRequestDto.getBoardId(), replySaveRequestDto.getContent());
         System.out.println("boardService : " + result);
 
         // 타인이 내 게시글에 댓글을 단 경우에만 작성자에게 알림 생성 (본인 댓글·탈퇴 작성자 제외)
-        boardRepository.findById(replySaveRequestDto.getBoardId()).ifPresent(board -> {
-            if (board.getUser() != null && board.getUser().getId() != replySaveRequestDto.getUserId()) {
-                String actor = (commenterName == null || commenterName.isBlank()) ? "회원" : commenterName;
-                String message = actor + "님이 '" + abbreviateTitle(board.getTitle()) + "' 글에 댓글을 남겼습니다.";
-                notificationRepository.save(Notification.builder()
-                        .receiver(board.getUser())
-                        .board(board)
-                        .type(NOTIFY_TYPE_REPLY)
-                        .message(message)
-                        .checked(false)
-                        .build());
-            }
-        });
+        if (board.getUser() != null && board.getUser().getId() != replySaveRequestDto.getUserId()) {
+            String actor = (commenterName == null || commenterName.isBlank()) ? "회원" : commenterName;
+            String message = actor + "님이 '" + abbreviateTitle(board.getTitle()) + "' 글에 댓글을 남겼습니다.";
+            notificationRepository.save(Notification.builder()
+                    .receiver(board.getUser())
+                    .board(board)
+                    .type(NOTIFY_TYPE_REPLY)
+                    .message(message)
+                    .checked(false)
+                    .build());
+        }
     }
 
     @Transactional

@@ -19,7 +19,13 @@
 
     <div>
         <div class="d-flex justify-content-between align-items-center mb-1">
-            <h3 class="mb-0 mr-2" style="word-break: break-word;" th:text="${board.title}">제목</h3>
+            <h3 class="mb-0 mr-2" style="word-break: break-word;">
+                <span th:if="${board.category != null and board.category.adminOnly and board.noticeType == '긴급 공지'}"
+                      class="notice-cat-tag is-urgent mr-1">[긴급 공지]</span>
+                <span th:if="${board.category != null and board.category.adminOnly and board.noticeType != '긴급 공지'}"
+                      class="notice-cat-tag is-normal mr-1">[알림]</span>
+                <span th:text="${board.title}">제목</span>
+            </h3>
             <!-- sec:authorize를 바깥 블록에 둬야 비로그인 시 #authentication.principal.user 평가(500 에러)를 건너뜀 -->
             <th:block sec:authorize="isAuthenticated()">
                 <div class="d-flex align-items-center flex-shrink-0"
@@ -47,6 +53,7 @@
                      style="vertical-align: -2px; margin-right: 3px;"><span th:text="${board.count}">0</span>
             </small>
             <small class="text-muted"
+                   th:if="${board.category == null or !board.category.adminOnly}"
                    th:text="|댓글 ${board.replys != null ? #lists.size(board.replys) : 0}|">댓글 0</small>
         </div>
     </div>
@@ -86,8 +93,14 @@
            class="detail-action-btn">글목록</a>
     </div>
 
-    <!-- 댓글 영역 (목록/버튼 UI와 통일된 미니멀 카드) -->
-    <section class="reply-section">
+    <!-- 공지사항은 댓글 작성 불가 안내만 표시하고 댓글 영역 숨김 -->
+    <div class="notice-reply-disabled"
+         th:if="${board.category != null and board.category.adminOnly}">
+        공지사항에는 댓글을 작성할 수 없습니다.
+    </div>
+
+    <!-- 댓글 영역 (일반 게시판 전용, 목록/버튼 UI와 통일된 미니멀 카드) -->
+    <section class="reply-section" th:if="${board.category == null or !board.category.adminOnly}">
         <div class="reply-section-header">
             <span class="font-weight-bold">댓글</span>
             <span class="reply-count-num"

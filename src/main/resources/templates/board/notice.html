@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container">
+    <!-- 공지사항 상단 가운데 정렬 헤더 -->
+    <div class="notice-page-header text-center">
+        <h2 class="notice-page-title" th:text="${category.name}">공지사항</h2>
+        <div class="notice-title-divider mx-auto"></div>
+    </div>
+
+    <!-- 상단 툴바: 좌측 총 건수 + 우측 공지 분류(전체/알림/긴급 공지) · 검색 조건(제목/제목+내용/닉네임) · 검색창 -->
+    <div class="notice-toolbar">
+        <div class="notice-total-text">
+            총 <span class="notice-total-num" th:text="${boards.totalElements}">0</span> 개의 게시물이 있습니다.
+        </div>
+
+        <form th:action="@{/board/category/{id}(id=${category.id})}" method="get" class="notice-toolbar-form">
+            <select name="noticeType" class="notice-pill-select" aria-label="공지 분류" onchange="this.form.submit()">
+                <option value="" th:selected="${noticeType == null or noticeType == ''}">전체</option>
+                <option value="알림" th:selected="${noticeType == '알림'}">알림</option>
+                <option value="긴급 공지" th:selected="${noticeType == '긴급 공지'}">긴급 공지</option>
+            </select>
+
+            <select name="searchType" class="notice-pill-select" aria-label="검색 조건">
+                <option value="title" th:selected="${searchType == 'title'}">제목</option>
+                <option value="titleContent" th:selected="${searchType == 'titleContent'}">제목+내용</option>
+                <option value="nickname" th:selected="${searchType == 'nickname'}">닉네임</option>
+            </select>
+
+            <div class="notice-search-pill">
+                <input type="text" name="keyword" th:value="${keyword}"
+                       class="notice-search-input" placeholder="검색어를 입력하세요." aria-label="공지사항 검색어">
+                <button type="submit" class="notice-search-btn" aria-label="검색">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                         stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 공지사항 테이블 (PC 6컬럼 / 모바일 2컬럼+메타 서브라인) -->
+    <div class="notice-table-wrap">
+        <table class="table notice-table mb-0">
+            <thead>
+            <tr>
+                <th class="notice-col-no d-none d-md-table-cell">NO</th>
+                <th class="notice-col-cat">카테고리</th>
+                <th class="notice-col-title">제목</th>
+                <th class="notice-col-author d-none d-md-table-cell">작성자</th>
+                <th class="notice-col-date d-none d-md-table-cell">작성일</th>
+                <th class="notice-col-views d-none d-md-table-cell">조회수</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="board : ${boards.content}"
+                th:classappend="${board.noticeType == '긴급 공지'} ? 'is-urgent'">
+                <td class="notice-col-no d-none d-md-table-cell" th:text="${board.id}">1</td>
+                <td class="notice-col-cat">
+                    <span th:if="${board.noticeType == '긴급 공지'}" class="notice-cat-tag is-urgent">[긴급 공지]</span>
+                    <span th:if="${board.noticeType != '긴급 공지'}" class="notice-cat-tag is-normal">[알림]</span>
+                </td>
+                <td class="notice-col-title">
+                    <a th:href="@{/board/{id}(id=${board.id})}" class="notice-title-link">
+                        <span class="notice-title-text" th:text="${board.title}">공지 제목</span>
+                        <span class="notice-new-dot"
+                              th:if="${board.createDate != null and (#dates.createNow().time - board.createDate.time) < 259200000L}"
+                              aria-label="새 글">N</span>
+                    </a>
+                    <div class="notice-mobile-meta d-md-none">
+                        <span th:if="${board.user != null}" th:text="${board.user.displayName}">관리자</span>
+                        <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
+                        <span>·</span>
+                        <span th:if="${board.createDate != null}"
+                              th:text="${#dates.format(board.createDate, 'yyyy.MM.dd')}">2026.12.24</span>
+                        <span>·</span>
+                        <span th:text="|조회 ${board.count}|">조회 0</span>
+                    </div>
+                </td>
+                <td class="notice-col-author d-none d-md-table-cell">
+                    <span th:if="${board.user != null}" th:text="${board.user.displayName}">관리자</span>
+                    <span th:if="${board.user == null}" class="withdrawn-user">탈퇴한 유저</span>
+                </td>
+                <td class="notice-col-date d-none d-md-table-cell"
+                    th:text="${board.createDate != null ? #dates.format(board.createDate, 'yyyy.MM.dd') : '-'}">2026.12.24</td>
+                <td class="notice-col-views d-none d-md-table-cell" th:text="${board.count}">0</td>
+            </tr>
+
+            <tr th:if="${boards.content.isEmpty()}">
+                <td colspan="6" class="notice-empty-cell">
+                    <span th:if="${#strings.isEmpty(keyword) and #strings.isEmpty(noticeType)}">등록된 공지사항이 없습니다.</span>
+                    <th:block th:if="${!#strings.isEmpty(keyword) or !#strings.isEmpty(noticeType)}">
+                        <div>조건에 해당하는 공지사항이 없습니다.</div>
+                        <a th:href="@{/board/category/{id}(id=${category.id})}"
+                           class="small text-primary d-inline-block mt-2">전체 공지 보기</a>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 하단 바: 중앙 Pagination + 우측 관리자 전용 글쓰기 -->
+    <div class="board-bottom-bar">
+        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+            <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number - 1}, noticeType=${!#strings.isEmpty(noticeType) ? noticeType : null}, searchType=${!#strings.isEmpty(keyword) ? searchType : null}, keyword=${!#strings.isEmpty(keyword) ? keyword : null})}">Previous</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
+            </li>
+            <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number + 1}, noticeType=${!#strings.isEmpty(noticeType) ? noticeType : null}, searchType=${!#strings.isEmpty(keyword) ? searchType : null}, keyword=${!#strings.isEmpty(keyword) ? keyword : null})}">Next</a>
+            </li>
+        </ul>
+
+        <a th:if="${canWrite}"
+           th:href="@{/board/saveForm(categoryId=${category.id})}"
+           class="btn-write-square">
+            <img th:src="@{/image/write-icon.svg}" alt="" class="write-icon mr-1">
+            <span>글쓰기</span>
+        </a>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    $(document).ready(function() {
+        const latestNoticeId = /*[[${latestNoticeId}]]*/ null;
+        if (latestNoticeId) {
+            const prev = Number(localStorage.getItem("cocomi_seen_notice_id") || 0);
+            if (Number(latestNoticeId) > prev) {
+                localStorage.setItem("cocomi_seen_notice_id", String(latestNoticeId));
+            }
+        }
+    });
+</script>
+
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

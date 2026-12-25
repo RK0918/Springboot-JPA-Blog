@@ -45,6 +45,9 @@ public class Board {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "categoryId")
     private Category category;
+
+    @Column(length = 20)
+    private String noticeType; // 공지사항 세부 분류("알림" / "긴급 공지"), 일반 게시판은 null
     // userId값을 통해서 다시 user를 select 하거나
     // 아니면 userId값과 user와 board의 id를  join해서 데이터를 가져올 수 있으나
     // jpa에선 key값을 이용하지 않고 userId를 바로 넣음
