@@ -1311,11 +1311,33 @@ body {
 }
 
 .board-list-meta {
-    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    line-height: 1.25;
     color: #6c757d;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+}
+
+.board-list-meta > small {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    line-height: 1.25;
+    margin-right: 0 !important;
+}
+
+.board-list-meta > small img {
+    display: block;
+    vertical-align: 0 !important;
+}
+
+.board-list-meta .board-list-author,
+.board-list-meta .withdrawn-user {
+    line-height: 1.25;
+    margin-right: 0 !important;
 }
 
 /* 상세보기 제목·작성자 닉네임을 메인/카테고리 목록과 동일한 크기·굵기로 통일 */
