@@ -113,6 +113,12 @@ class BoardPublicReadSecurityTest {
         mockMvc.perform(get("/api/notifications"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+
+        mockMvc.perform(post("/api/media/presign")
+                        .contentType("application/json")
+                        .content("{\"fileName\":\"a.gif\",\"contentType\":\"image/gif\",\"fileSize\":1024}"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
     }
 
     @Test

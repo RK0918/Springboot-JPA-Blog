@@ -295,6 +295,16 @@ body {
     float: none !important;
 }
 
+/* 게시글에 포함된 영상(MP4/WebM/MOV) */
+.board-content video {
+    display: block;
+    max-width: 100%;
+    max-height: 540px;
+    border-radius: 8px;
+    margin: 15px 0;
+    background-color: #000000;
+}
+
 /* 게시글 이미지 다음 텍스트 */
 .board-content p {
     margin-top: 10px;
@@ -363,6 +373,26 @@ body {
     height: auto;
     display: block;
     margin: 10px 0;
+}
+
+.cocomi-quill-editor .ql-editor video {
+    max-width: 100%;
+    max-height: 420px;
+    display: block;
+    margin: 10px 0;
+    border-radius: 6px;
+    background-color: #000000;
+}
+
+.cocomi-upload-status {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 0.84rem;
+    font-weight: 600;
 }
 
 /* URL 복사 · 글목록 · 등록 버튼 — 글수정/글삭제 아이콘 버튼과 동일한 컴팩트 미니멀 UI로 통일 */

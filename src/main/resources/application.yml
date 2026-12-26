@@ -36,3 +36,11 @@ management:
     web:
       exposure:
         include: health
+
+# Cloudflare R2 (AWS S3 호환) 미디어 업로드 설정 (미설정 시에도 서버 기동 가능)
+r2:
+  endpoint: ${R2_ENDPOINT:}
+  access-key: ${R2_ACCESS_KEY:}
+  secret-key: ${R2_SECRET_KEY:}
+  bucket: ${R2_BUCKET:cocomi-media}
+  public-url: ${R2_PUBLIC_URL:}

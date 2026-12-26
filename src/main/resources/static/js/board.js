@@ -37,6 +37,10 @@ let index = {
             return;
         }
         if (window.cocomiEditor) {
+            if (window.cocomiEditor.isUploading && window.cocomiEditor.isUploading()) {
+                alert("미디어 업로드가 완료될 때까지 잠시 기다려주세요.");
+                return;
+            }
             if (window.cocomiEditor.isEmpty()) {
                 alert("내용을 입력해주세요.");
                 return;
@@ -97,6 +101,10 @@ let index = {
                     return;
                 }
                 if (window.cocomiEditor) {
+                    if (window.cocomiEditor.isUploading && window.cocomiEditor.isUploading()) {
+                        alert("미디어 업로드가 완료될 때까지 잠시 기다려주세요.");
+                        return;
+                    }
                     if (window.cocomiEditor.isEmpty()) {
                         alert("내용을 입력해주세요.");
                         return;

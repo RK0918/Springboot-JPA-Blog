@@ -39,6 +39,9 @@ dependencies {
     // ✅ Actuator (무중단 배포 헬스체크용)
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
+    // ✅ Cloudflare R2 / AWS S3 호환 Presigned URL 발급 (2.29.x는 R2 호환을 깨는 기본 CRC32 체크섬 이전 안정 버전)
+    implementation 'software.amazon.awssdk:s3:2.29.52'
+
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
