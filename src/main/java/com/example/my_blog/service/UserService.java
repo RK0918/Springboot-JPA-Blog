@@ -34,6 +34,8 @@ public class UserService {
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{4,}$");
     // 닉네임 길이 제한: ASCII(영문·숫자·기호) 1단위(최대 16자), 한글 등 비-ASCII 2단위(최대 8자)
     public static final int MAX_NICKNAME_UNITS = 16;
+    // 한글 초성·모음 단독 입력(ㄱ~ㅎ, ㅏ~ㅣ 등 자모) 차단
+    private static final Pattern HANGUL_JAMO_PATTERN = Pattern.compile("[\\u3131-\\u318E\\u1100-\\u11FF]");
 
     @Autowired
     private BoardRepository boardRepository;
@@ -184,6 +186,9 @@ public class UserService {
     }
 
     private void validateNicknameLength(String nickname) {
+        if (HANGUL_JAMO_PATTERN.matcher(nickname).find()) {
+            throw new IllegalArgumentException("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.");
+        }
         int units = nickname.codePoints().map(cp -> cp <= 0x7F ? 1 : 2).sum();
         if (units > MAX_NICKNAME_UNITS) {
             throw new IllegalArgumentException("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.");

@@ -1,5 +1,6 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{4,}$/;
+const HANGUL_JAMO_REGEX = /[\u3131-\u318E\u1100-\u11FF]/;
 const MAX_NICKNAME_UNITS = 16;
 
 function getNicknameUnits(value) {
@@ -103,6 +104,10 @@ let index = {
             }
             $err.addClass("d-none").text("");
             return true;
+        }
+        if (HANGUL_JAMO_REGEX.test(nickname)) {
+            $err.text("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.").removeClass("d-none");
+            return false;
         }
         if (getNicknameUnits(nickname) > MAX_NICKNAME_UNITS) {
             $err.text("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.").removeClass("d-none");

@@ -251,4 +251,23 @@ class UserNicknameAndUpdateTest {
                 .hasMessage("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.");
         assertThat(origin.getNickname()).isEqualTo("기존닉");
     }
+
+    @Test
+    void 닉네임에_한글_초성이나_모음이_포함되면_회원가입과_회원수정에서_거부된다() {
+        User origin = User.builder().id(1).username("user01").nickname("기존닉").build();
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+        when(userRepository.findById(1)).thenReturn(Optional.of(origin));
+
+        for (String jamoNick : new String[]{"ㅋㅋㅋ", "ㅇㅇ12", "코코미ㅎ", "안녕ㅠㅠ"}) {
+            User badJoin = User.builder().username("user09").password("12345678").email("").nickname(jamoNick).build();
+            assertThatThrownBy(() -> userService.회원가입(badJoin))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.");
+
+            assertThatThrownBy(() -> userService.회원수정(User.builder().id(1).nickname(jamoNick).build()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.");
+        }
+        assertThat(origin.getNickname()).isEqualTo("기존닉");
+    }
 }
