@@ -19,7 +19,7 @@ public class NotificationApiController {
 
     @GetMapping("/api/notifications")
     public ResponseDto<List<NotificationDto>> listUnread(@AuthenticationPrincipal PrincipalDetail principal) {
-        List<NotificationDto> items = boardService.미읽음알림목록(principal.getUser().getId());
+        List<NotificationDto> items = boardService.getUnreadNotifications(principal.getUser().getId());
         return new ResponseDto<>(HttpStatus.OK.value(), items);
     }
 
@@ -27,13 +27,13 @@ public class NotificationApiController {
     public ResponseDto<Integer> markRead(
             @PathVariable int id,
             @AuthenticationPrincipal PrincipalDetail principal) {
-        boardService.알림읽음처리(id, principal.getUser().getId());
+        boardService.markNotificationRead(id, principal.getUser().getId());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 
     @PostMapping("/api/notifications/read-all")
     public ResponseDto<Integer> markAllRead(@AuthenticationPrincipal PrincipalDetail principal) {
-        boardService.전체알림읽음처리(principal.getUser().getId());
+        boardService.markAllNotificationsRead(principal.getUser().getId());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 }

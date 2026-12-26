@@ -1,6 +1,5 @@
 package com.example.my_blog.service;
 
-
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
@@ -8,14 +7,10 @@ import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +20,8 @@ import org.springframework.web.client.RestClient;
 
 import java.util.regex.Pattern;
 
-// 스프링이 컴포넌트 스캔을 통해서 Bean에 등록, IoC를 해줌
 @Service
+@RequiredArgsConstructor
 public class UserService {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -37,45 +32,23 @@ public class UserService {
     // 한글 초성·모음 단독 입력(ㄱ~ㅎ, ㅏ~ㅣ 등 자모) 차단
     private static final Pattern HANGUL_JAMO_PATTERN = Pattern.compile("[\\u3131-\\u318E\\u1100-\\u11FF]");
 
-    @Autowired
-    private BoardRepository boardRepository;
+    private final BoardRepository boardRepository;
+    private final BoardLikeRepository boardLikeRepository;
+    private final NotificationRepository notificationRepository;
+    private final ReplyRepository replyRepository;
+    private final UserRepository userRepository;
+    private final BCryptPasswordEncoder encoder;
 
-    @Autowired
-    private BoardLikeRepository boardLikeRepository;
-
-    @Autowired
-    private NotificationRepository notificationRepository;
-
-    @Autowired
-    private ReplyRepository replyRepository;
-
-    @Value("${kakao.admin-key}")
+    @Value("${kakao.admin-key:}")
     private String kakaoAdminKey;
 
-    @Autowired
-    private UserRepository userRepository;
-
-    // 패스워드를 해쉬함수로 바꿔줌
-    @Autowired
-    private BCryptPasswordEncoder encoder;
-
     @Transactional(readOnly = true)
-    public User 회원찾기(String username) {
-
-        User user = userRepository.findByUsername(username).orElseGet(() -> {
-            // 여기서는 만약 회원을 못찾았을 경우 빈객체()로 반환했지만
-            // new User("fase", "FADs") 이렇게 객체를 보낼 수도 있음
-            return new User();
-
-
-        });
-        // null 이 될 수도 있으므로 그냥 get()인데 지금은 orElseGet()이므로 null값이 아닌
-        // 빈 객체가 반환됨 (만약 usernanme을 찾았을 때 없다면)
-        return user;
+    public User findByUsername(String username) {
+        return userRepository.findByUsername(username).orElseGet(User::new);
     }
 
     @Transactional(readOnly = true)
-    public String 카카오기본닉네임생성(String kakaoIdStr) {
+    public String generateKakaoDefaultNickname(String kakaoIdStr) {
         String tail = kakaoIdStr.length() > 4 ? kakaoIdStr.substring(kakaoIdStr.length() - 4) : kakaoIdStr;
         String candidate = "코코미_" + tail;
         // 4자리 끝번호가 우연히 기존 닉네임과 겹치면 전체 카카오 ID를 붙여 충돌 방지
@@ -83,7 +56,7 @@ public class UserService {
     }
 
     @Transactional
-    public void 회원가입(User user) {
+    public void register(User user) {
         String username = (user.getUsername() == null) ? "" : user.getUsername().trim();
         boolean isSocial = (user.getOauth() != null && !user.getOauth().isEmpty());
         if (username.isEmpty()) {
@@ -117,7 +90,7 @@ public class UserService {
                 ? username
                 : user.getNickname().trim();
         if (!isSocial) {
-            validateNicknameLength(finalNickname);
+            validateNickname(finalNickname);
         }
         if (userRepository.existsByNickname(finalNickname)) {
             throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
@@ -132,7 +105,7 @@ public class UserService {
     }
 
     @Transactional
-    public User 비밀번호변경(int loginUserId, String currentPassword, String newPassword, String confirmPassword) {
+    public User changePassword(int loginUserId, String currentPassword, String newPassword, String confirmPassword) {
         User persistance = userRepository.findById(loginUserId)
                 .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
 
@@ -155,16 +128,14 @@ public class UserService {
     }
 
     @Transactional
-    public User 회원수정(User user) {
-        // 수정시에는 영속성 컨텍스트 User 오브젝트를 영속화시키고, 영속화된 User 오브젝트를 수정
-        User persistance = userRepository.findById(user.getId()).orElseThrow(() -> {
-            return new IllegalArgumentException("회원 찾기 실패");
-        });
+    public User updateProfile(User user) {
+        User persistance = userRepository.findById(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
 
-        // 일반·카카오 회원 모두 닉네임 변경 가능 (길이 제한 + 타인과의 중복 불가)
+        // 일반·카카오 회원 모두 닉네임 변경 가능 (길이·자모 제한 + 타인과의 중복 불가)
         if (user.getNickname() != null && !user.getNickname().isBlank()) {
             String newNickname = user.getNickname().trim();
-            validateNicknameLength(newNickname);
+            validateNickname(newNickname);
             if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
                 throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
             }
@@ -174,8 +145,7 @@ public class UserService {
         // 일반 가입 회원만 비밀번호 변경 허용 (비워두면 기존 비밀번호 유지한 채 닉네임만 수정 가능)
         if (persistance.getOauth() == null || persistance.getOauth().isEmpty()) {
             if (user.getPassword() != null && !user.getPassword().isBlank()) {
-                String encPassword = encoder.encode(user.getPassword());
-                persistance.setPassword(encPassword);
+                persistance.setPassword(encoder.encode(user.getPassword()));
             }
         }
         if (user.getEmail() != null && !user.getEmail().isBlank()) {
@@ -185,7 +155,7 @@ public class UserService {
         return persistance;
     }
 
-    private void validateNicknameLength(String nickname) {
+    private void validateNickname(String nickname) {
         if (HANGUL_JAMO_PATTERN.matcher(nickname).find()) {
             throw new IllegalArgumentException("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.");
         }
@@ -196,7 +166,7 @@ public class UserService {
     }
 
     @Transactional
-    public void 회원탈퇴(int loginUserId, String rawPassword) {
+    public void withdraw(int loginUserId, String rawPassword) {
         User user = userRepository.findById(loginUserId)
                 .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
 
@@ -227,7 +197,6 @@ public class UserService {
         body.add("target_id_type", "user_id");
         body.add("target_id", String.valueOf(kakaoId));
 
-        // Spring Boot 3.5 공식 동기 HTTP 클라이언트 RestClient로 Kakao Admin Key Unlink 호출
         RestClient.create()
                 .post()
                 .uri("https://kapi.kakao.com/v1/user/unlink")
@@ -237,25 +206,4 @@ public class UserService {
                 .retrieve()
                 .toBodilessEntity();
     }
-
-
-
-
-
-
-
-
-
-
-
-/* 전통적인 로그인방식
-    @Transactional(readOnly = true) // Select 할때 트랜잭션 시작, 서비스 종료시에 트랜잭션 종료 (정합성 유지시킬 수 있음)
-    public User 로그인(User user) {
-        //  userRepository에 해당 기능이 없어서 따로 만들어줘야 함.
-        return userRepository.findByUsernameAndPassword(user.getUsername(), user.getPassword());
-
-
-    }
-*/
-
 }

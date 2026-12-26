@@ -55,8 +55,10 @@ for i in $(seq 1 20); do
 done
 
 if [ "${HEALTH_OK}" != "true" ]; then
-  echo "[ERROR] ${IDLE_CONTAINER} 헬스체크 실패! 신규 컨테이너 로그:"
-  docker logs --tail 50 "${IDLE_CONTAINER}" || true
+  echo "[ERROR] ${IDLE_CONTAINER} 헬스체크 실패! 핵심 에러 요약 (ERROR / Caused by):"
+  docker logs "${IDLE_CONTAINER}" 2>&1 | grep -E "ERROR|Caused by:|Exception" | tail -n 30 || true
+  echo "[ERROR] 최근 컨테이너 로그 120줄:"
+  docker logs --tail 120 "${IDLE_CONTAINER}" || true
   docker rm -f "${IDLE_CONTAINER}" >/dev/null 2>&1 || true
   echo "[ROLLBACK] 기존 ${ACTIVE_CONTAINER} 유지 상태로 배포를 중단합니다."
   exit 1

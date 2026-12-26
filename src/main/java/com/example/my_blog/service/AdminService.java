@@ -11,12 +11,14 @@ import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminService {
@@ -30,12 +32,12 @@ public class AdminService {
     private final UserService userService;
 
     @Transactional(readOnly = true)
-    public List<Category> 전체카테고리목록() {
+    public List<Category> getAllCategories() {
         return categoryRepository.findAllByOrderByAdminOnlyDescIdAsc();
     }
 
     @Transactional
-    public Category 관리자_카테고리생성(String name, boolean adminOnly) {
+    public Category createCategory(String name, boolean adminOnly) {
         String trimmed = (name == null) ? "" : name.trim();
         if (trimmed.isEmpty()) {
             throw new IllegalArgumentException("카테고리 이름을 입력해주세요.");
@@ -51,7 +53,7 @@ public class AdminService {
     }
 
     @Transactional
-    public void 관리자_카테고리삭제(int categoryId) {
+    public void deleteCategory(int categoryId) {
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new IllegalArgumentException("삭제할 카테고리를 찾을 수 없습니다."));
         if ("공지사항".equals(category.getName())) {
@@ -62,22 +64,22 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<User> 전체유저목록() {
+    public List<User> getAllUsers() {
         return userRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
     }
 
     @Transactional(readOnly = true)
-    public List<Board> 전체게시글목록() {
+    public List<Board> getAllBoards() {
         return boardRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
     }
 
     @Transactional(readOnly = true)
-    public List<Reply> 전체댓글목록() {
+    public List<Reply> getAllReplies() {
         return replyRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
     }
 
     @Transactional
-    public void 관리자_게시글삭제(int boardId) {
+    public void deleteBoard(int boardId) {
         Board board = boardRepository.findById(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("삭제할 게시글을 찾을 수 없습니다."));
         notificationRepository.deleteByBoardId(boardId);
@@ -86,14 +88,14 @@ public class AdminService {
     }
 
     @Transactional
-    public void 관리자_댓글삭제(int replyId) {
+    public void deleteReply(int replyId) {
         Reply reply = replyRepository.findById(replyId)
                 .orElseThrow(() -> new IllegalArgumentException("삭제할 댓글을 찾을 수 없습니다."));
         replyRepository.delete(reply);
     }
 
     @Transactional
-    public void 관리자_유저강제탈퇴(int targetUserId, int adminUserId) {
+    public void forceWithdrawUser(int targetUserId, int adminUserId) {
         if (targetUserId == adminUserId) {
             throw new IllegalArgumentException("본인 관리자 계정은 강제 탈퇴할 수 없습니다.");
         }
@@ -108,8 +110,9 @@ public class AdminService {
                 try {
                     Long kakaoId = Long.parseLong(target.getUsername().substring(idx + 1));
                     userService.unlinkKakaoUser(kakaoId);
-                } catch (Exception ignored) {
-                    // 외부 카카오 Unlink 실패 시에도 운영 DB 탈퇴·익명화는 계속 수행
+                } catch (Exception e) {
+                    log.warn("Kakao unlink skipped during admin force withdraw: targetUserId={}, reason={}",
+                            targetUserId, e.getMessage());
                 }
             }
         }

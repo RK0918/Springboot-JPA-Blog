@@ -72,10 +72,10 @@ class AdminAccessSecurityTest {
     @Test
     void ADMIN_권한_사용자는_관리자_대시보드와_삭제_API에_정상_접근한다() throws Exception {
         MockHttpSession adminSession = sessionFor(RoleType.ADMIN);
-        when(adminService.전체카테고리목록()).thenReturn(List.of());
-        when(adminService.전체유저목록()).thenReturn(List.of());
-        when(adminService.전체게시글목록()).thenReturn(List.of());
-        when(adminService.전체댓글목록()).thenReturn(List.of());
+        when(adminService.getAllCategories()).thenReturn(List.of());
+        when(adminService.getAllUsers()).thenReturn(List.of());
+        when(adminService.getAllBoards()).thenReturn(List.of());
+        when(adminService.getAllReplies()).thenReturn(List.of());
 
         mockMvc.perform(get("/admin").session(adminSession))
                 .andExpect(status().isOk())

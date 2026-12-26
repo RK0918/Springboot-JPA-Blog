@@ -54,7 +54,7 @@ class BoardPublicReadSecurityTest {
                 .replys(List.of(reply))
                 .build();
 
-        when(boardService.글상세보기(1)).thenReturn(board);
+        when(boardService.getBoardDetail(1)).thenReturn(board);
 
         mockMvc.perform(get("/board/1"))
                 .andExpect(status().isOk())
@@ -74,14 +74,14 @@ class BoardPublicReadSecurityTest {
 
     @Test
     void 비로그인_사용자도_게시판_목록과_개별_카테고리_및_인기글_페이지에_접근할_수_있다() throws Exception {
-        when(boardService.전체카테고리목록()).thenReturn(List.of());
-        when(boardService.구름랜덤인기글(10, 3)).thenReturn(List.of());
-        when(boardService.카테고리별최신글목록(any())).thenReturn(Map.of());
-        when(boardService.카테고리조회(2)).thenReturn(Category.builder().id(2).name("자유게시판").adminOnly(false).build());
-        when(boardService.글목록검색(eq(2), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
-        when(boardService.통합검색(any(), any(), any(Pageable.class))).thenReturn(Page.empty());
-        when(boardService.카테고리인기글목록(eq(2), any(Pageable.class))).thenReturn(Page.empty());
-        when(boardService.게시글별좋아요수목록(any())).thenReturn(Map.of());
+        when(boardService.getAllCategories()).thenReturn(List.of());
+        when(boardService.getRandomPopularBoards(10, 3)).thenReturn(List.of());
+        when(boardService.getLatestBoardsByCategory(any())).thenReturn(Map.of());
+        when(boardService.getCategory(2)).thenReturn(Category.builder().id(2).name("자유게시판").adminOnly(false).build());
+        when(boardService.searchBoardsByCategory(eq(2), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
+        when(boardService.searchAllBoards(any(), any(), any(Pageable.class))).thenReturn(Page.empty());
+        when(boardService.getPopularBoardsByCategory(eq(2), any(Pageable.class))).thenReturn(Page.empty());
+        when(boardService.getLikeCountsByBoards(any())).thenReturn(Map.of());
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -123,7 +123,7 @@ class BoardPublicReadSecurityTest {
 
     @Test
     void 삭제되었거나_없는_게시글로_접근하면_JSON이_아니라_notFound_안내화면을_반환한다() throws Exception {
-        when(boardService.글상세보기(999))
+        when(boardService.getBoardDetail(999))
                 .thenThrow(new IllegalArgumentException("삭제되었거나 존재하지 않는 게시글입니다."));
 
         mockMvc.perform(get("/board/999"))
@@ -134,7 +134,7 @@ class BoardPublicReadSecurityTest {
 
     @Test
     void 공지사항_카테고리의_인기글_주소로_접근하면_공지목록으로_리다이렉트된다() throws Exception {
-        when(boardService.카테고리조회(1))
+        when(boardService.getCategory(1))
                 .thenReturn(Category.builder().id(1).name("공지사항").adminOnly(true).build());
 
         mockMvc.perform(get("/board/category/1/popular"))
@@ -156,10 +156,10 @@ class BoardPublicReadSecurityTest {
                 .createDate(new Timestamp(System.currentTimeMillis()))
                 .build();
 
-        when(boardService.카테고리조회(1)).thenReturn(notice);
-        when(boardService.공지목록검색(eq(1), eq("긴급 공지"), eq("title"), eq("점검"), any(Pageable.class)))
+        when(boardService.getCategory(1)).thenReturn(notice);
+        when(boardService.searchNotices(eq(1), eq("긴급 공지"), eq("title"), eq("점검"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(urgent)));
-        when(boardService.최신공지글ID(1)).thenReturn(100);
+        when(boardService.getLatestNoticeId(1)).thenReturn(100);
 
         mockMvc.perform(get("/board/category/1")
                         .param("noticeType", "긴급 공지")
@@ -185,7 +185,7 @@ class BoardPublicReadSecurityTest {
                 .createDate(new Timestamp(System.currentTimeMillis()))
                 .build();
 
-        when(boardService.글상세보기(10)).thenReturn(noticeBoard);
+        when(boardService.getBoardDetail(10)).thenReturn(noticeBoard);
 
         mockMvc.perform(get("/board/10"))
                 .andExpect(status().isOk())

@@ -16,10 +16,10 @@ public class AdminController {
 
     @GetMapping("/admin")
     public String dashboard(Model model) {
-        model.addAttribute("categories", adminService.전체카테고리목록());
-        model.addAttribute("users", adminService.전체유저목록());
-        model.addAttribute("boards", adminService.전체게시글목록());
-        model.addAttribute("replies", adminService.전체댓글목록());
+        model.addAttribute("categories", adminService.getAllCategories());
+        model.addAttribute("users", adminService.getAllUsers());
+        model.addAttribute("boards", adminService.getAllBoards());
+        model.addAttribute("replies", adminService.getAllReplies());
         return "admin/dashboard";
     }
 }

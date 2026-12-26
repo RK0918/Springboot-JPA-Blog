@@ -58,7 +58,7 @@ class BoardServiceAuthTest {
         Board board = Board.builder().id(10).title("제목").user(owner).build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
 
-        assertThatThrownBy(() -> boardService.글삭제하기(10, 2))
+        assertThatThrownBy(() -> boardService.deleteBoard(10, 2))
                 .isInstanceOf(AccessDeniedException.class);
         verify(boardRepository, never()).delete(any());
     }
@@ -69,7 +69,7 @@ class BoardServiceAuthTest {
         Board board = Board.builder().id(10).title("제목").user(owner).build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
 
-        boardService.글삭제하기(10, 1);
+        boardService.deleteBoard(10, 1);
 
         verify(notificationRepository, times(1)).deleteByBoardId(10);
         verify(boardLikeRepository, times(1)).deleteByBoardId(10);
@@ -83,7 +83,7 @@ class BoardServiceAuthTest {
         Board request = Board.builder().title("변조").content("해킹").build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
 
-        assertThatThrownBy(() -> boardService.글수정하기(10, request, 2))
+        assertThatThrownBy(() -> boardService.updateBoard(10, request, 2))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(board.getTitle()).isEqualTo("원본");
     }
@@ -95,7 +95,7 @@ class BoardServiceAuthTest {
         Board request = Board.builder().title("수정됨").content("새 내용").build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
 
-        boardService.글수정하기(10, request, 1);
+        boardService.updateBoard(10, request, 1);
 
         assertThat(board.getTitle()).isEqualTo("수정됨");
         assertThat(board.getContent()).isEqualTo("새 내용");
@@ -107,7 +107,7 @@ class BoardServiceAuthTest {
         Reply reply = Reply.builder().id(100).content("댓글").user(owner).build();
         when(replyRepository.findById(100)).thenReturn(Optional.of(reply));
 
-        assertThatThrownBy(() -> boardService.댓글삭제(100, 2))
+        assertThatThrownBy(() -> boardService.deleteReply(100, 2))
                 .isInstanceOf(AccessDeniedException.class);
         verify(replyRepository, never()).delete(any());
     }
@@ -118,7 +118,7 @@ class BoardServiceAuthTest {
         Reply reply = Reply.builder().id(100).content("댓글").user(owner).build();
         when(replyRepository.findById(100)).thenReturn(Optional.of(reply));
 
-        boardService.댓글삭제(100, 1);
+        boardService.deleteReply(100, 1);
 
         verify(replyRepository, times(1)).delete(reply);
     }
@@ -129,9 +129,9 @@ class BoardServiceAuthTest {
         Board request = Board.builder().title("변조").content("변조").build();
         when(boardRepository.findById(20)).thenReturn(Optional.of(withdrawnBoard));
 
-        assertThatThrownBy(() -> boardService.글수정하기(20, request, 1))
+        assertThatThrownBy(() -> boardService.updateBoard(20, request, 1))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> boardService.글삭제하기(20, 1))
+        assertThatThrownBy(() -> boardService.deleteBoard(20, 1))
                 .isInstanceOf(AccessDeniedException.class);
         verify(boardRepository, never()).delete(any());
     }
@@ -141,7 +141,7 @@ class BoardServiceAuthTest {
         Reply withdrawnReply = Reply.builder().id(200).content("익명 댓글").user(null).build();
         when(replyRepository.findById(200)).thenReturn(Optional.of(withdrawnReply));
 
-        assertThatThrownBy(() -> boardService.댓글삭제(200, 1))
+        assertThatThrownBy(() -> boardService.deleteReply(200, 1))
                 .isInstanceOf(AccessDeniedException.class);
         verify(replyRepository, never()).delete(any());
     }
@@ -153,7 +153,7 @@ class BoardServiceAuthTest {
         Board board = Board.builder().title("공지 사칭").content("내용").category(Category.builder().id(1).build()).build();
         when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
 
-        assertThatThrownBy(() -> boardService.글쓰기(board, normalUser))
+        assertThatThrownBy(() -> boardService.createBoard(board, normalUser))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("관리자만 작성할 수 있는 게시판입니다.");
         verify(boardRepository, never()).save(any());
@@ -172,8 +172,8 @@ class BoardServiceAuthTest {
         when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
         when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
 
-        boardService.글쓰기(noticeBoard, admin);
-        boardService.글쓰기(freeBoard, normalUser);
+        boardService.createBoard(noticeBoard, admin);
+        boardService.createBoard(freeBoard, normalUser);
 
         assertThat(noticeBoard.getCategory()).isEqualTo(notice);
         assertThat(freeBoard.getCategory()).isEqualTo(free);
@@ -189,7 +189,7 @@ class BoardServiceAuthTest {
         when(boardLikeRepository.findByBoardIdAndUserId(10, 2)).thenReturn(Optional.empty());
         when(boardLikeRepository.countByBoardId(10)).thenReturn(1L);
 
-        BoardLikeResponseDto result = boardService.좋아요토글(10, user);
+        BoardLikeResponseDto result = boardService.toggleLike(10, user);
 
         assertThat(result.isLiked()).isTrue();
         assertThat(result.getLikeCount()).isEqualTo(1L);
@@ -206,7 +206,7 @@ class BoardServiceAuthTest {
         when(boardLikeRepository.findByBoardIdAndUserId(10, 2)).thenReturn(Optional.of(existing));
         when(boardLikeRepository.countByBoardId(10)).thenReturn(0L);
 
-        BoardLikeResponseDto result = boardService.좋아요토글(10, user);
+        BoardLikeResponseDto result = boardService.toggleLike(10, user);
 
         assertThat(result.isLiked()).isFalse();
         assertThat(result.getLikeCount()).isEqualTo(0L);
@@ -217,7 +217,7 @@ class BoardServiceAuthTest {
 
     @Test
     void 게시글별좋아요수목록은_빈목록이면_조회를_생략하고_집계결과를_맵으로_변환한다() {
-        assertThat(boardService.게시글별좋아요수목록(List.of())).isEmpty();
+        assertThat(boardService.getLikeCountsByBoards(List.of())).isEmpty();
         verify(boardLikeRepository, never()).countGroupByBoardIds(any());
 
         Board b1 = Board.builder().id(1).build();
@@ -225,7 +225,7 @@ class BoardServiceAuthTest {
         when(boardLikeRepository.countGroupByBoardIds(List.of(1, 2)))
                 .thenReturn(List.<Object[]>of(new Object[]{1, 5L}));
 
-        Map<Integer, Long> counts = boardService.게시글별좋아요수목록(List.of(b1, b2));
+        Map<Integer, Long> counts = boardService.getLikeCountsByBoards(List.of(b1, b2));
         assertThat(counts).containsEntry(1, 5L).doesNotContainKey(2);
     }
 
@@ -237,10 +237,10 @@ class BoardServiceAuthTest {
         when(boardRepository.searchByCategoryIdAndTitleOrContent(2, "도커", pageable)).thenReturn(Page.empty());
         when(boardRepository.searchByCategoryIdAndNickname(2, "코코미", pageable)).thenReturn(Page.empty());
 
-        boardService.글목록검색(2, "title", "   ", pageable);
-        boardService.글목록검색(2, "title", " 스프링 ", pageable);
-        boardService.글목록검색(2, "titleContent", "도커", pageable);
-        boardService.글목록검색(2, "nickname", " 코코미 ", pageable);
+        boardService.searchBoardsByCategory(2, "title", "   ", pageable);
+        boardService.searchBoardsByCategory(2, "title", " 스프링 ", pageable);
+        boardService.searchBoardsByCategory(2, "titleContent", "도커", pageable);
+        boardService.searchBoardsByCategory(2, "nickname", " 코코미 ", pageable);
 
         verify(boardRepository, times(1)).findByCategoryId(2, pageable);
         verify(boardRepository, times(1)).findByCategoryIdAndTitleContaining(2, "스프링", pageable);
@@ -251,16 +251,16 @@ class BoardServiceAuthTest {
     @Test
     void 통합검색은_검색어가_비면_빈페이지를_반환하고_제목_제목내용_닉네임으로_분기한다() {
         PageRequest pageable = PageRequest.of(0, 20);
-        assertThat(boardService.통합검색("title", "  ", pageable).isEmpty()).isTrue();
+        assertThat(boardService.searchAllBoards("title", "  ", pageable).isEmpty()).isTrue();
         verify(boardRepository, never()).findByTitleContaining(any(), any());
 
         when(boardRepository.findByTitleContaining("공지", pageable)).thenReturn(Page.empty());
         when(boardRepository.searchAllByTitleOrContent("배포", pageable)).thenReturn(Page.empty());
         when(boardRepository.searchAllByNickname("작성자", pageable)).thenReturn(Page.empty());
 
-        boardService.통합검색("title", " 공지 ", pageable);
-        boardService.통합검색("titleContent", "배포", pageable);
-        boardService.통합검색("nickname", "작성자", pageable);
+        boardService.searchAllBoards("title", " 공지 ", pageable);
+        boardService.searchAllBoards("titleContent", "배포", pageable);
+        boardService.searchAllBoards("nickname", "작성자", pageable);
 
         verify(boardRepository, times(1)).findByTitleContaining("공지", pageable);
         verify(boardRepository, times(1)).searchAllByTitleOrContent("배포", pageable);
@@ -278,7 +278,7 @@ class BoardServiceAuthTest {
         );
         when(boardRepository.findBoardsWithMinLikes(10)).thenReturn(five);
 
-        List<Board> picked = boardService.구름랜덤인기글(10, 3);
+        List<Board> picked = boardService.getRandomPopularBoards(10, 3);
 
         assertThat(picked).hasSize(3);
         assertThat(picked).doesNotHaveDuplicates();
@@ -292,11 +292,11 @@ class BoardServiceAuthTest {
         when(replyRepository.mSave(anyInt(), eq(10), anyString())).thenReturn(1);
 
         // 타인(2)이 댓글 작성 → 알림 생성
-        boardService.댓글쓰기(new ReplySaveRequestDto(2, 10, "잘 봤어요"), "방문자");
+        boardService.createReply(new ReplySaveRequestDto(2, 10, "잘 봤어요"), "방문자");
         verify(notificationRepository, times(1)).save(any(Notification.class));
 
         // 본인(1)이 댓글 작성 → 추가 알림 미생성
-        boardService.댓글쓰기(new ReplySaveRequestDto(1, 10, "자문자답"), "작성자");
+        boardService.createReply(new ReplySaveRequestDto(1, 10, "자문자답"), "작성자");
         verify(notificationRepository, times(1)).save(any(Notification.class));
     }
 
@@ -312,7 +312,7 @@ class BoardServiceAuthTest {
         when(boardLikeRepository.countByBoardId(55)).thenReturn(10L);
         when(notificationRepository.existsByBoardIdAndType(55, "POPULAR_10")).thenReturn(false);
 
-        boardService.좋아요토글(55, liker10);
+        boardService.toggleLike(55, liker10);
         verify(notificationRepository, times(1)).save(any(Notification.class));
 
         // 이미 POPULAR_10 알림이 존재하는 상태에서 11번째 추천 → 중복 알림 없음
@@ -320,7 +320,7 @@ class BoardServiceAuthTest {
         when(boardLikeRepository.countByBoardId(55)).thenReturn(11L);
         when(notificationRepository.existsByBoardIdAndType(55, "POPULAR_10")).thenReturn(true);
 
-        boardService.좋아요토글(55, liker11);
+        boardService.toggleLike(55, liker11);
         verify(notificationRepository, times(1)).save(any(Notification.class));
     }
 
@@ -330,7 +330,7 @@ class BoardServiceAuthTest {
         Board noticeBoard = Board.builder().id(30).title("중요 공지").category(notice).build();
         when(boardRepository.findById(30)).thenReturn(Optional.of(noticeBoard));
 
-        assertThatThrownBy(() -> boardService.댓글쓰기(new ReplySaveRequestDto(2, 30, "댓글 시도"), "방문자"))
+        assertThatThrownBy(() -> boardService.createReply(new ReplySaveRequestDto(2, 30, "댓글 시도"), "방문자"))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("공지사항에는 댓글을 작성할 수 없습니다.");
         verify(replyRepository, never()).mSave(anyInt(), anyInt(), anyString());
@@ -344,7 +344,7 @@ class BoardServiceAuthTest {
         User user = User.builder().id(2).username("liker").build();
         when(boardRepository.findById(31)).thenReturn(Optional.of(noticeBoard));
 
-        assertThatThrownBy(() -> boardService.좋아요토글(31, user))
+        assertThatThrownBy(() -> boardService.toggleLike(31, user))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("공지사항에는 추천할 수 없습니다.");
         verify(boardLikeRepository, never()).save(any());
@@ -365,9 +365,9 @@ class BoardServiceAuthTest {
         Board tamperedNotice = Board.builder().title("일반공지").content("내용").category(Category.builder().id(1).build()).noticeType("임의분류").build();
         Board spoofedFree = Board.builder().title("자유글").content("내용").category(Category.builder().id(2).build()).noticeType("긴급 공지").build();
 
-        boardService.글쓰기(urgentNotice, admin);
-        boardService.글쓰기(tamperedNotice, admin);
-        boardService.글쓰기(spoofedFree, user);
+        boardService.createBoard(urgentNotice, admin);
+        boardService.createBoard(tamperedNotice, admin);
+        boardService.createBoard(spoofedFree, user);
 
         assertThat(urgentNotice.getNoticeType()).isEqualTo("긴급 공지");
         assertThat(tamperedNotice.getNoticeType()).isEqualTo("알림");
@@ -378,7 +378,7 @@ class BoardServiceAuthTest {
         when(boardRepository.findById(77)).thenReturn(Optional.of(persistedNotice));
 
         Board updateReq = Board.builder().title("수정됨").content("내용").category(Category.builder().id(1).build()).noticeType("긴급 공지").build();
-        boardService.글수정하기(77, updateReq, 1);
+        boardService.updateBoard(77, updateReq, 1);
 
         assertThat(persistedNotice.getNoticeType()).isEqualTo("긴급 공지");
     }
@@ -390,8 +390,8 @@ class BoardServiceAuthTest {
         when(boardRepository.searchNotices(1, "긴급 공지", "nickname", "관리자", expectedUnsorted)).thenReturn(Page.empty());
         when(boardRepository.searchNotices(1, "", "title", "", expectedUnsorted)).thenReturn(Page.empty());
 
-        boardService.공지목록검색(1, "긴급 공지", "nickname", " 관리자 ", sortedPageable);
-        boardService.공지목록검색(1, "잘못된분류", "unknown", null, sortedPageable);
+        boardService.searchNotices(1, "긴급 공지", "nickname", " 관리자 ", sortedPageable);
+        boardService.searchNotices(1, "잘못된분류", "unknown", null, sortedPageable);
 
         verify(boardRepository, times(1)).searchNotices(1, "긴급 공지", "nickname", "관리자", expectedUnsorted);
         verify(boardRepository, times(1)).searchNotices(1, "", "title", "", expectedUnsorted);

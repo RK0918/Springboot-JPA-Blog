@@ -23,25 +23,25 @@ public class AdminApiController {
 
     @PostMapping("/api/admin/categories")
     public ResponseDto<Integer> createCategory(@RequestBody Category category) {
-        adminService.관리자_카테고리생성(category.getName(), category.isAdminOnly());
+        adminService.createCategory(category.getName(), category.isAdminOnly());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 
     @DeleteMapping("/api/admin/categories/{id}")
     public ResponseDto<Integer> deleteCategory(@PathVariable int id) {
-        adminService.관리자_카테고리삭제(id);
+        adminService.deleteCategory(id);
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 
     @DeleteMapping("/api/admin/boards/{id}")
     public ResponseDto<Integer> deleteBoard(@PathVariable int id) {
-        adminService.관리자_게시글삭제(id);
+        adminService.deleteBoard(id);
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 
     @DeleteMapping("/api/admin/replies/{id}")
     public ResponseDto<Integer> deleteReply(@PathVariable int id) {
-        adminService.관리자_댓글삭제(id);
+        adminService.deleteReply(id);
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 
@@ -49,7 +49,7 @@ public class AdminApiController {
     public ResponseDto<Integer> forceWithdrawUser(
             @PathVariable int id,
             @AuthenticationPrincipal PrincipalDetail principal) {
-        adminService.관리자_유저강제탈퇴(id, principal.getUser().getId());
+        adminService.forceWithdrawUser(id, principal.getUser().getId());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 }

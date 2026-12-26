@@ -6,12 +6,11 @@ import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -41,10 +40,16 @@ class UserServiceWithdrawTest {
     @Mock
     private BCryptPasswordEncoder encoder;
 
-    // 외부 카카오 API(unlinkKakaoUser)만 격리 모킹하고 실제 회원탈퇴() 로직을 검증하기 위해 @Spy 사용
-    @Spy
-    @InjectMocks
+    // 외부 카카오 API(unlinkKakaoUser)만 격리 모킹하고 실제 withdraw() 로직을 검증하기 위해 spy 사용
     private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        userService = spy(new UserService(
+                boardRepository, boardLikeRepository, notificationRepository,
+                replyRepository, userRepository, encoder
+        ));
+    }
 
     @Test
     void 일반회원_비밀번호_불일치시_예외가_발생하고_익명화나_삭제가_실행되지_않는다() {
@@ -52,7 +57,7 @@ class UserServiceWithdrawTest {
         when(userRepository.findById(1)).thenReturn(Optional.of(user));
         when(encoder.matches("wrongPw", "hashed")).thenReturn(false);
 
-        assertThatThrownBy(() -> userService.회원탈퇴(1, "wrongPw"))
+        assertThatThrownBy(() -> userService.withdraw(1, "wrongPw"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("비밀번호가 일치하지 않습니다.");
 
@@ -69,7 +74,7 @@ class UserServiceWithdrawTest {
         when(userRepository.findById(1)).thenReturn(Optional.of(user));
         when(encoder.matches("correctPw", "hashed")).thenReturn(true);
 
-        userService.회원탈퇴(1, "correctPw");
+        userService.withdraw(1, "correctPw");
 
         InOrder inOrder = inOrder(notificationRepository, boardLikeRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(notificationRepository).deleteByReceiverId(1);
@@ -94,7 +99,7 @@ class UserServiceWithdrawTest {
         when(userRepository.findById(2)).thenReturn(Optional.of(kakaoUser));
         doNothing().when(userService).unlinkKakaoUser(987654321L);
 
-        userService.회원탈퇴(2, "");
+        userService.withdraw(2, "");
 
         InOrder inOrder = inOrder(userService, notificationRepository, boardLikeRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(userService).unlinkKakaoUser(987654321L);
@@ -115,7 +120,7 @@ class UserServiceWithdrawTest {
         when(userRepository.findById(2)).thenReturn(Optional.of(kakaoUser));
         doThrow(new RuntimeException("Kakao API error")).when(userService).unlinkKakaoUser(12345L);
 
-        assertThatThrownBy(() -> userService.회원탈퇴(2, ""))
+        assertThatThrownBy(() -> userService.withdraw(2, ""))
                 .isInstanceOf(RuntimeException.class);
 
         verify(notificationRepository, never()).deleteByReceiverId(anyInt());

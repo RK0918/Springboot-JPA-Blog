@@ -51,7 +51,7 @@ class AdminServiceTest {
 
     @Test
     void 관리자가_본인_계정을_강제탈퇴하려하면_예외가_발생한다() {
-        assertThatThrownBy(() -> adminService.관리자_유저강제탈퇴(1, 1))
+        assertThatThrownBy(() -> adminService.forceWithdrawUser(1, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("본인 관리자 계정은 강제 탈퇴할 수 없습니다.");
         verify(userRepository, never()).deleteById(anyInt());
@@ -67,7 +67,7 @@ class AdminServiceTest {
                 .build();
         when(userRepository.findById(7)).thenReturn(Optional.of(target));
 
-        adminService.관리자_유저강제탈퇴(7, 1);
+        adminService.forceWithdrawUser(7, 1);
 
         verify(userService, times(1)).unlinkKakaoUser(987654321L);
         verify(notificationRepository, times(1)).deleteByReceiverId(7);
@@ -84,8 +84,8 @@ class AdminServiceTest {
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
         when(replyRepository.findById(20)).thenReturn(Optional.of(reply));
 
-        adminService.관리자_게시글삭제(10);
-        adminService.관리자_댓글삭제(20);
+        adminService.deleteBoard(10);
+        adminService.deleteReply(20);
 
         verify(notificationRepository, times(1)).deleteByBoardId(10);
         verify(boardLikeRepository, times(1)).deleteByBoardId(10);
@@ -96,19 +96,19 @@ class AdminServiceTest {
     @Test
     void 관리자는_카테고리를_생성할_수_있고_공지사항은_삭제할_수_없다() {
         when(categoryRepository.existsByName("질문게시판")).thenReturn(false);
-        adminService.관리자_카테고리생성("질문게시판", false);
+        adminService.createCategory("질문게시판", false);
         verify(categoryRepository, times(1)).save(any(Category.class));
 
         Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
         when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
-        assertThatThrownBy(() -> adminService.관리자_카테고리삭제(1))
+        assertThatThrownBy(() -> adminService.deleteCategory(1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("기본 공지사항 카테고리는 삭제할 수 없습니다.");
         verify(categoryRepository, never()).delete(any());
 
         Category custom = Category.builder().id(3).name("잡담").adminOnly(false).build();
         when(categoryRepository.findById(3)).thenReturn(Optional.of(custom));
-        adminService.관리자_카테고리삭제(3);
+        adminService.deleteCategory(3);
         verify(boardRepository, times(1)).detachCategory(3);
         verify(categoryRepository, times(1)).delete(custom);
     }
