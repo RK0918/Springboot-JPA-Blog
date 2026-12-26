@@ -72,6 +72,9 @@ let index = {
     },
 
     deleteById: function() {
+            if (!confirm("게시글을 삭제하시겠습니까?")) {
+                return;
+            }
             let id = $("#id").text();
             // delete를 위해선 id값이 필요하고 이를 변수에 할당하여 아래
             // url -> /api/board/ + id 로 함
@@ -175,6 +178,9 @@ let index = {
 
 
             replyDelete: function(boardId, replyId) {
+                                if (!confirm("댓글을 삭제하시겠습니까?")) {
+                                    return;
+                                }
                                 $.ajax({
                                     type : "DELETE", // data(title, content)를 보낸다
                                     url : `/api/board/${boardId}/reply/${replyId}`, // 이 주소로(주소 없으면 BoardApicontroller에서 만들어줌) -> 없으므로 만들어줘야됨 .
