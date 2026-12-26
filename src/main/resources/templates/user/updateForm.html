@@ -24,8 +24,9 @@
         <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->
         <div class="form-group">
             <label for="nickname">닉네임 (활동명)</label>
-            <input type="text" th:value="${#authentication.principal.user.displayName}"
-                   class="form-control" placeholder="게시판에 표시될 닉네임을 입력하세요" id="nickname">
+            <input type="text" th:value="${#authentication.principal.user.displayName}" maxlength="16"
+                   class="form-control" placeholder="한글 8자 · 영문 16자 이내로 입력하세요" id="nickname">
+            <small id="nickname-error" class="form-text text-danger d-none"></small>
         </div>
 
     </form>

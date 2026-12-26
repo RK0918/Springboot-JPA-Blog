@@ -1,5 +1,14 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{4,}$/;
+const MAX_NICKNAME_UNITS = 16;
+
+function getNicknameUnits(value) {
+    let units = 0;
+    for (const ch of value) {
+        units += ch.codePointAt(0) <= 0x7F ? 1 : 2;
+    }
+    return units;
+}
 
 let index = {
     init: function() {
@@ -19,11 +28,15 @@ let index = {
             this.withdraw();
         });
 
-        // 회원가입 입력 시 실시간 검증 피드백
+        // 회원가입·회원수정 입력 시 실시간 검증 피드백
         if ($("#btn-save").length > 0) {
             $("#username").on("input", () => this.validateUsername());
             $("#password").on("input", () => this.validatePassword());
             $("#email").on("input", () => this.validateEmail());
+            $("#nickname").on("input", () => this.validateNickname(false));
+        }
+        if ($("#btn-update").length > 0) {
+            $("#nickname").on("input", () => this.validateNickname(true));
         }
     },
 
@@ -77,11 +90,34 @@ let index = {
         return true;
     },
 
+    validateNickname: function(isUpdate) {
+        let nickname = ($("#nickname").val() || "").trim();
+        let $err = $("#nickname-error");
+        if (!nickname) {
+            if (!isUpdate) {
+                let username = ($("#username").val() || "").trim();
+                if (username && getNicknameUnits(username) > MAX_NICKNAME_UNITS) {
+                    $err.text("닉네임 미입력 시 아이디가 사용됩니다. 한글 8자, 영문 16자 이하 닉네임을 입력해주세요.").removeClass("d-none");
+                    return false;
+                }
+            }
+            $err.addClass("d-none").text("");
+            return true;
+        }
+        if (getNicknameUnits(nickname) > MAX_NICKNAME_UNITS) {
+            $err.text("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        $err.addClass("d-none").text("");
+        return true;
+    },
+
     save: function() {
         let validId = this.validateUsername();
         let validPw = this.validatePassword();
         let validEmail = this.validateEmail();
-        if (!validId || !validPw || !validEmail) {
+        let validNick = this.validateNickname(false);
+        if (!validId || !validPw || !validEmail || !validNick) {
             return;
         }
 
@@ -114,6 +150,10 @@ let index = {
     },
 
     update: function() {
+        if (!this.validateNickname(true)) {
+            return;
+        }
+
         let data = {
             id : $("#id").val(),
             username : $("#username").val(),

@@ -32,6 +32,8 @@ public class UserService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     // 일반 회원가입 아이디: 한글·특수문자 불가, 영문과 숫자를 반드시 모두 포함한 4자 이상
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{4,}$");
+    // 닉네임 길이 제한: ASCII(영문·숫자·기호) 1단위(최대 16자), 한글 등 비-ASCII 2단위(최대 8자)
+    public static final int MAX_NICKNAME_UNITS = 16;
 
     @Autowired
     private BoardRepository boardRepository;
@@ -112,6 +114,9 @@ public class UserService {
         String finalNickname = (user.getNickname() == null || user.getNickname().isBlank())
                 ? username
                 : user.getNickname().trim();
+        if (!isSocial) {
+            validateNicknameLength(finalNickname);
+        }
         if (userRepository.existsByNickname(finalNickname)) {
             throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
         }
@@ -154,9 +159,10 @@ public class UserService {
             return new IllegalArgumentException("회원 찾기 실패");
         });
 
-        // 일반·카카오 회원 모두 닉네임 변경 가능 (타인과의 중복 불가)
+        // 일반·카카오 회원 모두 닉네임 변경 가능 (길이 제한 + 타인과의 중복 불가)
         if (user.getNickname() != null && !user.getNickname().isBlank()) {
             String newNickname = user.getNickname().trim();
+            validateNicknameLength(newNickname);
             if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
                 throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
             }
@@ -175,6 +181,13 @@ public class UserService {
         }
 
         return persistance;
+    }
+
+    private void validateNicknameLength(String nickname) {
+        int units = nickname.codePoints().map(cp -> cp <= 0x7F ? 1 : 2).sum();
+        if (units > MAX_NICKNAME_UNITS) {
+            throw new IllegalArgumentException("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.");
+        }
     }
 
     @Transactional

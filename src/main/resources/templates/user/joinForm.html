@@ -33,7 +33,9 @@
 
             <div class="form-group mb-4">
                 <label for="nickname" class="font-weight-bold">닉네임 <span class="text-muted font-weight-normal">(활동명)</span></label>
-                <input type="text" class="form-control form-control-lg" placeholder="미입력 시 아이디 사용" id="nickname">
+                <input type="text" class="form-control form-control-lg" maxlength="16"
+                       placeholder="한글 8자 · 영문 16자 이내 (미입력 시 아이디 사용)" id="nickname">
+                <small id="nickname-error" class="form-text text-danger d-none"></small>
             </div>
 
             <button type="button" id="btn-save" class="btn btn-primary btn-lg btn-block font-weight-bold mb-3 cocomi-login-btn">회원가입 완료</button>

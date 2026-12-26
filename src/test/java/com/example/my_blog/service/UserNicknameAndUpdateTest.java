@@ -221,4 +221,34 @@ class UserNicknameAndUpdateTest {
         when(userRepository.existsByNickname("코코미_9999")).thenReturn(true);
         assertThat(userService.카카오기본닉네임생성("100009999")).isEqualTo("코코미_100009999");
     }
+
+    @Test
+    void 닉네임은_한글8자_영문16자_이내만_허용되고_초과시_회원가입과_회원수정에서_거부된다() {
+        // 한글 8자(16단위) · 영문 16자(16단위) · 혼합(한글5+숫자6=16단위) 통과
+        User korean8 = User.builder().username("user01").password("12345678").email("").nickname("가나다라마바사아").build();
+        User english16 = User.builder().username("user02").password("12345678").email("").nickname("cocomi_dev_12345").build();
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+        when(userRepository.existsByNickname(anyString())).thenReturn(false);
+        when(encoder.encode("12345678")).thenReturn("hashed");
+
+        userService.회원가입(korean8);
+        userService.회원가입(english16);
+        verify(userRepository, times(2)).save(any(User.class));
+
+        // 한글 9자(18단위) · 영문 17자(17단위) · 혼합 17단위 거부
+        for (String tooLong : new String[]{"가나다라마바사아자", "cocomi_dev_123456", "코코미개발1234567"}) {
+            User badJoin = User.builder().username("user03").password("12345678").email("").nickname(tooLong).build();
+            assertThatThrownBy(() -> userService.회원가입(badJoin))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.");
+        }
+
+        // 회원수정 시에도 한글 9자 / 영문 17자 거부
+        User origin = User.builder().id(1).username("user01").nickname("기존닉").build();
+        when(userRepository.findById(1)).thenReturn(Optional.of(origin));
+        assertThatThrownBy(() -> userService.회원수정(User.builder().id(1).nickname("가나다라마바사아자").build()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.");
+        assertThat(origin.getNickname()).isEqualTo("기존닉");
+    }
 }
