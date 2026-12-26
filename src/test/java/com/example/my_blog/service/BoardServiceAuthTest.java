@@ -396,4 +396,37 @@ class BoardServiceAuthTest {
         verify(boardRepository, times(1)).searchNotices(1, "긴급 공지", "nickname", "관리자", expectedUnsorted);
         verify(boardRepository, times(1)).searchNotices(1, "", "title", "", expectedUnsorted);
     }
+
+    @Test
+    void 게시글_작성과_수정시_본문의_XSS_스크립트가_자동_제거되어_저장된다() {
+        Category free = Category.builder().id(2).name("자유게시판").adminOnly(false).build();
+        User user = User.builder().id(1).username("user1").role(RoleType.USER).build();
+        when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
+
+        Board newBoard = Board.builder()
+                .title("테스트")
+                .content("<p>안전</p><script>alert('xss')</script><img src=\"https://pub-test.r2.dev/a.png\" onerror=\"hack()\">")
+                .category(Category.builder().id(2).build())
+                .build();
+        boardService.createBoard(newBoard, user);
+
+        assertThat(newBoard.getContent())
+                .contains("<p>안전</p>")
+                .contains("https://pub-test.r2.dev/a.png")
+                .doesNotContain("<script")
+                .doesNotContain("onerror");
+
+        Board persisted = Board.builder().id(88).title("원본").content("<p>원본</p>").user(user).category(free).build();
+        when(boardRepository.findById(88)).thenReturn(Optional.of(persisted));
+
+        Board updateReq = Board.builder()
+                .title("수정")
+                .content("<p>수정됨</p><iframe src=\"https://evil.com\"></iframe>")
+                .build();
+        boardService.updateBoard(88, updateReq, 1);
+
+        assertThat(persisted.getContent())
+                .contains("<p>수정됨</p>")
+                .doesNotContain("<iframe");
+    }
 }

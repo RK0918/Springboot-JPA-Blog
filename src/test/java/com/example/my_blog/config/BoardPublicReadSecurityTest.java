@@ -6,6 +6,8 @@ import com.example.my_blog.model.Category;
 import com.example.my_blog.model.Reply;
 import com.example.my_blog.model.User;
 import com.example.my_blog.service.BoardService;
+import com.example.my_blog.util.ViewCountGuard;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -22,13 +24,16 @@ import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(BoardController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, ViewCountGuard.class})
 class BoardPublicReadSecurityTest {
 
     @Autowired
@@ -190,11 +195,19 @@ class BoardPublicReadSecurityTest {
         mockMvc.perform(get("/board/10"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("board/detail"))
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("cocomi_viewed=10")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("[알림]")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("조회수 0")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("조회수 1")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("detail-header-like-count"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("btn-board-like"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("공지사항에는 댓글을 작성할 수 없습니다."))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("reply-section"))));
+        verify(boardService, times(1)).increaseViewCount(10);
+
+        // 24시간 내 동일 게시글 재조회(쿠키 보유) 시 조회수가 중복 증가하지 않음을 검증
+        mockMvc.perform(get("/board/10").cookie(new Cookie(ViewCountGuard.COOKIE_NAME, "10")))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Set-Cookie"));
+        verify(boardService, times(1)).increaseViewCount(10);
     }
 }

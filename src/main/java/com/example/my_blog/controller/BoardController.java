@@ -1,9 +1,13 @@
 package com.example.my_blog.controller;
 
 import com.example.my_blog.config.auth.PrincipalDetail;
+import com.example.my_blog.model.Board;
 import com.example.my_blog.model.Category;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.service.BoardService;
+import com.example.my_blog.util.ViewCountGuard;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -23,6 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 public class BoardController {
 
     private final BoardService boardService;
+    private final ViewCountGuard viewCountGuard;
 
     @GetMapping("/boards")
     public String categories(Model model) {
@@ -145,14 +150,20 @@ public class BoardController {
     public String findById(
             @PathVariable int id,
             @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletRequest request,
+            HttpServletResponse response,
             Model model) {
-        boardService.increaseViewCount(id);
+        Board board = boardService.getBoardDetail(id);
+        if (viewCountGuard.markAndCheckShouldIncrease(id, request, response)) {
+            boardService.increaseViewCount(id);
+            board.setCount(board.getCount() + 1);
+        }
         Integer loginUserId = (principal != null) ? principal.getUser().getId() : null;
         if (loginUserId != null) {
             // 해당 게시글에 대한 미읽음 알림은 글을 열어보는 즉시 자동 읽음 처리
             boardService.markBoardNotificationsRead(id, loginUserId);
         }
-        model.addAttribute("board", boardService.getBoardDetail(id));
+        model.addAttribute("board", board);
         model.addAttribute("likeCount", boardService.getLikeCount(id));
         model.addAttribute("liked", boardService.hasUserLiked(id, loginUserId));
         model.addAttribute("isLoggedIn", principal != null);

@@ -15,6 +15,7 @@ import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
+import com.example.my_blog.util.HtmlSanitizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -63,6 +64,7 @@ public class BoardService {
 
         board.setCategory(category);
         board.setNoticeType(normalizeNoticeType(category, board.getNoticeType()));
+        board.setContent(HtmlSanitizer.sanitize(board.getContent()));
         board.setCount(0);
         board.setUser(user);
         boardRepository.save(board);
@@ -331,7 +333,7 @@ public class BoardService {
         }
 
         board.setTitle(requestBoard.getTitle());
-        board.setContent(requestBoard.getContent());
+        board.setContent(HtmlSanitizer.sanitize(requestBoard.getContent()));
     }
 
     @Transactional

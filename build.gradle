@@ -42,6 +42,9 @@ dependencies {
     // ✅ Cloudflare R2 / AWS S3 호환 Presigned URL 발급 (2.29.x는 R2 호환을 깨는 기본 CRC32 체크섬 이전 안정 버전)
     implementation 'software.amazon.awssdk:s3:2.29.52'
 
+    // ✅ 서버 측 Stored XSS 방어 (Quill HTML 본문 화이트리스트 살균)
+    implementation 'org.jsoup:jsoup:1.18.3'
+
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
