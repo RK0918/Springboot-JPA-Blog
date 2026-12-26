@@ -78,20 +78,7 @@
     </div>
 </div>
 
-<script>
-    $(document).ready(function() {
-        $(".board-list-item").each(function() {
-            let content = $(this).find(".board-content").text();
-            let html = $("<div>").html(content);
-            let image = html.find("img").first();
-
-            if (image.length > 0) {
-                let thumbImg = image.clone().removeAttr("style width height");
-                $(this).find(".board-list-thumb").append(thumbImg).addClass("has-thumb");
-            }
-        });
-    });
-</script>
+<script th:src="@{/js/board-thumb.js}"></script>
 
 <div th:replace="~{layout/footer :: footer}"></div>
 </body>

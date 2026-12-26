@@ -147,20 +147,9 @@
     </div>
 </div>
 
+<script th:src="@{/js/board-thumb.js}"></script>
 <script>
     $(document).ready(function() {
-        $(".board-list-item").each(function() {
-            let content = $(this).find(".board-content").text();
-            let html = $("<div>").html(content);
-            let image = html.find("img").first();
-
-            if (image.length > 0) {
-                // Summernote가 박아둔 인라인 style/width/height를 제거해 썸네일 박스를 넘치지 않게 차단
-                let thumbImg = image.clone().removeAttr("style width height");
-                $(this).find(".board-list-thumb").append(thumbImg).addClass("has-thumb");
-            }
-        });
-
         // 새 공지사항 작성 시 NEW 배지 표시, 공지사항 클릭 시 읽음 저장 후 숨김
         const NOTICE_KEY = "cocomi_seen_notice_id";
         const $noticeLinks = $(".js-notice-link");
