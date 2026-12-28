@@ -2081,7 +2081,8 @@ body {
 }
 
 .cocomi-email-local {
-    flex: 1 1 0;
+    flex: 0.85 1 0;
+    width: 0;
     min-width: 0;
 }
 
@@ -2092,13 +2093,22 @@ body {
 }
 
 .cocomi-email-custom {
-    flex: 1 1 0;
+    flex: 1.15 1 0;
+    width: 0;
     min-width: 0;
 }
 
 .cocomi-email-select {
-    flex: 0 0 132px;
-    max-width: 132px;
+    flex: 1.15 1 0;
+    width: 0;
+    min-width: 0;
+}
+
+/* 직접입력 선택 시 도메인 입력칸이 열리므로 드롭다운만 컴팩트하게 축소 */
+.cocomi-email-custom:not(.d-none) + .cocomi-email-select {
+    flex: 0 0 96px;
+    width: 96px;
+    max-width: 96px;
 }
 
 .cocomi-email-check-btn {
@@ -2376,7 +2386,7 @@ body {
         flex-wrap: wrap;
     }
 
-    .cocomi-email-select {
+    .cocomi-email-custom:not(.d-none) + .cocomi-email-select {
         flex: 1 1 100%;
         max-width: 100%;
     }
