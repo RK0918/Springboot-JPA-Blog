@@ -15,7 +15,14 @@ let index = {
 
         $("#btn-reply-save").on("click", ()=> {
             this.replySave();
+        });
 
+        // 댓글 입력창에서 Enter로 바로 등록 (Shift+Enter는 줄바꿈, 한글 조합 중 중복 전송 방지)
+        $("#reply-content").on("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                this.replySave();
+            }
         });
 
         $("#btn-board-like").on("click", ()=> {
@@ -142,28 +149,29 @@ let index = {
 
             // 이 댓글이 어디에 달렸는지 알아야됨 .
             replySave: function() {
-                    // alert('user의 save함수 호출됨.')
+                    let $btn = $("#btn-reply-save");
+                    if ($btn.prop("disabled")) {
+                        return;
+                    }
+                    let content = ($("#reply-content").val() || "").trim();
+                    if (!content) {
+                        alert("댓글 내용을 입력해주세요.");
+                        $("#reply-content").focus();
+                        return;
+                    }
                     let data = {
                         userId : $("#userId").val(),
                         boardId : $("#boardId").val(),
-                        content: $("#reply-content").val()
+                        content: content
                     };
-                    // dto로 설정시 위처럼 한 번에 받을 수 있음
-                    // dto 설정 -> detail.js에서 hidden으로 따로 데이터 설정
-                    // data에서 한 번에 받으므로 아래 url과 location.href에서
-                    // data. 추가 ex) data.boardId
 
-                    console.log("댓글 데이터:", data);
-                    console.log("게시글 ID:", boardId);
-
-
-
+                    $btn.prop("disabled", true);
                     $.ajax({
-                        type : "POST", // data(title, content)를 보낸다
-                        url : `/api/board/${data.boardId}/reply`, // 이 주소로(주소 없으면 Apicontroller에서 만들어줌)
-                        data : JSON.stringify(data),// http body 데이터, data: data로 해버리면 javal에서 던져버릴 때 java에서 이해못함. json 문자열로 변경
-                        contentType : "application/json; charset = utf-8", // body데이터가 어떤 타입인지(MIME)
-                        dataType : "json" // 요청을 서버로 해서 응답이 왔을 때 기본적으로 모든 것이 문자열( 생긴게 json이면 =>
+                        type : "POST",
+                        url : `/api/board/${data.boardId}/reply`,
+                        data : JSON.stringify(data),
+                        contentType : "application/json; charset=utf-8",
+                        dataType : "json"
                     }).done(function(resp){
                         alert("댓글 작성이 완료되었습니다");
                         location.href = `/board/${data.boardId}`;
@@ -172,7 +180,8 @@ let index = {
                             ? xhr.responseJSON.data
                             : "댓글 작성에 실패했습니다.";
                         alert(msg);
-                    }); // ajax통신을 통해서 3개의 ㅍ ㅏ라미터를 데이터를 json 변경하고 insert 요청
+                        $btn.prop("disabled", false);
+                    });
 
                 },
 

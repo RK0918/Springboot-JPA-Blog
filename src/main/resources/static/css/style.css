@@ -2023,25 +2023,25 @@ body {
     }
 }
 
-/* 유저 간 쪽지(DM) 버튼 및 쪽지함 스타일 */
-.dm-quick-btn {
+/* 유저 간 쪽지(DM) 아이콘 버튼 및 쪽지함 스타일 */
+.dm-icon-btn {
     display: inline-flex;
     align-items: center;
-    padding: 1px 7px;
-    border-radius: 999px;
+    justify-content: center;
+    width: 24px;
+    height: 22px;
+    border-radius: 6px;
     border: 1px solid #bfdbfe;
     background-color: #eff6ff;
-    color: #1d4ed8 !important;
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1.4;
+    color: #2563eb !important;
     text-decoration: none !important;
-    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.dm-quick-btn:hover {
+.dm-icon-btn:hover {
     background-color: #dbeafe;
     border-color: #93c5fd;
+    color: #1d4ed8 !important;
 }
 
 .dm-table .dm-row {
