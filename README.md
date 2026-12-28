@@ -1,3 +1,5 @@
+<img src="src/main/resources/static/image/cocomi-logo.png" alt="COCOmi Logo" width="84" />
+
 # COCOmi
 
 Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티 웹 서비스입니다.  
@@ -10,6 +12,29 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
 ---
 
 ## 기술 스택
+
+<p>
+  <img src="https://skillicons.dev/icons?i=java,spring,hibernate,mysql,aws,docker,nginx,githubactions,cloudflare,gradle,git,linux,js&perline=13" alt="Tech Stack Icons" />
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
+  <img src="https://img.shields.io/badge/Spring_Boot-3.5.9-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.5.9" />
+  <img src="https://img.shields.io/badge/Spring_Security-6-6DB33F?style=flat-square&logo=springsecurity&logoColor=white" alt="Spring Security 6" />
+  <img src="https://img.shields.io/badge/Spring_Data_JPA-Hibernate_6.6-59666C?style=flat-square&logo=hibernate&logoColor=white" alt="Spring Data JPA" />
+  <img src="https://img.shields.io/badge/Thymeleaf-005F0F?style=flat-square&logo=thymeleaf&logoColor=white" alt="Thymeleaf" />
+  <img src="https://img.shields.io/badge/MySQL-8.4_LTS-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8.4 LTS" />
+  <img src="https://img.shields.io/badge/AWS-EC2_%7C_RDS-232F3E?style=flat-square&labelColor=FF9900" alt="AWS EC2 RDS" />
+  <img src="https://img.shields.io/badge/Docker-Blue--Green-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Nginx-HTTPS-009639?style=flat-square&logo=nginx&logoColor=white" alt="Nginx" />
+  <img src="https://img.shields.io/badge/Cloudflare_R2-Presigned_URL-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare R2" />
+  <img src="https://img.shields.io/badge/Resend-Email_API-111111?style=flat-square&logo=resend&logoColor=white" alt="Resend" />
+  <img src="https://img.shields.io/badge/Kakao-OAuth_2.0-FEE500?style=flat-square&logo=kakao&logoColor=191919" alt="Kakao OAuth 2.0" />
+  <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+  <img src="https://img.shields.io/badge/JUnit5_&_Mockito-91_Tests-25A162?style=flat-square&logo=junit5&logoColor=white" alt="91 Tests Passing" />
+  <img src="https://img.shields.io/badge/Gradle-8.14-02303A?style=flat-square&logo=gradle&logoColor=white" alt="Gradle 8.14" />
+  <img src="https://img.shields.io/badge/Ubuntu-Linux-E95420?style=flat-square&logo=ubuntu&logoColor=white" alt="Ubuntu" />
+</p>
 
 | 영역 | 사용 기술 |
 | :--- | :--- |
