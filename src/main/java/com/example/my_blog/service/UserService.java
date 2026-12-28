@@ -18,6 +18,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Service
@@ -85,13 +86,21 @@ public class UserService {
             throw new IllegalArgumentException("비밀번호는 60자 이하로 입력해주세요.");
         }
 
-        // 이메일은 선택 항목(공란 허용, NOT NULL 컬럼 호환을 위해 빈 문자열 저장). 입력 시 형식·중복 검증
-        String email = (user.getEmail() == null) ? "" : user.getEmail().trim();
-        if (!email.isEmpty() && !EMAIL_PATTERN.matcher(email).matches()) {
+        // 이메일은 필수·UNIQUE 항목 (소문자 정규화 + 형식·중복 검증)
+        String email = (user.getEmail() == null) ? "" : user.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (email.isEmpty()) {
+            throw new IllegalArgumentException("이메일을 입력해주세요.");
+        }
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
             throw new IllegalArgumentException("이메일 형식에 맞지 않습니다.");
         }
-        if (!isSocial && !email.isEmpty() && userRepository.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            if (isSocial) {
+                // 일반 계정과 소셜 이메일이 겹쳐도 DB UNIQUE 충돌 없이 소셜 전용 식별 이메일로 안전 저장
+                email = username.toLowerCase(Locale.ROOT) + "@" + user.getOauth().toLowerCase(Locale.ROOT) + ".local";
+            } else {
+                throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+            }
         }
 
         String finalNickname = (user.getNickname() == null || user.getNickname().isBlank())
@@ -218,7 +227,14 @@ public class UserService {
             }
         }
         if (user.getEmail() != null && !user.getEmail().isBlank()) {
-            persistance.setEmail(user.getEmail());
+            String newEmail = user.getEmail().trim().toLowerCase(Locale.ROOT);
+            if (!EMAIL_PATTERN.matcher(newEmail).matches()) {
+                throw new IllegalArgumentException("이메일 형식에 맞지 않습니다.");
+            }
+            if (userRepository.existsByEmailIgnoreCaseAndIdNot(newEmail, persistance.getId())) {
+                throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            }
+            persistance.setEmail(newEmail);
         }
 
         return persistance;

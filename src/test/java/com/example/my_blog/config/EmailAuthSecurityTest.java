@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -109,5 +110,15 @@ class EmailAuthSecurityTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.data").value("비밀번호가 일치하지 않습니다."));
         verify(emailVerificationService, never()).registerWithVerifiedEmail(any(), any());
+
+        // DB UNIQUE 제약 동시성 충돌(DataIntegrityViolationException) 시 내부 SQL 대신 409 Conflict 반환 검증
+        doThrow(new DataIntegrityViolationException("Duplicate entry 'dup@test.com' for key 'uk_user_email'"))
+                .when(emailVerificationService).registerWithVerifiedEmail(any(), any());
+        mockMvc.perform(post("/auth/joinProc")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"pass1234\",\"email\":\"dup@test.com\",\"verificationCode\":\"123456\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.data").value("이미 사용 중인 정보(아이디·이메일 등)입니다. 다시 확인해주세요."));
     }
 }

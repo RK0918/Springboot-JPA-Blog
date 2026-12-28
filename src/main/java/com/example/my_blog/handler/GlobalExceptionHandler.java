@@ -2,6 +2,7 @@ package com.example.my_blog.handler;
 
 
 import com.example.my_blog.dto.ResponseDto;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -30,6 +31,15 @@ public class GlobalExceptionHandler {
                 e.getMessage()
         );
 
+    }
+
+    @ExceptionHandler(value = DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ResponseDto<String> handleDataIntegrityViolationException(DataIntegrityViolationException e) {
+        return new ResponseDto<String>(
+                HttpStatus.CONFLICT.value(),
+                "이미 사용 중인 정보(아이디·이메일 등)입니다. 다시 확인해주세요."
+        );
     }
 
     @ExceptionHandler(value = IllegalArgumentException.class)
