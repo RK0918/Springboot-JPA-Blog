@@ -1,6 +1,7 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.dto.MessageDto;
+import com.example.my_blog.dto.MessageThreadDto;
 import com.example.my_blog.model.Message;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.MessageRepository;
@@ -13,6 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -27,26 +33,43 @@ public class MessageService {
     @Transactional
     public MessageDto send(int senderId, String rawReceiverNickname, String rawContent) {
         String receiverNickname = (rawReceiverNickname == null) ? "" : rawReceiverNickname.trim();
-        String content = (rawContent == null) ? "" : rawContent.trim();
-
         if (receiverNickname.isEmpty()) {
             throw new IllegalArgumentException("받는 사람의 닉네임을 입력해주세요.");
         }
+        String content = validateContent(rawContent);
+        User receiver = userRepository.findByNickname(receiverNickname)
+                .orElseThrow(() -> new IllegalArgumentException("해당 닉네임의 회원을 찾을 수 없습니다."));
+        return sendInternal(senderId, receiver, content);
+    }
+
+    @Transactional
+    public MessageDto sendToPeer(int senderId, int peerId, String rawContent) {
+        if (peerId <= 0) {
+            throw new IllegalArgumentException("탈퇴한 유저에게는 쪽지를 보낼 수 없습니다.");
+        }
+        String content = validateContent(rawContent);
+        User receiver = userRepository.findById(peerId)
+                .orElseThrow(() -> new IllegalArgumentException("받는 회원을 찾을 수 없습니다."));
+        return sendInternal(senderId, receiver, content);
+    }
+
+    private String validateContent(String rawContent) {
+        String content = (rawContent == null) ? "" : rawContent.trim();
         if (content.isEmpty()) {
             throw new IllegalArgumentException("쪽지 내용을 입력해주세요.");
         }
         if (content.length() > MAX_CONTENT_LENGTH) {
             throw new IllegalArgumentException("쪽지는 최대 " + MAX_CONTENT_LENGTH + "자까지 입력할 수 있습니다.");
         }
+        return content;
+    }
 
-        User sender = userRepository.findById(senderId)
-                .orElseThrow(() -> new IllegalArgumentException("발신 회원 정보를 찾을 수 없습니다."));
-        User receiver = userRepository.findByNickname(receiverNickname)
-                .orElseThrow(() -> new IllegalArgumentException("해당 닉네임의 회원을 찾을 수 없습니다."));
-
+    private MessageDto sendInternal(int senderId, User receiver, String content) {
         if (receiver.getId() == senderId) {
             throw new IllegalArgumentException("자기 자신에게는 쪽지를 보낼 수 없습니다.");
         }
+        User sender = userRepository.findById(senderId)
+                .orElseThrow(() -> new IllegalArgumentException("발신 회원 정보를 찾을 수 없습니다."));
 
         Message saved = messageRepository.save(Message.builder()
                 .sender(sender)
@@ -58,6 +81,97 @@ public class MessageService {
                 .build());
 
         return toDto(saved, senderId);
+    }
+
+    /**
+     * 같은 상대방과 주고받은 쪽지를 1개의 대화방으로 묶어 최신 메시지 순으로 반환한다.
+     */
+    @Transactional(readOnly = true)
+    public List<MessageThreadDto> getThreads(int userId) {
+        List<Message> allMessages = messageRepository.findAllVisibleForUser(userId);
+        Map<Integer, MessageThreadDto> grouped = new LinkedHashMap<>();
+        SimpleDateFormat threadDateFmt = new SimpleDateFormat("MM-dd HH:mm", Locale.KOREA);
+
+        for (Message msg : allMessages) {
+            boolean sentByMe = msg.getSender() != null && msg.getSender().getId() == userId;
+            User peer = sentByMe ? msg.getReceiver() : msg.getSender();
+            int peerKey = (peer != null) ? peer.getId() : 0;
+            String peerName = (peer != null) ? peer.getDisplayName() : WITHDRAWN_USER_NAME;
+
+            MessageThreadDto thread = grouped.get(peerKey);
+            if (thread == null) {
+                thread = MessageThreadDto.builder()
+                        .peerId(peerKey)
+                        .peerName(peerName)
+                        .lastContent(msg.getContent())
+                        .lastDate(msg.getCreateDate() != null ? threadDateFmt.format(msg.getCreateDate()) : "")
+                        .unreadCount(0)
+                        .totalCount(0)
+                        .withdrawn(peer == null)
+                        .build();
+                grouped.put(peerKey, thread);
+            }
+
+            thread.setTotalCount(thread.getTotalCount() + 1);
+            if (!sentByMe && !msg.isChecked()) {
+                thread.setUnreadCount(thread.getUnreadCount() + 1);
+            }
+        }
+        return new ArrayList<>(grouped.values());
+    }
+
+    @Transactional(readOnly = true)
+    public String resolvePeerName(int peerId) {
+        if (peerId <= 0) {
+            return WITHDRAWN_USER_NAME;
+        }
+        return userRepository.findById(peerId)
+                .map(User::getDisplayName)
+                .orElseThrow(() -> new IllegalArgumentException("대화 상대를 찾을 수 없습니다."));
+    }
+
+    /**
+     * 특정 상대방과의 대화방 메시지(afterId 이후 증분)를 조회하고,
+     * 상대방에게서 받은 미읽음 쪽지를 자동으로 읽음 처리한다.
+     */
+    @Transactional
+    public Map<String, Object> getThreadDetail(int userId, int peerId, int afterId) {
+        if (peerId == userId) {
+            throw new IllegalArgumentException("자기 자신과의 대화방은 열 수 없습니다.");
+        }
+
+        String peerName;
+        boolean canSend;
+        List<Message> messages;
+        int lastReadSentId = 0;
+
+        if (peerId <= 0) {
+            peerName = WITHDRAWN_USER_NAME;
+            canSend = false;
+            messageRepository.markWithdrawnThreadAsRead(userId);
+            messages = messageRepository.findWithdrawnThreadMessages(userId, Math.max(0, afterId));
+        } else {
+            User peer = userRepository.findById(peerId)
+                    .orElseThrow(() -> new IllegalArgumentException("대화 상대를 찾을 수 없습니다."));
+            peerName = peer.getDisplayName();
+            canSend = true;
+            messageRepository.markThreadAsRead(userId, peerId);
+            messages = messageRepository.findThreadMessages(userId, peerId, Math.max(0, afterId));
+            lastReadSentId = messageRepository.findMaxReadSentId(userId, peerId);
+        }
+
+        List<MessageDto> dtoList = messages.stream()
+                .map(msg -> toDto(msg, userId))
+                .toList();
+
+        return Map.of(
+                "peerId", Math.max(0, peerId),
+                "peerName", peerName,
+                "canSend", canSend,
+                "messages", dtoList,
+                "lastReadSentId", lastReadSentId,
+                "unreadCount", getUnreadCount(userId)
+        );
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +245,17 @@ public class MessageService {
     private MessageDto toDto(Message msg, int viewerUserId) {
         User sender = msg.getSender();
         User receiver = msg.getReceiver();
+        boolean isMine = sender != null && sender.getId() == viewerUserId;
         boolean isReceiver = receiver != null && receiver.getId() == viewerUserId;
+
+        String fullDate = "";
+        String dateKey = "";
+        String timeLabel = "";
+        if (msg.getCreateDate() != null) {
+            fullDate = new SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA).format(msg.getCreateDate());
+            dateKey = new SimpleDateFormat("yyyy년 M월 d일 (EEEE)", Locale.KOREA).format(msg.getCreateDate());
+            timeLabel = new SimpleDateFormat("(E) a h시 mm분", Locale.KOREA).format(msg.getCreateDate());
+        }
 
         return MessageDto.builder()
                 .id(msg.getId())
@@ -141,10 +265,11 @@ public class MessageService {
                 .receiverName(receiver != null ? receiver.getDisplayName() : WITHDRAWN_USER_NAME)
                 .content(msg.getContent())
                 .checked(msg.isChecked())
+                .mine(isMine)
                 .canReply(isReceiver && sender != null)
-                .createDate(msg.getCreateDate() != null
-                        ? new SimpleDateFormat("yyyy.MM.dd HH:mm").format(msg.getCreateDate())
-                        : "")
+                .createDate(fullDate)
+                .dateKey(dateKey)
+                .timeLabel(timeLabel)
                 .build();
     }
 }

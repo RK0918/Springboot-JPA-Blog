@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container" style="max-width: 820px;"
+     id="dm-thread-app"
+     th:attr="data-peer-id=${peerId}, data-peer-name=${peerName}, data-can-send=${canSend}">
+
+    <!-- 대화방 상단 헤더 -->
+    <div class="cloud-chat-header d-flex justify-content-between align-items-center flex-wrap mb-3">
+        <div class="d-flex align-items-center" style="gap: 8px;">
+            <a th:href="@{/messages}" class="btn btn-outline-secondary btn-sm">목록</a>
+            <h4 class="font-weight-bold mb-0 cloud-chat-title">
+                <span class="text-primary" th:text="${peerName}">상대방</span>님에게 날아온 구름메시지
+            </h4>
+        </div>
+        <span id="cloud-chat-sync-status" class="cloud-chat-live-pill">실시간 동기화 중</span>
+    </div>
+
+    <!-- 대화 타임라인 (날짜 구분선 + 좌/우 말풍선 + 개별 삭제 x 버튼) -->
+    <div class="card shadow-sm cloud-chat-card">
+        <div id="cloud-chat-messages" class="cloud-chat-messages">
+            <div id="cloud-chat-empty" class="text-center text-muted py-5 d-none">
+                아직 주고받은 구름메시지가 없습니다. 첫 메시지를 보내보세요!
+            </div>
+        </div>
+
+        <!-- 하단 실시간 입력창 -->
+        <div class="card-footer bg-white cloud-chat-composer" th:if="${canSend}">
+            <div class="d-flex align-items-end" style="gap: 8px;">
+                <textarea id="cloud-chat-input" class="form-control cloud-chat-input" rows="2" maxlength="1000"
+                          placeholder="구름메시지를 입력하세요 (Enter 전송 · Shift+Enter 줄바꿈)"></textarea>
+                <button type="button" id="btn-cloud-chat-send" class="btn btn-primary font-weight-bold text-nowrap px-4">
+                    전송
+                </button>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-1 small text-muted">
+                <span>Enter로 바로 전송 · Shift+Enter 줄바꿈</span>
+                <span><span id="cloud-chat-char-count">0</span> / 1000</span>
+            </div>
+        </div>
+
+        <div class="card-footer bg-light text-center text-muted small" th:if="${!canSend}">
+            탈퇴한 유저에게는 새 구름메시지를 보낼 수 없습니다.
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/message.js}"></script>
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

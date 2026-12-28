@@ -48,8 +48,8 @@
                 <span class="board-list-author detail-board-author" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
                 <th:block sec:authorize="isAuthenticated()">
                     <a th:if="${board.user != null and board.user.id != #authentication.principal.user.id}"
-                       th:href="@{/messages(tab='compose', to=${board.user.displayName})}"
-                       class="dm-quick-btn ml-1" title="작성자에게 쪽지 보내기">쪽지</a>
+                       th:href="@{/messages/thread/{peerId}(peerId=${board.user.id})}"
+                       class="dm-quick-btn ml-1" title="작성자에게 구름메시지 보내기">쪽지</a>
                 </th:block>
                 <span th:if="${board.user == null}" class="withdrawn-user detail-board-author">탈퇴한 유저</span>
                 <span class="detail-meta-sep" aria-hidden="true">|</span>
@@ -130,8 +130,8 @@
                               th:text="${reply.user.displayName}">작성자</span>
                         <th:block sec:authorize="isAuthenticated()">
                             <a th:if="${reply.user != null and reply.user.id != #authentication.principal.user.id}"
-                               th:href="@{/messages(tab='compose', to=${reply.user.displayName})}"
-                               class="dm-quick-btn mr-2" title="쪽지 보내기">쪽지</a>
+                               th:href="@{/messages/thread/{peerId}(peerId=${reply.user.id})}"
+                               class="dm-quick-btn mr-2" title="구름메시지 보내기">쪽지</a>
                         </th:block>
                         <span class="withdrawn-user mr-2" th:if="${reply.user == null}">탈퇴한 유저</span>
                         <small class="reply-date"

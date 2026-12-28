@@ -3,6 +3,7 @@ package com.example.my_blog.controller.api;
 import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.dto.MessageDto;
 import com.example.my_blog.dto.MessageSendRequestDto;
+import com.example.my_blog.dto.MessageThreadDto;
 import com.example.my_blog.dto.ResponseDto;
 import com.example.my_blog.service.MessageService;
 import lombok.RequiredArgsConstructor;
@@ -12,10 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
- * 유저 간 쪽지(DM) REST API.
+ * 유저 간 구름메시지(DM) REST API.
  * 향후 Next.js 프론트엔드 전환 시에도 동일 경로·DTO 계약을 그대로 재사용한다.
  */
 @RestController
@@ -27,6 +29,40 @@ public class MessageApiController {
     private static final int MAX_PAGE_SIZE = 50;
 
     private final MessageService messageService;
+
+    @GetMapping("/threads")
+    public ResponseDto<Map<String, Object>> threads(@AuthenticationPrincipal PrincipalDetail principal) {
+        int userId = principal.getUser().getId();
+        List<MessageThreadDto> threads = messageService.getThreads(userId);
+        return new ResponseDto<>(HttpStatus.OK.value(), Map.of(
+                "threads", threads,
+                "unreadCount", messageService.getUnreadCount(userId)
+        ));
+    }
+
+    @GetMapping("/thread/{peerId}")
+    public ResponseDto<Map<String, Object>> threadDetail(
+            @PathVariable int peerId,
+            @RequestParam(defaultValue = "0") int afterId,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        return new ResponseDto<>(
+                HttpStatus.OK.value(),
+                messageService.getThreadDetail(principal.getUser().getId(), peerId, afterId)
+        );
+    }
+
+    @PostMapping("/thread/{peerId}")
+    public ResponseDto<MessageDto> sendToPeer(
+            @PathVariable int peerId,
+            @RequestBody MessageSendRequestDto dto,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        MessageDto created = messageService.sendToPeer(
+                principal.getUser().getId(),
+                peerId,
+                dto != null ? dto.getContent() : null
+        );
+        return new ResponseDto<>(HttpStatus.OK.value(), created);
+    }
 
     @GetMapping("/received")
     public ResponseDto<Map<String, Object>> received(

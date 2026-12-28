@@ -17,6 +17,9 @@ public class MessageDto {
     private String receiverName;
     private String content;
     private boolean checked;
+    private boolean mine;
     private boolean canReply;
     private String createDate;
+    private String dateKey;
+    private String timeLabel;
 }

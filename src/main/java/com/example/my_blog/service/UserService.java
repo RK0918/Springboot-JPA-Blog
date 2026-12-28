@@ -32,6 +32,8 @@ public class UserService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     // 일반 회원가입 아이디: 한글·특수문자 불가, 영문과 숫자를 반드시 모두 포함한 4자 이상
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{4,}$");
+    // 일반 회원가입 비밀번호: 특수문자 1개 이상 포함 필수
+    private static final Pattern PASSWORD_SPECIAL_PATTERN = Pattern.compile("[^A-Za-z0-9\\s]");
     // 닉네임 길이 제한: ASCII(영문·숫자·기호) 1단위(최대 16자), 한글 등 비-ASCII 2단위(최대 8자)
     public static final int MAX_NICKNAME_UNITS = 16;
     // 한글 초성·모음 단독 입력(ㄱ~ㅎ, ㅏ~ㅣ 등 자모) 차단
@@ -98,6 +100,9 @@ public class UserService {
         }
         if (rawPassword.length() > 60) {
             throw new IllegalArgumentException("비밀번호는 60자 이하로 입력해주세요.");
+        }
+        if (!isSocial && !PASSWORD_SPECIAL_PATTERN.matcher(rawPassword).find()) {
+            throw new IllegalArgumentException("비밀번호에는 특수문자를 1개 이상 포함해주세요.");
         }
 
         // 이메일은 필수·UNIQUE 항목 (소문자 정규화 + 형식·중복 검증)

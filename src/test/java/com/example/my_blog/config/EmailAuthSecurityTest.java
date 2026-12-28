@@ -111,6 +111,11 @@ class EmailAuthSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("user/joinForm"))
                 .andExpect(content().string(Matchers.containsString("id=\"password-confirm\"")))
+                .andExpect(content().string(Matchers.containsString("특수문자를 포함한 8~60자")))
+                .andExpect(content().string(Matchers.containsString("id=\"email-local\"")))
+                .andExpect(content().string(Matchers.containsString("id=\"email-domain-select\"")))
+                .andExpect(content().string(Matchers.containsString("naver.com")))
+                .andExpect(content().string(Matchers.containsString("직접입력")))
                 .andExpect(content().string(Matchers.containsString("이메일 확인")))
                 .andExpect(content().string(Matchers.containsString("class=\"form-group d-none\" id=\"email-verify-group\"")))
                 .andExpect(content().string(Matchers.containsString("id=\"privacy-consent\"")));

@@ -22,7 +22,7 @@
             <div class="form-group">
                 <label for="password" class="font-weight-bold">비밀번호</label>
                 <input type="password" class="form-control form-control-lg" maxlength="60" placeholder="비밀번호를 입력하세요" id="password">
-                <small class="form-text text-muted">비밀번호는 8~60자로 입력해주세요.</small>
+                <small class="form-text text-muted">비밀번호는 특수문자를 포함한 8~60자로 입력해주세요.</small>
                 <small id="password-error" class="form-text text-danger d-none"></small>
             </div>
 
@@ -33,12 +33,23 @@
             </div>
 
             <div class="form-group">
-                <label for="email" class="font-weight-bold">Email address <span class="text-primary font-weight-normal small">(인증 필수)</span></label>
-                <div class="input-group">
-                    <input type="email" class="form-control form-control-lg" placeholder="example@domain.com" id="email">
-                    <div class="input-group-append">
-                        <button type="button" id="btn-email-send" class="btn btn-outline-primary font-weight-bold">이메일 확인</button>
+                <label for="email-local" class="font-weight-bold">Email address <span class="text-primary font-weight-normal small">(인증 필수)</span></label>
+                <input type="hidden" id="email" value="">
+                <div class="cocomi-email-picker">
+                    <div class="cocomi-email-row">
+                        <input type="text" class="form-control cocomi-email-local" placeholder="이메일 아이디" id="email-local" autocomplete="off">
+                        <span class="cocomi-email-at">@</span>
+                        <input type="text" class="form-control cocomi-email-custom d-none" placeholder="도메인 직접입력" id="email-domain-custom" autocomplete="off">
+                        <select class="form-control cocomi-email-select" id="email-domain-select" aria-label="이메일 도메인 선택">
+                            <option value="naver.com">naver.com</option>
+                            <option value="gmail.com">gmail.com</option>
+                            <option value="daum.net">daum.net</option>
+                            <option value="kakao.com">kakao.com</option>
+                            <option value="nate.com">nate.com</option>
+                            <option value="custom">직접입력</option>
+                        </select>
                     </div>
+                    <button type="button" id="btn-email-send" class="btn btn-outline-primary font-weight-bold text-nowrap cocomi-email-check-btn">이메일 확인</button>
                 </div>
                 <small id="email-warning" class="form-text cocomi-email-warn d-none">형식에 맞지 않습니다</small>
                 <small id="email-verify-status" class="form-text d-none"></small>

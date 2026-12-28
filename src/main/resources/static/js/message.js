@@ -1,9 +1,18 @@
 (function() {
-    const dmApp = {
-        currentTab: "received",
-        receivedPage: 0,
-        sentPage: 0,
-        activeMessage: null,
+    function syncHeaderMsgBadge(count) {
+        const num = Number(count) || 0;
+        const label = num > 99 ? "99+" : String(num);
+        if (num > 0) {
+            $("#dm-tab-unread, #cocomi-msg-badge").text(label).removeClass("d-none");
+        } else {
+            $("#dm-tab-unread, #cocomi-msg-badge").addClass("d-none").text("");
+        }
+    }
+
+    // 1) /messages : 유저별 묶음 대화 목록 + 새 쪽지 쓰기
+    const inboxApp = {
+        currentTab: "threads",
+        pollTimer: null,
 
         init: function() {
             const $app = $("#dm-app");
@@ -11,7 +20,7 @@
                 return;
             }
 
-            const initialTab = $app.attr("data-initial-tab") || "received";
+            const initialTab = $app.attr("data-initial-tab") || "threads";
             const initialTo = ($app.attr("data-initial-to") || "").trim();
             if (initialTo) {
                 $("#dm-receiver").val(initialTo);
@@ -31,197 +40,91 @@
                 $("#dm-char-count").text(($("#dm-content").val() || "").length);
             });
 
-            $("#btn-dm-send").on("click", () => this.sendMessage());
-            $("#btn-dm-modal-delete").on("click", () => this.deleteActiveMessage());
-            $("#btn-dm-modal-reply").on("click", () => this.replyToActiveMessage());
+            $("#btn-dm-send").on("click", () => this.sendNewMessage());
 
             this.switchTab(initialTab);
+            // 대화 목록이 열려 있고 탭이 활성 상태일 때 5초마다 새 쪽지 자동 갱신
+            this.pollTimer = setInterval(() => {
+                if (!document.hidden && this.currentTab === "threads") {
+                    this.loadThreads();
+                }
+            }, 5000);
         },
 
         switchTab: function(tab) {
             this.currentTab = tab;
             $("[data-dm-tab]").removeClass("active");
             $("#tab-dm-" + tab).addClass("active");
-            $("#dm-pane-received, #dm-pane-sent, #dm-pane-compose").addClass("d-none");
+            $("#dm-pane-threads, #dm-pane-compose").addClass("d-none");
             $("#dm-pane-" + tab).removeClass("d-none");
 
-            if (tab === "received") {
-                this.loadReceived(this.receivedPage);
-            } else if (tab === "sent") {
-                this.loadSent(this.sentPage);
+            if (tab === "threads") {
+                this.loadThreads();
             }
         },
 
-        updateUnreadBadges: function(count) {
-            const num = Number(count) || 0;
-            const label = num > 99 ? "99+" : String(num);
-            if (num > 0) {
-                $("#dm-tab-unread, #cocomi-msg-badge").text(label).removeClass("d-none");
-            } else {
-                $("#dm-tab-unread, #cocomi-msg-badge").addClass("d-none").text("");
-            }
-        },
-
-        loadReceived: function(page) {
-            this.receivedPage = page;
+        loadThreads: function() {
             $.ajax({
                 type: "GET",
-                url: "/api/messages/received",
-                data: { page: page, size: 15 },
+                url: "/api/messages/threads",
                 dataType: "json"
             }).done((resp) => {
                 if (!resp || !resp.data) {
                     return;
                 }
-                const data = resp.data;
-                this.updateUnreadBadges(data.unreadCount);
-                this.renderList("received", data.items || [], data.page, data.totalPages);
+                syncHeaderMsgBadge(resp.data.unreadCount);
+                this.renderThreads(resp.data.threads || []);
             });
         },
 
-        loadSent: function(page) {
-            this.sentPage = page;
-            $.ajax({
-                type: "GET",
-                url: "/api/messages/sent",
-                data: { page: page, size: 15 },
-                dataType: "json"
-            }).done((resp) => {
-                if (!resp || !resp.data) {
-                    return;
-                }
-                const data = resp.data;
-                this.renderList("sent", data.items || [], data.page, data.totalPages);
-            });
-        },
+        renderThreads: function(threads) {
+            const $list = $("#dm-thread-list").empty();
+            const $empty = $("#dm-threads-empty");
 
-        renderList: function(box, items, currentPage, totalPages) {
-            const $tbody = $("#dm-" + box + "-tbody").empty();
-            const $empty = $("#dm-" + box + "-empty");
-            const $pager = $("#dm-" + box + "-pagination").empty();
-
-            if (!items || items.length === 0) {
+            if (!threads || threads.length === 0) {
                 $empty.removeClass("d-none");
-                $pager.addClass("d-none");
                 return;
             }
             $empty.addClass("d-none");
 
-            items.forEach((item) => {
-                const isReceived = box === "received";
-                const peerName = isReceived ? item.senderName : item.receiverName;
-                const $tr = $("<tr>").addClass("dm-row");
-                if (isReceived && !item.checked) {
-                    $tr.addClass("dm-row-unread");
+            threads.forEach((t) => {
+                const $row = $("<a>")
+                    .attr("href", "/messages/thread/" + t.peerId)
+                    .addClass("dm-thread-row" + (t.unreadCount > 0 ? " is-unread" : ""));
+
+                const $left = $("<div>").addClass("dm-thread-peer");
+                $("<div>")
+                    .addClass("dm-thread-peer-name" + (t.withdrawn ? " withdrawn-user" : ""))
+                    .text(t.peerName || "탈퇴한 유저")
+                    .appendTo($left);
+                $("<div>")
+                    .addClass("dm-thread-date")
+                    .text(t.lastDate || "")
+                    .appendTo($left);
+
+                const $mid = $("<div>").addClass("dm-thread-body");
+                $("<span>").addClass("dm-thread-preview").text(t.lastContent || "").appendTo($mid);
+
+                const $counts = $("<div>").addClass("dm-thread-counts");
+                if (t.unreadCount > 0) {
+                    $("<span>")
+                        .addClass("dm-thread-unread-num")
+                        .attr("title", "읽지 않은 쪽지")
+                        .text("NEW " + t.unreadCount)
+                        .appendTo($counts);
                 }
+                $("<span>")
+                    .addClass("dm-thread-total-num")
+                    .attr("title", "주고받은 전체 쪽지 수")
+                    .text(String(t.totalCount || 0))
+                    .appendTo($counts);
 
-                $("<td>").addClass("font-weight-bold text-truncate").css("max-width", "150px")
-                    .text(peerName || "탈퇴한 유저").appendTo($tr);
-                $("<td>").append(
-                    $("<div>").addClass("dm-content-preview").text(item.content || "")
-                ).appendTo($tr);
-                $("<td>").addClass("text-center text-muted small").text(item.createDate || "").appendTo($tr);
-
-                const $badge = $("<span>").addClass("badge " + (item.checked ? "badge-light border text-muted" : "badge-primary"))
-                    .text(item.checked ? "읽음" : (isReceived ? "새 쪽지" : "미열람"));
-                $("<td>").addClass("text-center").append($badge).appendTo($tr);
-
-                $tr.on("click", () => this.openMessage(item.id, box));
-                $tbody.append($tr);
-            });
-
-            if (totalPages > 1) {
-                $pager.removeClass("d-none");
-                const $ul = $("<ul>").addClass("pagination pagination-sm mb-0");
-                for (let i = 0; i < totalPages; i++) {
-                    const $li = $("<li>").addClass("page-item" + (i === currentPage ? " active" : ""));
-                    $("<button>").attr("type", "button").addClass("page-link").text(String(i + 1))
-                        .on("click", () => (box === "received" ? this.loadReceived(i) : this.loadSent(i)))
-                        .appendTo($li);
-                    $ul.append($li);
-                }
-                $pager.append($ul);
-            } else {
-                $pager.addClass("d-none");
-            }
-        },
-
-        openMessage: function(messageId, box) {
-            $.ajax({
-                type: "GET",
-                url: "/api/messages/" + messageId,
-                dataType: "json"
-            }).done((resp) => {
-                if (!resp || !resp.data) {
-                    return;
-                }
-                const msg = resp.data;
-                this.activeMessage = { data: msg, box: box };
-                const isReceived = box === "received";
-
-                $("#dm-modal-peer-label").text(isReceived ? "보낸 사람" : "받는 사람");
-                $("#dm-modal-peer").text(isReceived ? msg.senderName : msg.receiverName);
-                $("#dm-modal-date").text(msg.createDate || "");
-                $("#dm-modal-content").text(msg.content || "");
-
-                if (msg.canReply) {
-                    $("#btn-dm-modal-reply").removeClass("d-none");
-                } else {
-                    $("#btn-dm-modal-reply").addClass("d-none");
-                }
-
-                $("#dmDetailModal").modal("show");
-                if (isReceived) {
-                    this.loadReceived(this.receivedPage);
-                }
-            }).fail((xhr) => {
-                const msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "쪽지를 불러올 수 없습니다.";
-                alert(msg);
+                $row.append($left, $mid, $counts);
+                $list.append($row);
             });
         },
 
-        replyToActiveMessage: function() {
-            if (!this.activeMessage || !this.activeMessage.data || !this.activeMessage.data.canReply) {
-                return;
-            }
-            const senderName = this.activeMessage.data.senderName;
-            $("#dmDetailModal").modal("hide");
-            $("#dm-receiver").val(senderName);
-            $("#dm-content").val("");
-            $("#dm-char-count").text("0");
-            this.switchTab("compose");
-            $("#dm-content").focus();
-        },
-
-        deleteActiveMessage: function() {
-            if (!this.activeMessage || !this.activeMessage.data) {
-                return;
-            }
-            if (!confirm("쪽지를 삭제하시겠습니까?")) {
-                return;
-            }
-            const targetId = this.activeMessage.data.id;
-            const box = this.activeMessage.box;
-
-            $.ajax({
-                type: "DELETE",
-                url: "/api/messages/" + targetId,
-                dataType: "json"
-            }).done(() => {
-                $("#dmDetailModal").modal("hide");
-                this.activeMessage = null;
-                if (box === "received") {
-                    this.loadReceived(this.receivedPage);
-                } else {
-                    this.loadSent(this.sentPage);
-                }
-            }).fail((xhr) => {
-                const msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "쪽지 삭제에 실패했습니다.";
-                alert(msg);
-            });
-        },
-
-        sendMessage: function() {
+        sendNewMessage: function() {
             const receiverNickname = ($("#dm-receiver").val() || "").trim();
             const content = ($("#dm-content").val() || "").trim();
 
@@ -249,21 +152,259 @@
                 data: JSON.stringify({ receiverNickname: receiverNickname, content: content }),
                 contentType: "application/json; charset=utf-8",
                 dataType: "json"
-            }).done(() => {
-                alert("쪽지를 보냈습니다.");
-                $("#dm-receiver").val("");
-                $("#dm-content").val("");
-                $("#dm-char-count").text("0");
-                this.sentPage = 0;
-                this.switchTab("sent");
+            }).done((resp) => {
+                const receiverId = resp && resp.data ? resp.data.receiverId : null;
+                if (receiverId) {
+                    location.href = "/messages/thread/" + receiverId;
+                } else {
+                    location.href = "/messages";
+                }
             }).fail((xhr) => {
                 const msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "쪽지 발송에 실패했습니다.";
                 alert(msg);
             }).always(() => {
-                $btn.prop("disabled", false).text("쪽지 보내기");
+                $btn.prop("disabled", false).text("구름메시지 보내기");
             });
         }
     };
 
-    $(document).ready(() => dmApp.init());
+    // 2) /messages/thread/{peerId} : 실시간 증분 동기화 구름메시지 대화방
+    const threadApp = {
+        peerId: 0,
+        canSend: false,
+        lastId: 0,
+        lastDateKey: "",
+        renderedIds: new Set(),
+        polling: false,
+        pollTimer: null,
+
+        init: function() {
+            const $app = $("#dm-thread-app");
+            if ($app.length === 0) {
+                return;
+            }
+
+            this.peerId = Number($app.attr("data-peer-id")) || 0;
+            this.canSend = $app.attr("data-can-send") === "true";
+
+            $("#cloud-chat-input").on("input", () => {
+                $("#cloud-chat-char-count").text(($("#cloud-chat-input").val() || "").length);
+            });
+
+            // Enter로 바로 전송, Shift+Enter는 줄바꿈 (한글 조합 중 전송 방지)
+            $("#cloud-chat-input").on("keydown", (e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+                    e.preventDefault();
+                    this.send();
+                }
+            });
+
+            $("#btn-cloud-chat-send").on("click", () => this.send());
+
+            this.fetchDelta(true);
+            // 2.5초 간격 증분 폴링(afterId)으로 근실시간 송수신 및 읽음 상태 동기화
+            this.pollTimer = setInterval(() => {
+                if (!document.hidden) {
+                    this.fetchDelta(false);
+                }
+            }, 2500);
+
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) {
+                    this.fetchDelta(false);
+                }
+            });
+        },
+
+        isNearBottom: function($box) {
+            const el = $box.get(0);
+            if (!el) {
+                return true;
+            }
+            return el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+        },
+
+        scrollToBottom: function($box) {
+            const el = $box.get(0);
+            if (el) {
+                el.scrollTop = el.scrollHeight;
+            }
+        },
+
+        fetchDelta: function(isInitial) {
+            if (this.polling) {
+                return;
+            }
+            this.polling = true;
+
+            $.ajax({
+                type: "GET",
+                url: "/api/messages/thread/" + this.peerId,
+                data: { afterId: this.lastId },
+                dataType: "json"
+            }).done((resp) => {
+                if (!resp || !resp.data) {
+                    return;
+                }
+                const data = resp.data;
+                syncHeaderMsgBadge(data.unreadCount);
+
+                const messages = data.messages || [];
+                if (messages.length > 0) {
+                    this.appendMessages(messages, isInitial);
+                } else if (isInitial && this.renderedIds.size === 0) {
+                    $("#cloud-chat-empty").removeClass("d-none");
+                }
+
+                this.syncReadReceipts(data.lastReadSentId || 0);
+                $("#cloud-chat-sync-status").text("실시간 동기화 중").removeClass("is-offline");
+            }).fail(() => {
+                $("#cloud-chat-sync-status").text("연결 재시도 중...").addClass("is-offline");
+            }).always(() => {
+                this.polling = false;
+            });
+        },
+
+        appendMessages: function(messages, forceScroll) {
+            const $box = $("#cloud-chat-messages");
+            const shouldScroll = forceScroll || this.isNearBottom($box);
+            $("#cloud-chat-empty").addClass("d-none");
+
+            messages.forEach((msg) => {
+                if (this.renderedIds.has(msg.id)) {
+                    return;
+                }
+                this.renderedIds.add(msg.id);
+                if (msg.id > this.lastId) {
+                    this.lastId = msg.id;
+                }
+
+                if (msg.dateKey && msg.dateKey !== this.lastDateKey) {
+                    this.lastDateKey = msg.dateKey;
+                    $("<div>")
+                        .addClass("cloud-chat-date-divider")
+                        .text(msg.dateKey)
+                        .appendTo($box);
+                }
+
+                const $row = $("<div>")
+                    .addClass("cloud-chat-row " + (msg.mine ? "is-mine" : "is-peer"))
+                    .attr("data-msg-id", msg.id);
+
+                const $meta = $("<div>").addClass("cloud-chat-sender-badge");
+                $("<div>").addClass("cloud-chat-sender-name").text(msg.senderName || "탈퇴한 유저").appendTo($meta);
+                $("<div>").addClass("cloud-chat-sender-time").text(msg.timeLabel || msg.createDate || "").appendTo($meta);
+
+                const $bubbleWrap = $("<div>").addClass("cloud-chat-bubble-wrap");
+                const $bubble = $("<div>").addClass("cloud-chat-bubble").text(msg.content || "");
+
+                const $actions = $("<div>").addClass("cloud-chat-side-meta");
+                const $delBtn = $("<button>")
+                    .attr("type", "button")
+                    .attr("title", "쪽지 삭제")
+                    .attr("aria-label", "쪽지 삭제")
+                    .addClass("cloud-chat-del-btn")
+                    .text("×")
+                    .on("click", () => this.deleteOne(msg.id, $row));
+                $actions.append($delBtn);
+
+                if (msg.mine) {
+                    $("<span>")
+                        .addClass("cloud-chat-read-flag" + (msg.checked ? " is-read" : ""))
+                        .attr("data-sent-id", msg.id)
+                        .text(msg.checked ? "읽음" : "안읽음")
+                        .appendTo($actions);
+                    $bubbleWrap.append($actions, $bubble);
+                    $row.append($bubbleWrap, $meta);
+                } else {
+                    $bubbleWrap.append($bubble, $actions);
+                    $row.append($meta, $bubbleWrap);
+                }
+
+                $box.append($row);
+            });
+
+            if (shouldScroll) {
+                this.scrollToBottom($box);
+            }
+        },
+
+        syncReadReceipts: function(lastReadSentId) {
+            if (!lastReadSentId) {
+                return;
+            }
+            $("#cloud-chat-messages .cloud-chat-read-flag").each(function() {
+                const sentId = Number($(this).attr("data-sent-id")) || 0;
+                if (sentId > 0 && sentId <= lastReadSentId) {
+                    $(this).addClass("is-read").text("읽음");
+                }
+            });
+        },
+
+        send: function() {
+            if (!this.canSend) {
+                return;
+            }
+            const $input = $("#cloud-chat-input");
+            const content = ($input.val() || "").trim();
+            if (!content) {
+                $input.focus();
+                return;
+            }
+            if (content.length > 1000) {
+                alert("쪽지는 최대 1,000자까지 입력할 수 있습니다.");
+                return;
+            }
+
+            const $btn = $("#btn-cloud-chat-send");
+            $btn.prop("disabled", true);
+
+            $.ajax({
+                type: "POST",
+                url: "/api/messages/thread/" + this.peerId,
+                data: JSON.stringify({ content: content }),
+                contentType: "application/json; charset=utf-8",
+                dataType: "json"
+            }).done((resp) => {
+                $input.val("");
+                $("#cloud-chat-char-count").text("0");
+                if (resp && resp.data) {
+                    this.appendMessages([resp.data], true);
+                }
+                $input.focus();
+            }).fail((xhr) => {
+                const msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "메시지 전송에 실패했습니다.";
+                alert(msg);
+            }).always(() => {
+                $btn.prop("disabled", false);
+            });
+        },
+
+        deleteOne: function(messageId, $row) {
+            if (!confirm("이 쪽지를 삭제하시겠습니까?")) {
+                return;
+            }
+            $.ajax({
+                type: "DELETE",
+                url: "/api/messages/" + messageId,
+                dataType: "json"
+            }).done(() => {
+                $row.remove();
+                this.renderedIds.delete(messageId);
+                if ($("#cloud-chat-messages .cloud-chat-row").length === 0) {
+                    $("#cloud-chat-messages .cloud-chat-date-divider").remove();
+                    this.lastDateKey = "";
+                    $("#cloud-chat-empty").removeClass("d-none");
+                }
+            }).fail((xhr) => {
+                const msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "쪽지 삭제에 실패했습니다.";
+                alert(msg);
+            });
+        }
+    };
+
+    $(document).ready(() => {
+        inboxApp.init();
+        threadApp.init();
+    });
 })();

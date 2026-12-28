@@ -2065,3 +2065,332 @@ body {
     min-height: 80px;
     line-height: 1.6;
 }
+
+/* 회원가입 이메일 아이디 @ 도메인 선택 피커 */
+.cocomi-email-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cocomi-email-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.cocomi-email-local {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.cocomi-email-at {
+    font-weight: 700;
+    color: #475569;
+    flex-shrink: 0;
+}
+
+.cocomi-email-custom {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.cocomi-email-select {
+    flex: 0 0 132px;
+    max-width: 132px;
+}
+
+.cocomi-email-check-btn {
+    width: 100%;
+}
+
+/* 유저별 묶음 구름메시지 대화 목록 */
+.dm-thread-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.dm-thread-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    color: inherit;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease;
+}
+
+.dm-thread-row:last-child {
+    border-bottom: none;
+}
+
+.dm-thread-row:hover {
+    background-color: #f8fbff;
+    color: inherit;
+}
+
+.dm-thread-row.is-unread {
+    background-color: #eff6ff;
+}
+
+.dm-thread-peer {
+    flex: 0 0 120px;
+    min-width: 0;
+}
+
+.dm-thread-peer-name {
+    font-weight: 700;
+    color: #1e3a8a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dm-thread-date {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.dm-thread-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.dm-thread-preview {
+    display: block;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dm-thread-counts {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.dm-thread-unread-num {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background-color: #16a34a;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.dm-thread-total-num {
+    display: inline-block;
+    min-width: 28px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+/* 구름메시지 실시간 대화방 */
+.cloud-chat-title {
+    font-size: 1.2rem;
+}
+
+.cloud-chat-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.cloud-chat-live-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #22c55e;
+}
+
+.cloud-chat-live-pill.is-offline {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+}
+
+.cloud-chat-live-pill.is-offline::before {
+    background-color: #ef4444;
+}
+
+.cloud-chat-card {
+    border-color: #dbeafe;
+    overflow: hidden;
+}
+
+.cloud-chat-messages {
+    height: 520px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding: 18px 16px;
+    background: linear-gradient(180deg, #f0f7ff 0%, #f8fbff 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cloud-chat-date-divider {
+    align-self: stretch;
+    text-align: center;
+    padding: 5px 12px;
+    margin: 8px 0 4px;
+    border-radius: 6px;
+    background-color: #475569;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.cloud-chat-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.cloud-chat-row.is-mine {
+    justify-content: flex-end;
+}
+
+.cloud-chat-sender-badge {
+    flex: 0 0 auto;
+    max-width: 112px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    text-align: left;
+}
+
+.cloud-chat-row.is-mine .cloud-chat-sender-badge {
+    background-color: #dbeafe;
+    border-color: #93c5fd;
+}
+
+.cloud-chat-sender-name {
+    font-weight: 700;
+    color: #1e3a8a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cloud-chat-sender-time {
+    color: #64748b;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.cloud-chat-bubble-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    max-width: 68%;
+}
+
+.cloud-chat-bubble {
+    padding: 9px 14px;
+    border-radius: 14px;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.cloud-chat-row.is-mine .cloud-chat-bubble {
+    background-color: #bfdbfe;
+    border-color: #93c5fd;
+    color: #0f172a;
+}
+
+.cloud-chat-side-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.cloud-chat-del-btn {
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #64748b;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cloud-chat-del-btn:hover {
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #dc2626;
+}
+
+.cloud-chat-read-flag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #2563eb;
+    white-space: nowrap;
+}
+
+.cloud-chat-read-flag.is-read {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.cloud-chat-input {
+    resize: none;
+}
+
+@media (max-width: 575.98px) {
+    .cocomi-email-row {
+        flex-wrap: wrap;
+    }
+
+    .cocomi-email-select {
+        flex: 1 1 100%;
+        max-width: 100%;
+    }
+
+    .dm-thread-peer {
+        flex: 0 0 92px;
+    }
+
+    .cloud-chat-sender-badge {
+        display: none;
+    }
+
+    .cloud-chat-bubble-wrap {
+        max-width: 86%;
+    }
+}
+

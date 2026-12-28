@@ -1,5 +1,6 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{4,}$/;
+const PASSWORD_SPECIAL_REGEX = /[^A-Za-z0-9\s]/;
 const HANGUL_JAMO_REGEX = /[\u3131-\u318E\u1100-\u11FF]/;
 const MAX_NICKNAME_UNITS = 16;
 
@@ -103,13 +104,38 @@ let index = {
                 }
             });
             $("#password-confirm").on("input", () => this.validatePasswordConfirm());
-            $("#email").on("input", () => {
-                this.signupEmailVerified = false;
-                $("#email-verify-group").addClass("d-none");
-                $("#email-code").val("");
-                $("#email-verify-status").addClass("d-none").text("");
-                this.validateEmail();
+            $("#email-local").on("input", () => {
+                let raw = ($("#email-local").val() || "").trim();
+                // 전체 이메일(foo@naver.com)을 붙여넣으면 @ 기준으로 아이디와 도메인 자동 분리
+                if (raw.includes("@")) {
+                    let parts = raw.split("@");
+                    $("#email-local").val(parts[0]);
+                    let pastedDomain = (parts[1] || "").trim().toLowerCase();
+                    if (pastedDomain) {
+                        let $opt = $("#email-domain-select option").filter(function() {
+                            return $(this).val() === pastedDomain;
+                        });
+                        if ($opt.length > 0) {
+                            $("#email-domain-select").val(pastedDomain);
+                            $("#email-domain-custom").addClass("d-none").val("");
+                        } else {
+                            $("#email-domain-select").val("custom");
+                            $("#email-domain-custom").removeClass("d-none").val(pastedDomain);
+                        }
+                    }
+                }
+                this.syncSignupEmail();
             });
+            $("#email-domain-select").on("change", () => {
+                let selected = $("#email-domain-select").val();
+                if (selected === "custom") {
+                    $("#email-domain-custom").removeClass("d-none").focus();
+                } else {
+                    $("#email-domain-custom").addClass("d-none").val("");
+                }
+                this.syncSignupEmail();
+            });
+            $("#email-domain-custom").on("input", () => this.syncSignupEmail());
             $("#nickname").on("input", () => this.validateNickname(false));
             $("#privacy-consent").on("change", () => this.validatePrivacyConsent());
         }
@@ -187,6 +213,22 @@ let index = {
         });
     },
 
+    syncSignupEmail: function() {
+        let local = ($("#email-local").val() || "").trim();
+        let selected = $("#email-domain-select").val();
+        let domain = (selected === "custom")
+            ? ($("#email-domain-custom").val() || "").trim()
+            : (selected || "").trim();
+        let full = (local && domain) ? (local + "@" + domain) : (local ? (local + "@") : "");
+        $("#email").val(full);
+
+        this.signupEmailVerified = false;
+        $("#email-verify-group").addClass("d-none");
+        $("#email-code").val("");
+        $("#email-verify-status").addClass("d-none").text("");
+        this.validateEmail();
+    },
+
     validatePassword: function() {
         let password = $("#password").val() || "";
         let $err = $("#password-error");
@@ -200,6 +242,10 @@ let index = {
         }
         if (password.length > 60) {
             $err.text("비밀번호는 60자 이하로 입력해주세요.").removeClass("d-none");
+            return false;
+        }
+        if (!PASSWORD_SPECIAL_REGEX.test(password)) {
+            $err.text("비밀번호에는 특수문자를 1개 이상 포함해주세요.").removeClass("d-none");
             return false;
         }
         $err.addClass("d-none").text("");

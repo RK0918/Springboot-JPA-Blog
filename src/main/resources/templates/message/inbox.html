@@ -6,74 +6,39 @@
 <body>
 <div th:replace="~{layout/header :: nav}"></div>
 
-<div class="container" style="max-width: 860px;"
+<div class="container" style="max-width: 820px;"
      id="dm-app"
      th:attr="data-initial-tab=${initialTab}, data-initial-to=${initialTo}">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="font-weight-bold mb-0">쪽지함</h3>
+        <h3 class="font-weight-bold mb-0">구름메시지</h3>
         <button type="button" id="btn-dm-go-compose" class="btn btn-primary btn-sm font-weight-bold">
-            쪽지 쓰기
+            새 쪽지 쓰기
         </button>
     </div>
 
     <!-- 탭 네비게이션 -->
     <ul class="nav nav-tabs mb-3" role="tablist">
         <li class="nav-item">
-            <a class="nav-link font-weight-bold" id="tab-dm-received" href="#dm-pane-received" data-dm-tab="received">
-                받은 쪽지함 <span id="dm-tab-unread" class="badge badge-danger badge-pill ml-1 d-none">0</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link font-weight-bold" id="tab-dm-sent" href="#dm-pane-sent" data-dm-tab="sent">
-                보낸 쪽지함
+            <a class="nav-link font-weight-bold" id="tab-dm-threads" href="#dm-pane-threads" data-dm-tab="threads">
+                대화 목록 <span id="dm-tab-unread" class="badge badge-danger badge-pill ml-1 d-none">0</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link font-weight-bold" id="tab-dm-compose" href="#dm-pane-compose" data-dm-tab="compose">
-                쪽지 쓰기
+                새 쪽지 쓰기
             </a>
         </li>
     </ul>
 
-    <!-- 받은 쪽지함 -->
-    <div id="dm-pane-received" class="card shadow-sm d-none">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 dm-table">
-                <thead class="thead-light">
-                <tr>
-                    <th style="width: 150px;">보낸 사람</th>
-                    <th>내용</th>
-                    <th style="width: 145px;" class="text-center">받은 시각</th>
-                    <th style="width: 72px;" class="text-center">상태</th>
-                </tr>
-                </thead>
-                <tbody id="dm-received-tbody"></tbody>
-            </table>
+    <!-- 유저별 묶음 대화 목록 (같은 유저와 주고받은 쪽지를 1줄로 묶어서 표시) -->
+    <div id="dm-pane-threads" class="card shadow-sm d-none">
+        <div id="dm-thread-list" class="dm-thread-list"></div>
+        <div id="dm-threads-empty" class="text-center text-muted py-5 d-none">
+            주고받은 구름메시지가 아직 없습니다.
         </div>
-        <div id="dm-received-empty" class="text-center text-muted py-5 d-none">받은 쪽지가 없습니다.</div>
-        <div id="dm-received-pagination" class="card-footer bg-white d-flex justify-content-center py-2 d-none"></div>
     </div>
 
-    <!-- 보낸 쪽지함 -->
-    <div id="dm-pane-sent" class="card shadow-sm d-none">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 dm-table">
-                <thead class="thead-light">
-                <tr>
-                    <th style="width: 150px;">받는 사람</th>
-                    <th>내용</th>
-                    <th style="width: 145px;" class="text-center">보낸 시각</th>
-                    <th style="width: 72px;" class="text-center">수신확인</th>
-                </tr>
-                </thead>
-                <tbody id="dm-sent-tbody"></tbody>
-            </table>
-        </div>
-        <div id="dm-sent-empty" class="text-center text-muted py-5 d-none">보낸 쪽지가 없습니다.</div>
-        <div id="dm-sent-pagination" class="card-footer bg-white d-flex justify-content-center py-2 d-none"></div>
-    </div>
-
-    <!-- 쪽지 쓰기 -->
+    <!-- 새 쪽지 쓰기 (전송 시 해당 상대와의 구름메시지 대화방으로 바로 이동) -->
     <div id="dm-pane-compose" class="card shadow-sm d-none">
         <div class="card-body p-4">
             <form novalidate>
@@ -87,43 +52,15 @@
                         <label for="dm-content" class="font-weight-bold mb-0">내용</label>
                         <small class="text-muted"><span id="dm-char-count">0</span> / 1000</small>
                     </div>
-                    <textarea class="form-control" id="dm-content" rows="6" maxlength="1000"
+                    <textarea class="form-control" id="dm-content" rows="5" maxlength="1000"
                               placeholder="보낼 쪽지 내용을 입력하세요 (최대 1,000자)"></textarea>
                 </div>
                 <div class="d-flex justify-content-end">
                     <button type="button" id="btn-dm-send" class="btn btn-primary font-weight-bold px-4">
-                        쪽지 보내기
+                        구름메시지 보내기
                     </button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
-
-<!-- 쪽지 상세보기 모달 -->
-<div class="modal fade" id="dmDetailModal" tabindex="-1" role="dialog" aria-labelledby="dmDetailTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title font-weight-bold" id="dmDetailTitle">쪽지 보기</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="닫기">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="small text-muted border-bottom pb-2 mb-3">
-                    <div><strong id="dm-modal-peer-label">보낸 사람</strong>: <span id="dm-modal-peer" class="text-dark font-weight-bold"></span></div>
-                    <div><strong>시각</strong>: <span id="dm-modal-date"></span></div>
-                </div>
-                <div id="dm-modal-content" class="dm-modal-body"></div>
-            </div>
-            <div class="modal-footer justify-content-between">
-                <button type="button" id="btn-dm-modal-delete" class="btn btn-outline-danger btn-sm">삭제</button>
-                <div>
-                    <button type="button" id="btn-dm-modal-reply" class="btn btn-primary btn-sm font-weight-bold mr-1 d-none">답장하기</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">닫기</button>
-                </div>
-            </div>
         </div>
     </div>
 </div>

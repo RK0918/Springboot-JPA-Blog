@@ -1,6 +1,7 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.dto.MessageDto;
+import com.example.my_blog.dto.MessageThreadDto;
 import com.example.my_blog.model.Message;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.MessageRepository;
@@ -14,6 +15,8 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -140,5 +143,45 @@ class MessageServiceTest {
         messageService.deleteMessage(7, 2);
         assertThat(msg.isDeletedByReceiver()).isTrue();
         verify(messageRepository, times(1)).delete(msg);
+    }
+
+    @Test
+    void 유저별_쪽지_스레드_묶기와_대화방_증분조회_및_읽음처리가_정상_동작한다() {
+        User me = User.builder().id(1).nickname("나").build();
+        User peer = User.builder().id(2).nickname("미츠하").build();
+        Timestamp now = Timestamp.from(Instant.now());
+
+        // 최신순으로 3건: 미츠하 2건(안읽음 1 + 내가 보낸 1) + 탈퇴한 유저 1건
+        Message m3 = Message.builder().id(30).sender(peer).receiver(me).content("즐추").checked(false).createDate(now).build();
+        Message m2 = Message.builder().id(20).sender(me).receiver(peer).content("새복많").checked(true).createDate(now).build();
+        Message m1 = Message.builder().id(10).sender(null).receiver(me).content("예전 쪽지").checked(true).createDate(now).build();
+        when(messageRepository.findAllVisibleForUser(1)).thenReturn(List.of(m3, m2, m1));
+
+        List<MessageThreadDto> threads = messageService.getThreads(1);
+        assertThat(threads).hasSize(2);
+        assertThat(threads.get(0).getPeerId()).isEqualTo(2);
+        assertThat(threads.get(0).getPeerName()).isEqualTo("미츠하");
+        assertThat(threads.get(0).getLastContent()).isEqualTo("즐추");
+        assertThat(threads.get(0).getTotalCount()).isEqualTo(2);
+        assertThat(threads.get(0).getUnreadCount()).isEqualTo(1);
+        assertThat(threads.get(1).getPeerId()).isEqualTo(0);
+        assertThat(threads.get(1).isWithdrawn()).isTrue();
+
+        // 대화방 조회 시 자동 읽음 처리 + afterId 이후 증분 조회 + 마지막 읽힌 내 메시지 ID 반환
+        when(userRepository.findById(2)).thenReturn(Optional.of(peer));
+        when(messageRepository.findThreadMessages(1, 2, 10)).thenReturn(List.of(m2, m3));
+        when(messageRepository.findMaxReadSentId(1, 2)).thenReturn(20);
+        when(messageRepository.countByReceiverIdAndDeletedByReceiverFalseAndCheckedFalse(1)).thenReturn(0L);
+
+        Map<String, Object> detail = messageService.getThreadDetail(1, 2, 10);
+        verify(messageRepository, times(1)).markThreadAsRead(1, 2);
+        assertThat(detail.get("peerName")).isEqualTo("미츠하");
+        assertThat(detail.get("canSend")).isEqualTo(true);
+        assertThat(detail.get("lastReadSentId")).isEqualTo(20);
+
+        // 탈퇴한 유저(peerId=0)에게는 발송 차단
+        assertThatThrownBy(() -> messageService.sendToPeer(1, 0, "안녕"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("탈퇴한 유저에게는 쪽지를 보낼 수 없습니다.");
     }
 }

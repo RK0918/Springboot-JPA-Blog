@@ -97,7 +97,7 @@ class UserNicknameAndUpdateTest {
         User req = User.builder()
                 .username("newuser1")
                 .nickname("중복닉네임")
-                .password("12345678")
+                .password("Pass1234!")
                 .email("n@test.com")
                 .build();
         when(userRepository.findByUsername("newuser1")).thenReturn(Optional.empty());
@@ -110,13 +110,13 @@ class UserNicknameAndUpdateTest {
     }
 
     @Test
-    void 회원가입시_아이디_4자미만_또는_비밀번호_8자미만_또는_공란이면_거부된다() {
-        User blankId = User.builder().username("   ").password("12345678").email("").build();
+    void 회원가입시_아이디_4자미만_또는_비밀번호_8자미만_특수문자누락_공란이면_거부된다() {
+        User blankId = User.builder().username("   ").password("Pass1234!").email("").build();
         assertThatThrownBy(() -> userService.register(blankId))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("아이디를 입력해주세요.");
 
-        User shortId = User.builder().username("ab1").password("12345678").email("").build();
+        User shortId = User.builder().username("ab1").password("Pass1234!").email("").build();
         assertThatThrownBy(() -> userService.register(shortId))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("아이디는 4자 이상 입력해주세요.");
@@ -126,6 +126,11 @@ class UserNicknameAndUpdateTest {
         assertThatThrownBy(() -> userService.register(shortPw))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("비밀번호는 8자 이상 입력해주세요.");
+
+        User noSpecialPw = User.builder().username("validid1").password("abcd1234").email("a@test.com").build();
+        assertThatThrownBy(() -> userService.register(noSpecialPw))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("비밀번호에는 특수문자를 1개 이상 포함해주세요.");
         verify(userRepository, never()).save(any());
     }
 
@@ -155,21 +160,21 @@ class UserNicknameAndUpdateTest {
 
     @Test
     void 회원가입시_이메일은_공란과_잘못된형식을_거부하고_소문자로_정규화된다() {
-        User emptyEmail = User.builder().username("user02").password("12345678").email("   ").nickname("코코유저").build();
+        User emptyEmail = User.builder().username("user02").password("Pass1234!").email("   ").nickname("코코유저").build();
         when(userRepository.findByUsername("user02")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.register(emptyEmail))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("이메일을 입력해주세요.");
 
-        User badEmail = User.builder().username("user01").password("12345678").email("not-an-email").build();
+        User badEmail = User.builder().username("user01").password("Pass1234!").email("not-an-email").build();
         when(userRepository.findByUsername("user01")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.register(badEmail))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("이메일 형식에 맞지 않습니다.");
 
-        User upperEmail = User.builder().username("user02").password("12345678").email(" User02@Test.COM ").nickname("코코유저").build();
+        User upperEmail = User.builder().username("user02").password("Pass1234!").email(" User02@Test.COM ").nickname("코코유저").build();
         when(userRepository.existsByNickname("코코유저")).thenReturn(false);
-        when(encoder.encode("12345678")).thenReturn("hashedPw");
+        when(encoder.encode("Pass1234!")).thenReturn("hashedPw");
 
         userService.register(upperEmail);
 
@@ -179,7 +184,7 @@ class UserNicknameAndUpdateTest {
 
     @Test
     void 회원가입시_이미_가입된_이메일과_60자초과_비밀번호는_거부되고_소셜회원은_대체이메일로_충돌을_회피한다() {
-        User dupEmail = User.builder().username("user05").password("12345678").email("dup@test.com").nickname("신규유저").build();
+        User dupEmail = User.builder().username("user05").password("Pass1234!").email("dup@test.com").nickname("신규유저").build();
         when(userRepository.findByUsername("user05")).thenReturn(Optional.empty());
         when(userRepository.existsByEmailIgnoreCase("dup@test.com")).thenReturn(true);
 
@@ -291,11 +296,11 @@ class UserNicknameAndUpdateTest {
     @Test
     void 닉네임은_한글8자_영문16자_이내만_허용되고_초과시_회원가입과_회원수정에서_거부된다() {
         // 한글 8자(16단위) · 영문 16자(16단위) · 혼합(한글5+숫자6=16단위) 통과
-        User korean8 = User.builder().username("user01").password("12345678").email("k8@test.com").nickname("가나다라마바사아").build();
-        User english16 = User.builder().username("user02").password("12345678").email("e16@test.com").nickname("cocomi_dev_12345").build();
+        User korean8 = User.builder().username("user01").password("Pass1234!").email("k8@test.com").nickname("가나다라마바사아").build();
+        User english16 = User.builder().username("user02").password("Pass1234!").email("e16@test.com").nickname("cocomi_dev_12345").build();
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
         when(userRepository.existsByNickname(anyString())).thenReturn(false);
-        when(encoder.encode("12345678")).thenReturn("hashed");
+        when(encoder.encode("Pass1234!")).thenReturn("hashed");
 
         userService.register(korean8);
         userService.register(english16);
@@ -303,7 +308,7 @@ class UserNicknameAndUpdateTest {
 
         // 한글 9자(18단위) · 영문 17자(17단위) · 혼합 17단위 거부
         for (String tooLong : new String[]{"가나다라마바사아자", "cocomi_dev_123456", "코코미개발1234567"}) {
-            User badJoin = User.builder().username("user03").password("12345678").email("t@test.com").nickname(tooLong).build();
+            User badJoin = User.builder().username("user03").password("Pass1234!").email("t@test.com").nickname(tooLong).build();
             assertThatThrownBy(() -> userService.register(badJoin))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("닉네임은 한글 8자, 영문 16자 이하로 입력해주세요.");
@@ -325,7 +330,7 @@ class UserNicknameAndUpdateTest {
         when(userRepository.findById(1)).thenReturn(Optional.of(origin));
 
         for (String jamoNick : new String[]{"ㅋㅋㅋ", "ㅇㅇ12", "코코미ㅎ", "안녕ㅠㅠ"}) {
-            User badJoin = User.builder().username("user09").password("12345678").email("j@test.com").nickname(jamoNick).build();
+            User badJoin = User.builder().username("user09").password("Pass1234!").email("j@test.com").nickname(jamoNick).build();
             assertThatThrownBy(() -> userService.register(badJoin))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.");

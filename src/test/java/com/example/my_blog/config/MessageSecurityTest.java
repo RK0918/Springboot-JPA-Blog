@@ -4,6 +4,7 @@ import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.controller.MessageController;
 import com.example.my_blog.controller.api.MessageApiController;
 import com.example.my_blog.dto.MessageDto;
+import com.example.my_blog.dto.MessageThreadDto;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.service.MessageService;
@@ -24,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -116,5 +118,40 @@ class MessageSecurityTest {
         mockMvc.perform(get("/api/messages/99").session(session))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
+
+        // 스레드 묶음 목록 및 구름메시지 전용 대화방 페이지·증분 API 검증
+        when(messageService.resolvePeerName(2)).thenReturn("미츠하");
+        mockMvc.perform(get("/messages/thread/2").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("message/thread"))
+                .andExpect(content().string(Matchers.containsString("미츠하")))
+                .andExpect(content().string(Matchers.containsString("님에게 날아온 구름메시지")));
+
+        // 자기 자신 대화방 접근 시 목록으로 리다이렉트
+        mockMvc.perform(get("/messages/thread/1").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/messages"));
+
+        MessageThreadDto threadDto = MessageThreadDto.builder()
+                .peerId(2).peerName("미츠하").lastContent("즐추").lastDate("02-17 21:24").unreadCount(1).totalCount(5).build();
+        when(messageService.getThreads(1)).thenReturn(List.of(threadDto));
+        mockMvc.perform(get("/api/messages/threads").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.threads[0].peerName").value("미츠하"))
+                .andExpect(jsonPath("$.data.threads[0].totalCount").value(5));
+
+        when(messageService.getThreadDetail(1, 2, 0))
+                .thenReturn(Map.of("peerId", 2, "peerName", "미츠하", "canSend", true, "messages", List.of(sample), "lastReadSentId", 0, "unreadCount", 0));
+        mockMvc.perform(get("/api/messages/thread/2").param("afterId", "0").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.messages[0].content").value("반가워요"));
+
+        when(messageService.sendToPeer(1, 2, "추즐")).thenReturn(sample);
+        mockMvc.perform(post("/api/messages/thread/2")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"추즐\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(10));
     }
 }
