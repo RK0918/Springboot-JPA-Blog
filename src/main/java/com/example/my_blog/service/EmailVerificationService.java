@@ -22,6 +22,7 @@ public class EmailVerificationService {
 
     public static final String PURPOSE_SIGNUP = "SIGNUP";
     public static final String PURPOSE_RESET_PASSWORD = "RESET_PASSWORD";
+    public static final String PURPOSE_CURRENT_EMAIL = "CURRENT_EMAIL";
     public static final String PURPOSE_CHANGE_EMAIL = "CHANGE_EMAIL";
 
     private static final int CODE_TTL_MINUTES = 5;
@@ -175,19 +176,20 @@ public class EmailVerificationService {
     }
 
     /**
-     * 회원정보 수정 시 새 이메일로 변경하는 경우에만 CHANGE_EMAIL 인증 코드를 소비하고 프로필을 갱신한다.
-     * 닉네임만 수정(이메일 미변경)할 때는 인증 없이 즉시 반영된다.
+     * 이메일 변경 4단계 완료 시 현재 이메일 인증 코드와 새 이메일 인증 코드를 모두 1회 소비하고
+     * 현재 비밀번호 재검증 후 이메일을 단일 트랜잭션으로 변경한다.
      */
     @Transactional
-    public User updateProfileWithEmailCheck(User user, String currentEmail, String verificationCode) {
-        String requestedEmail = (user.getEmail() == null) ? "" : user.getEmail().trim().toLowerCase(Locale.ROOT);
-        String originEmail = (currentEmail == null) ? "" : currentEmail.trim().toLowerCase(Locale.ROOT);
-        boolean emailChanged = !requestedEmail.isEmpty() && !requestedEmail.equals(originEmail);
-
-        if (emailChanged) {
-            consumeVerifiedCode(requestedEmail, PURPOSE_CHANGE_EMAIL, verificationCode);
-        }
-        return userService.updateProfile(user);
+    public User changeEmailWithVerifications(
+            int loginUserId,
+            String currentPassword,
+            String currentEmail,
+            String currentEmailCode,
+            String newEmail,
+            String newEmailCode) {
+        consumeVerifiedCode(currentEmail, PURPOSE_CURRENT_EMAIL, currentEmailCode);
+        consumeVerifiedCode(newEmail, PURPOSE_CHANGE_EMAIL, newEmailCode);
+        return userService.changeEmail(loginUserId, currentPassword, newEmail);
     }
 
     private String normalizeEmail(String rawEmail) {
@@ -201,6 +203,7 @@ public class EmailVerificationService {
     private String normalizePurpose(String rawPurpose) {
         if (PURPOSE_SIGNUP.equals(rawPurpose)
                 || PURPOSE_RESET_PASSWORD.equals(rawPurpose)
+                || PURPOSE_CURRENT_EMAIL.equals(rawPurpose)
                 || PURPOSE_CHANGE_EMAIL.equals(rawPurpose)) {
             return rawPurpose;
         }

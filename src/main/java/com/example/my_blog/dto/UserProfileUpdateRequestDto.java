@@ -9,7 +9,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserProfileUpdateRequestDto {
     private String nickname;
-    private String email;
-    private String password;
-    private String emailVerificationCode;
+    private String currentPassword;
 }

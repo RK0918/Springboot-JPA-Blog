@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="font-weight-bold mb-0">개인정보 수정</h3>
+        <a th:href="@{/user/updateForm}" class="btn btn-outline-secondary btn-sm">회원정보로 돌아가기</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form novalidate>
+                <!-- 1. 닉네임 (6개월 1회 변경 제한, 아래 회원수정 완료 버튼으로 저장) -->
+                <div class="form-group pb-3 border-bottom">
+                    <label for="nickname" class="font-weight-bold">
+                        닉네임 (활동명)
+                        <span class="badge badge-light border text-primary ml-1">6개월에 1회 변경 가능</span>
+                    </label>
+                    <input type="text"
+                           th:value="${#authentication.principal.user.displayName}"
+                           th:attr="data-original-nickname=${#authentication.principal.user.displayName}"
+                           th:readonly="${!#authentication.principal.user.canChangeNicknameNow()}"
+                           maxlength="16"
+                           class="form-control"
+                           placeholder="한글 8자 · 영문 16자 이내로 입력하세요"
+                           id="nickname">
+                    <small class="form-text text-muted"
+                           th:if="${#authentication.principal.user.canChangeNicknameNow()}">
+                        닉네임은 변경 후 6개월 동안 다시 변경할 수 없습니다. (한글 8자 · 영문 16자 이내)
+                    </small>
+                    <small class="form-text text-danger font-weight-bold"
+                           th:if="${!#authentication.principal.user.canChangeNicknameNow()}">
+                        최근 변경일:
+                        <span th:text="${#dates.format(#authentication.principal.user.nicknameUpdatedAt, 'yyyy.MM.dd')}"></span>
+                        · <span th:text="${#dates.format(#authentication.principal.user.nextNicknameChangeAvailableAt, 'yyyy.MM.dd')}"></span>
+                        이후 다시 변경할 수 있습니다.
+                    </small>
+                    <small id="nickname-error" class="form-text text-danger d-none"></small>
+                </div>
+
+                <!-- 2. ID (읽기 전용) -->
+                <div class="form-group pb-3 border-bottom">
+                    <label for="username" class="font-weight-bold">ID</label>
+                    <input type="text"
+                           th:value="${#authentication.principal.user.username}"
+                           class="form-control"
+                           id="username"
+                           readonly>
+                </div>
+
+                <!-- 3. 이메일 (별도 이메일 변경 페이지로 이동) -->
+                <div class="form-group pb-3 border-bottom">
+                    <label for="email" class="font-weight-bold">이메일</label>
+                    <div class="input-group">
+                        <input type="email"
+                               th:value="${#authentication.principal.user.email}"
+                               class="form-control"
+                               id="email"
+                               readonly>
+                        <div class="input-group-append"
+                             th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
+                            <a th:href="@{/user/emailForm}" class="btn btn-outline-primary font-weight-bold">이메일 변경</a>
+                        </div>
+                    </div>
+                    <small class="form-text text-muted"
+                           th:if="${!#strings.isEmpty(#authentication.principal.user.oauth)}">
+                        소셜 로그인 계정은 이메일 변경을 지원하지 않습니다.
+                    </small>
+                </div>
+
+                <!-- 4. 비밀번호 (기존 비밀번호 변경 페이지로 이동) -->
+                <div class="form-group pb-3 border-bottom">
+                    <label for="password-mask" class="font-weight-bold">비밀번호</label>
+                    <div class="input-group">
+                        <input type="password"
+                               value="********"
+                               class="form-control"
+                               id="password-mask"
+                               readonly>
+                        <div class="input-group-append"
+                             th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
+                            <a th:href="@{/user/passwordForm}" class="btn btn-outline-primary font-weight-bold">비밀번호 변경</a>
+                        </div>
+                    </div>
+                    <small class="form-text text-muted"
+                           th:if="${!#strings.isEmpty(#authentication.principal.user.oauth)}">
+                        소셜 로그인 계정은 별도 비밀번호를 사용하지 않습니다.
+                    </small>
+                </div>
+
+                <!-- 5. 맨 밑 현재 비밀번호 확인 (일반 회원 닉네임 수정 제출 전 필수) -->
+                <div class="form-group mb-4"
+                     th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
+                    <label for="edit-current-password" class="font-weight-bold">현재 비밀번호 확인</label>
+                    <input type="password"
+                           class="form-control"
+                           id="edit-current-password"
+                           th:disabled="${!#authentication.principal.user.canChangeNicknameNow()}"
+                           placeholder="개인정보 수정을 완료하려면 현재 비밀번호를 입력하세요">
+                    <small id="edit-current-password-error" class="form-text text-danger d-none"></small>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a th:href="@{/user/updateForm}" class="btn btn-secondary">취소</a>
+                    <button type="button"
+                            id="btn-update"
+                            class="btn btn-primary font-weight-bold"
+                            th:disabled="${!#authentication.principal.user.canChangeNicknameNow()}">
+                        회원수정 완료
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/user.js}"></script>
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>

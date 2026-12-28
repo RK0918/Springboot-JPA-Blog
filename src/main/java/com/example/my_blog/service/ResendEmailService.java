@@ -38,8 +38,10 @@ public class ResendEmailService {
         String title;
         if (EmailVerificationService.PURPOSE_RESET_PASSWORD.equals(purpose)) {
             title = "비밀번호 재설정 및 계정 잠금 해제";
+        } else if (EmailVerificationService.PURPOSE_CURRENT_EMAIL.equals(purpose)) {
+            title = "현재 이메일 본인 확인";
         } else if (EmailVerificationService.PURPOSE_CHANGE_EMAIL.equals(purpose)) {
-            title = "이메일 주소 변경 인증";
+            title = "새 이메일 주소 변경 인증";
         } else {
             title = "회원가입 이메일 인증";
         }

@@ -10,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicInsert;
 
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
 // ORM -> java(다른언어 포함) Object -> 테이블로 매핑해주는 기술
 @Data // getter/setter가 없으므로
@@ -61,6 +62,23 @@ public class User {
     @CreationTimestamp // 시간이 자동입력
     private Timestamp createDate; // 회원 내용을 수정하는 updateDate도 필요하긴 한데 일단 이것만
     // 마찬가지로 id값과 동일하게 자동으로 입력되어 값을 비워놔도 자동으로 들어감
+
+    // 닉네임 6개월 쿨다운 검증용 마지막 닉네임 변경 일시 (NULL이면 최초 변경 가능)
+    private Timestamp nicknameUpdatedAt;
+
+    public static final int NICKNAME_CHANGE_COOLDOWN_MONTHS = 6;
+
+    public Timestamp getNextNicknameChangeAvailableAt() {
+        if (nicknameUpdatedAt == null) {
+            return null;
+        }
+        return Timestamp.valueOf(nicknameUpdatedAt.toLocalDateTime().plusMonths(NICKNAME_CHANGE_COOLDOWN_MONTHS));
+    }
+
+    public boolean canChangeNicknameNow() {
+        Timestamp nextAvailable = getNextNicknameChangeAvailableAt();
+        return nextAvailable == null || !LocalDateTime.now().isBefore(nextAvailable.toLocalDateTime());
+    }
 
     // 기존 DB 회원(nickname == null)과 호환하면서 카카오 유저의 이메일 노출을 방지하는 표시 이름 헬퍼
     public String getDisplayName() {

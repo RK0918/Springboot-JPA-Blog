@@ -1,6 +1,7 @@
 package com.example.my_blog.controller.api;
 
 import com.example.my_blog.config.auth.PrincipalDetail;
+import com.example.my_blog.dto.EmailChangeRequestDto;
 import com.example.my_blog.dto.PasswordChangeRequestDto;
 import com.example.my_blog.dto.ResponseDto;
 import com.example.my_blog.dto.UserJoinRequestDto;
@@ -63,21 +64,42 @@ public class UserApiController {
             @AuthenticationPrincipal PrincipalDetail principal,
             HttpServletRequest request,
             HttpServletResponse response) {
-        // 요청 JSON의 id/username 위변조를 막기 위해 세션 로그인 유저 정보로 강제 고정
-        User loginUser = principal.getUser();
-        User user = User.builder()
-                .id(loginUser.getId())
-                .username(loginUser.getUsername())
-                .nickname(dto.getNickname())
-                .email(dto.getEmail())
-                .password(dto.getPassword())
-                .build();
-
-        User updatedUser = emailVerificationService.updateProfileWithEmailCheck(
-                user, loginUser.getEmail(), dto.getEmailVerificationCode());
+        // 개인정보 수정 페이지에서는 닉네임만 변경 가능(6개월 쿨다운 + 현재 비밀번호 확인). 이메일 변경은 /api/user/email 전용.
+        User updatedUser = userService.updateNickname(
+                principal.getUser().getId(),
+                dto.getNickname(),
+                dto.getCurrentPassword()
+        );
         refreshSecuritySession(updatedUser, request, response);
 
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
+    }
+
+    @PostMapping("/api/user/verify-password")
+    public ResponseDto<String> verifyPassword(
+            @RequestBody UserWithdrawRequestDto dto,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        userService.verifyCurrentPassword(principal.getUser().getId(), dto != null ? dto.getPassword() : null);
+        return new ResponseDto<>(HttpStatus.OK.value(), "본인 확인이 완료되었습니다.");
+    }
+
+    @PutMapping("/api/user/email")
+    public ResponseDto<String> changeEmail(
+            @RequestBody EmailChangeRequestDto dto,
+            @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        User loginUser = principal.getUser();
+        User updatedUser = emailVerificationService.changeEmailWithVerifications(
+                loginUser.getId(),
+                dto.getCurrentPassword(),
+                loginUser.getEmail(),
+                dto.getCurrentEmailCode(),
+                dto.getNewEmail(),
+                dto.getNewEmailCode()
+        );
+        refreshSecuritySession(updatedUser, request, response);
+        return new ResponseDto<>(HttpStatus.OK.value(), "이메일이 변경되었습니다.");
     }
 
     @PutMapping("/user/password")

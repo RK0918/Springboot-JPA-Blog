@@ -45,17 +45,30 @@ public class EmailAuthApiController {
     public ResponseDto<String> sendCode(
             @RequestBody EmailSendRequestDto dto,
             @AuthenticationPrincipal PrincipalDetail principal) {
-        if (EmailVerificationService.PURPOSE_CHANGE_EMAIL.equals(dto.getPurpose())) {
+        String targetEmail = dto.getEmail();
+        if (EmailVerificationService.PURPOSE_CURRENT_EMAIL.equals(dto.getPurpose())) {
             if (principal == null) {
                 throw new AccessDeniedException("로그인이 필요합니다.");
             }
+            if (principal.getUser().getOauth() != null && !principal.getUser().getOauth().isEmpty()) {
+                throw new IllegalArgumentException("소셜 로그인 회원은 이메일을 변경할 수 없습니다.");
+            }
+            // 현재 이메일 본인인증은 요청 본문을 신뢰하지 않고 로그인 회원의 등록 이메일로만 발송
+            targetEmail = principal.getUser().getEmail();
+        } else if (EmailVerificationService.PURPOSE_CHANGE_EMAIL.equals(dto.getPurpose())) {
+            if (principal == null) {
+                throw new AccessDeniedException("로그인이 필요합니다.");
+            }
+            if (principal.getUser().getOauth() != null && !principal.getUser().getOauth().isEmpty()) {
+                throw new IllegalArgumentException("소셜 로그인 회원은 이메일을 변경할 수 없습니다.");
+            }
             String currentEmail = principal.getUser().getEmail();
-            if (currentEmail != null && dto.getEmail() != null
-                    && currentEmail.trim().equalsIgnoreCase(dto.getEmail().trim())) {
+            if (currentEmail != null && targetEmail != null
+                    && currentEmail.trim().equalsIgnoreCase(targetEmail.trim())) {
                 throw new IllegalArgumentException("현재 등록된 이메일과 동일합니다.");
             }
         }
-        emailVerificationService.sendCode(dto.getEmail(), dto.getPurpose(), dto.getUsername());
+        emailVerificationService.sendCode(targetEmail, dto.getPurpose(), dto.getUsername());
         return new ResponseDto<>(HttpStatus.OK.value(), "인증번호가 이메일로 발송되었습니다. (5분간 유효)");
     }
 
@@ -63,10 +76,16 @@ public class EmailAuthApiController {
     public ResponseDto<String> verifyCode(
             @RequestBody EmailVerifyRequestDto dto,
             @AuthenticationPrincipal PrincipalDetail principal) {
-        if (EmailVerificationService.PURPOSE_CHANGE_EMAIL.equals(dto.getPurpose()) && principal == null) {
+        String targetEmail = dto.getEmail();
+        if (EmailVerificationService.PURPOSE_CURRENT_EMAIL.equals(dto.getPurpose())) {
+            if (principal == null) {
+                throw new AccessDeniedException("로그인이 필요합니다.");
+            }
+            targetEmail = principal.getUser().getEmail();
+        } else if (EmailVerificationService.PURPOSE_CHANGE_EMAIL.equals(dto.getPurpose()) && principal == null) {
             throw new AccessDeniedException("로그인이 필요합니다.");
         }
-        emailVerificationService.verifyCode(dto.getEmail(), dto.getPurpose(), dto.getCode());
+        emailVerificationService.verifyCode(targetEmail, dto.getPurpose(), dto.getCode());
         return new ResponseDto<>(HttpStatus.OK.value(), "이메일 인증이 완료되었습니다.");
     }
 

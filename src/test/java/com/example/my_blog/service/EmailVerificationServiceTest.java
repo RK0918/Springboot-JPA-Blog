@@ -204,36 +204,46 @@ class EmailVerificationServiceTest {
     }
 
     @Test
-    void 회원수정시_이메일을_바꾸지않으면_인증없이_수정되고_새이메일로_변경시에는_인증코드가_필수다() {
-        User sameEmailReq = User.builder().id(1).nickname("새닉").email("old@test.com").build();
-        when(userService.updateProfile(sameEmailReq)).thenReturn(sameEmailReq);
-
-        emailVerificationService.updateProfileWithEmailCheck(sameEmailReq, "old@test.com", null);
-        verify(userService, times(1)).updateProfile(sameEmailReq);
-        verify(emailVerificationRepository, never()).findTop1ByEmailAndPurposeOrderByIdDesc(any(), eq("CHANGE_EMAIL"));
-
-        // 새 이메일로 변경 시 인증 코드 누락 차단
-        User changeReq = User.builder().id(1).nickname("새닉").email("new@test.com").build();
-        assertThatThrownBy(() -> emailVerificationService.updateProfileWithEmailCheck(changeReq, "old@test.com", ""))
+    void 이메일변경_4단계는_현재이메일과_새이메일_인증을_모두_완료해야_변경된다() {
+        // 현재 이메일 미인증 시 차단
+        when(emailVerificationRepository.findTop1ByEmailAndPurposeOrderByIdDesc("old@test.com", "CURRENT_EMAIL"))
+                .thenReturn(Optional.empty());
+        assertThatThrownBy(() -> emailVerificationService.changeEmailWithVerifications(
+                1, "pass1234", "old@test.com", "111111", "new@test.com", "222222"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("이메일 인증을 먼저 완료해주세요.");
-        verify(userService, never()).updateProfile(changeReq);
+        verify(userService, never()).changeEmail(anyInt(), any(), any());
 
-        // 인증 완료된 CHANGE_EMAIL 코드가 있으면 소비 후 프로필 수정 성공
-        EmailVerification verifiedChange = EmailVerification.builder()
-                .email("new@test.com")
-                .purpose("CHANGE_EMAIL")
-                .codeHash(encoder.encode("777888"))
+        // 현재 이메일·새 이메일 모두 인증 완료 시 두 코드를 소비하고 changeEmail 실행
+        EmailVerification currentRecord = EmailVerification.builder()
+                .email("old@test.com")
+                .purpose("CURRENT_EMAIL")
+                .codeHash(encoder.encode("111111"))
                 .verified(true)
                 .consumed(false)
                 .expiresAt(Timestamp.from(Instant.now().plus(5, ChronoUnit.MINUTES)))
                 .build();
+        EmailVerification newRecord = EmailVerification.builder()
+                .email("new@test.com")
+                .purpose("CHANGE_EMAIL")
+                .codeHash(encoder.encode("222222"))
+                .verified(true)
+                .consumed(false)
+                .expiresAt(Timestamp.from(Instant.now().plus(5, ChronoUnit.MINUTES)))
+                .build();
+        when(emailVerificationRepository.findTop1ByEmailAndPurposeOrderByIdDesc("old@test.com", "CURRENT_EMAIL"))
+                .thenReturn(Optional.of(currentRecord));
         when(emailVerificationRepository.findTop1ByEmailAndPurposeOrderByIdDesc("new@test.com", "CHANGE_EMAIL"))
-                .thenReturn(Optional.of(verifiedChange));
-        when(userService.updateProfile(changeReq)).thenReturn(changeReq);
+                .thenReturn(Optional.of(newRecord));
+        User updated = User.builder().id(1).email("new@test.com").build();
+        when(userService.changeEmail(1, "pass1234", "new@test.com")).thenReturn(updated);
 
-        emailVerificationService.updateProfileWithEmailCheck(changeReq, "old@test.com", "777888");
-        assertThat(verifiedChange.isConsumed()).isTrue();
-        verify(userService, times(1)).updateProfile(changeReq);
+        User result = emailVerificationService.changeEmailWithVerifications(
+                1, "pass1234", "old@test.com", "111111", "new@test.com", "222222");
+
+        assertThat(result.getEmail()).isEqualTo("new@test.com");
+        assertThat(currentRecord.isConsumed()).isTrue();
+        assertThat(newRecord.isConsumed()).isTrue();
+        verify(userService, times(1)).changeEmail(1, "pass1234", "new@test.com");
     }
 }

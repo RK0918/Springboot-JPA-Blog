@@ -24,12 +24,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({EmailAuthApiController.class, UserApiController.class, UserController.class})
@@ -188,5 +191,80 @@ class EmailAuthSecurityTest {
         mockMvc.perform(get("/auth/loginForm"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
+    }
+
+    @Test
+    void 회원정보_개인정보수정_이메일변경_화면과_현재이메일_발송보안이_정상_동작한다() throws Exception {
+        User general = User.builder()
+                .id(1)
+                .username("user01")
+                .nickname("코코유저")
+                .email("real@test.com")
+                .role(RoleType.USER)
+                .build();
+        PrincipalDetail principal = new PrincipalDetail(general);
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()))
+        );
+
+        // 1) 회원정보 조회 화면: 프로필 정보·가입일자·계정 정보·개인정보 수정·회원탈퇴 표시, 수정 버튼 없음
+        mockMvc.perform(get("/user/updateForm").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user/updateForm"))
+                .andExpect(content().string(Matchers.containsString("프로필 정보")))
+                .andExpect(content().string(Matchers.containsString("가입일자")))
+                .andExpect(content().string(Matchers.containsString("계정 정보")))
+                .andExpect(content().string(Matchers.containsString("개인정보 수정")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("btn-update"))));
+
+        // 2) 개인정보 수정 화면: 6개월 제한 안내 · 이메일 변경 · 비밀번호 변경 · 현재 비밀번호 확인 표시
+        mockMvc.perform(get("/user/editForm").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user/editForm"))
+                .andExpect(content().string(Matchers.containsString("6개월에 1회 변경 가능")))
+                .andExpect(content().string(Matchers.containsString("/user/emailForm")))
+                .andExpect(content().string(Matchers.containsString("/user/passwordForm")))
+                .andExpect(content().string(Matchers.containsString("edit-current-password")));
+
+        // 3) 이메일 변경 4단계 화면
+        mockMvc.perform(get("/user/emailForm").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user/emailForm"))
+                .andExpect(content().string(Matchers.containsString("1. 본인확인")))
+                .andExpect(content().string(Matchers.containsString("2. 현재 이메일 인증")))
+                .andExpect(content().string(Matchers.containsString("3. 새 이메일 입력")))
+                .andExpect(content().string(Matchers.containsString("4. 새 이메일 인증")));
+
+        // 4) CURRENT_EMAIL 발송은 클라이언트 위조 이메일을 무시하고 세션 유저 등록 이메일(real@test.com)로만 발송
+        mockMvc.perform(post("/api/auth/email/send")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"spoofed@evil.com\",\"purpose\":\"CURRENT_EMAIL\"}"))
+                .andExpect(status().isOk());
+        verify(emailVerificationService).sendCode(eq("real@test.com"), eq("CURRENT_EMAIL"), isNull());
+
+        // 5) 비로그인 사용자는 이메일 변경 API 접근 불가
+        mockMvc.perform(post("/api/user/verify-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"12345678\"}"))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(put("/api/user/email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().is3xxRedirection());
+
+        // 6) 소셜 회원은 이메일 변경 화면 접근 시 개인정보 수정 화면으로 리다이렉트
+        User kakao = User.builder().id(2).username("kakao_1").oauth("kakao").email("k@kakao.local").role(RoleType.USER).build();
+        PrincipalDetail kakaoPrincipal = new PrincipalDetail(kakao);
+        MockHttpSession kakaoSession = new MockHttpSession();
+        kakaoSession.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(new UsernamePasswordAuthenticationToken(kakaoPrincipal, null, kakaoPrincipal.getAuthorities()))
+        );
+        mockMvc.perform(get("/user/emailForm").session(kakaoSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/user/editForm"));
     }
 }

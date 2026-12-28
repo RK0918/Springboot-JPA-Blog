@@ -186,11 +186,25 @@ public class UserController {
         return "user/updateForm";
     }
 
+    @GetMapping("/user/editForm")
+    public String editForm() {
+        return "user/editForm";
+    }
+
+    @GetMapping("/user/emailForm")
+    public String emailForm(@AuthenticationPrincipal PrincipalDetail principal) {
+        // 소셜 로그인 회원은 비밀번호 확인·이메일 변경 화면 접근 차단
+        if (principal != null && principal.getUser().getOauth() != null && !principal.getUser().getOauth().isEmpty()) {
+            return "redirect:/user/editForm";
+        }
+        return "user/emailForm";
+    }
+
     @GetMapping("/user/passwordForm")
     public String passwordForm(@AuthenticationPrincipal PrincipalDetail principal) {
         // 카카오 소셜 로그인 회원은 비밀번호 변경 화면 접근 차단
         if (principal != null && principal.getUser().getOauth() != null && !principal.getUser().getOauth().isEmpty()) {
-            return "redirect:/user/updateForm";
+            return "redirect:/user/editForm";
         }
         return "user/passwordForm";
     }

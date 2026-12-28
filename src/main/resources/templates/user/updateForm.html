@@ -6,69 +6,57 @@
 <body>
 <div th:replace="~{layout/header :: nav}"></div>
 
-<div class="container">
-    <form>
-        <input type="hidden" id="id" th:value="${#authentication.principal.user.id}"/>
-        <div class="form-group">
-            <label for="username">ID</label>
-            <input type="text" th:value="${#authentication.principal.user.username}"
-                   class="form-control" placeholder="Enter username" id="username" readonly>
-        </div>
+<div class="container" style="max-width: 720px;">
+    <h3 class="font-weight-bold mb-4">회원정보</h3>
 
-        <div class="form-group">
-            <label for="email">Email address <span class="text-muted small">(새 이메일 변경 시 재인증 필요)</span></label>
-            <div class="input-group">
-                <input type="email" th:value="${#authentication.principal.user.email}"
-                       th:attr="data-original-email=${#authentication.principal.user.email}"
-                       class="form-control" placeholder="이메일을 입력하세요" id="email">
-                <div class="input-group-append">
-                    <button type="button" id="btn-update-email-send" class="btn btn-outline-primary font-weight-bold d-none">이메일 확인</button>
-                </div>
+    <!-- 프로필 정보 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white font-weight-bold text-primary">
+            프로필 정보
+        </div>
+        <div class="card-body p-0">
+            <div class="row no-gutters border-bottom px-4 py-3 align-items-center">
+                <div class="col-4 col-sm-3 text-muted font-weight-bold small">닉네임</div>
+                <div class="col-8 col-sm-9 font-weight-bold"
+                     th:text="${#authentication.principal.user.displayName}">닉네임</div>
             </div>
-            <small id="email-warning" class="form-text cocomi-email-warn d-none">형식에 맞지 않습니다</small>
-            <small id="update-email-verify-status" class="form-text d-none"></small>
-        </div>
-
-        <div class="form-group d-none" id="update-email-verify-group">
-            <div class="input-group">
-                <input type="text" class="form-control" maxlength="6" placeholder="새 이메일로 받은 6자리 인증번호" id="update-email-code">
-                <div class="input-group-append">
-                    <button type="button" id="btn-update-email-verify" class="btn btn-outline-secondary font-weight-bold">인증 확인</button>
-                </div>
+            <div class="row no-gutters px-4 py-3 align-items-center">
+                <div class="col-4 col-sm-3 text-muted font-weight-bold small">가입일자</div>
+                <div class="col-8 col-sm-9 text-dark"
+                     th:text="${#authentication.principal.user.createDate != null ? #dates.format(#authentication.principal.user.createDate, 'yyyy.MM.dd') : '-'}">2026.01.01</div>
             </div>
         </div>
+    </div>
 
-        <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->
-        <div class="form-group">
-            <label for="nickname">닉네임 (활동명)</label>
-            <input type="text" th:value="${#authentication.principal.user.displayName}" maxlength="16"
-                   class="form-control" placeholder="한글 8자 · 영문 16자 이내로 입력하세요" id="nickname">
-            <small id="nickname-error" class="form-text text-danger d-none"></small>
+    <!-- 계정 정보 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white font-weight-bold text-primary">
+            계정 정보
         </div>
-
-    </form>
-    <button id="btn-update" class="btn btn-primary">회원수정 완료</button>
-
-    <hr/>
-    <div class="mt-4">
-        <!-- 일반 가입 회원 전용: 비밀번호 변경 전용 페이지 이동 (회원탈퇴 바로 위) -->
-        <div class="d-flex justify-content-between align-items-center border border-primary rounded p-3 bg-light mb-3"
-             th:if="${#strings.isEmpty(#authentication.principal.user.oauth)}">
-            <span class="font-weight-bold">비밀번호 변경</span>
-            <a th:href="@{/user/passwordForm}" class="btn btn-outline-primary btn-sm">비밀번호 변경</a>
+        <div class="card-body p-0">
+            <div class="row no-gutters border-bottom px-4 py-3 align-items-center">
+                <div class="col-4 col-sm-3 text-muted font-weight-bold small">아이디</div>
+                <div class="col-8 col-sm-9 text-dark"
+                     th:text="${#authentication.principal.user.username}">username</div>
+            </div>
+            <div class="row no-gutters px-4 py-3 align-items-center">
+                <div class="col-4 col-sm-3 text-muted font-weight-bold small">이메일</div>
+                <div class="col-8 col-sm-9 text-dark"
+                     th:text="${!#strings.isEmpty(#authentication.principal.user.email) ? #authentication.principal.user.email : '등록된 이메일 없음'}">user@example.com</div>
+            </div>
         </div>
+    </div>
 
-        <p class="text-danger small font-weight-bold mb-2">
-            * 주의 : 탈퇴 시 계정은 복구할 수 없으며, 작성하신 게시글과 댓글은 '탈퇴한 유저'로 남게 됩니다.
-        </p>
-        <div class="d-flex justify-content-between align-items-center border border-danger rounded p-3 bg-light">
-            <span class="font-weight-bold">회원탈퇴</span>
-            <a th:href="@{/user/withdrawForm}" class="btn btn-danger btn-sm">회원탈퇴</a>
-        </div>
+    <!-- 하단 액션 영역: 개인정보 수정 (좌) · 회원탈퇴 (우) -->
+    <p class="text-danger small font-weight-bold mb-2">
+        * 주의 : 탈퇴 시 계정은 복구할 수 없으며, 작성하신 게시글과 댓글은 '탈퇴한 유저'로 남게 됩니다.
+    </p>
+    <div class="d-flex justify-content-between align-items-center border rounded p-3 bg-light">
+        <a th:href="@{/user/editForm}" class="btn btn-primary font-weight-bold">개인정보 수정</a>
+        <a th:href="@{/user/withdrawForm}" class="btn btn-danger font-weight-bold">회원탈퇴</a>
     </div>
 </div>
 
-<script th:src="@{/js/user.js}"></script>
 <div th:replace="~{layout/footer :: footer}"></div>
 </body>
 </html>

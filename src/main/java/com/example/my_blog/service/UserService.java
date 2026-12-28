@@ -18,6 +18,9 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -153,6 +156,94 @@ public class UserService {
         return persistance;
     }
 
+    @Transactional(readOnly = true)
+    public void verifyCurrentPassword(int loginUserId, String currentPassword) {
+        User user = userRepository.findById(loginUserId)
+                .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
+        if (user.getOauth() != null && !user.getOauth().isEmpty()) {
+            throw new IllegalArgumentException("소셜 로그인 회원은 비밀번호 확인을 이용할 수 없습니다.");
+        }
+        if (currentPassword == null || currentPassword.isBlank()
+                || !encoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+        }
+    }
+
+    /**
+     * 개인정보 수정 페이지의 닉네임 변경 전용 메서드.
+     * 일반 회원은 현재 비밀번호 확인이 필수이며, 모든 회원은 마지막 닉네임 변경 후 6개월이 지나야 재변경 가능하다.
+     */
+    @Transactional
+    public User updateNickname(int loginUserId, String rawNickname, String currentPassword) {
+        User persistance = userRepository.findById(loginUserId)
+                .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
+
+        String newNickname = (rawNickname == null) ? "" : rawNickname.trim();
+        if (newNickname.isEmpty()) {
+            throw new IllegalArgumentException("닉네임을 입력해주세요.");
+        }
+        if (newNickname.equals(persistance.getNickname())) {
+            throw new IllegalArgumentException("현재 닉네임과 동일합니다.");
+        }
+        assertNicknameChangeAllowed(persistance);
+
+        // 일반 가입 회원은 닉네임 저장 전 현재 비밀번호 재확인 필수
+        if (persistance.getOauth() == null || persistance.getOauth().isEmpty()) {
+            if (currentPassword == null || currentPassword.isBlank()
+                    || !encoder.matches(currentPassword, persistance.getPassword())) {
+                throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+            }
+        }
+
+        validateNickname(newNickname);
+        if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
+            throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+        }
+
+        persistance.setNickname(newNickname);
+        persistance.setNicknameUpdatedAt(Timestamp.from(Instant.now()));
+        return persistance;
+    }
+
+    /**
+     * 4단계(현재 비밀번호 확인 -> 현재 이메일 인증 -> 새 이메일 입력 -> 새 이메일 인증) 완료 후 최종 이메일 변경.
+     */
+    @Transactional
+    public User changeEmail(int loginUserId, String currentPassword, String rawNewEmail) {
+        User persistance = userRepository.findById(loginUserId)
+                .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
+
+        if (persistance.getOauth() != null && !persistance.getOauth().isEmpty()) {
+            throw new IllegalArgumentException("소셜 로그인 회원은 이메일을 변경할 수 없습니다.");
+        }
+        if (currentPassword == null || currentPassword.isBlank()
+                || !encoder.matches(currentPassword, persistance.getPassword())) {
+            throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+        }
+
+        String newEmail = (rawNewEmail == null) ? "" : rawNewEmail.trim().toLowerCase(Locale.ROOT);
+        if (newEmail.isEmpty() || !EMAIL_PATTERN.matcher(newEmail).matches()) {
+            throw new IllegalArgumentException("이메일 형식에 맞지 않습니다.");
+        }
+        if (persistance.getEmail() != null && persistance.getEmail().trim().equalsIgnoreCase(newEmail)) {
+            throw new IllegalArgumentException("현재 등록된 이메일과 동일합니다.");
+        }
+        if (userRepository.existsByEmailIgnoreCaseAndIdNot(newEmail, persistance.getId())) {
+            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+        }
+
+        persistance.setEmail(newEmail);
+        return persistance;
+    }
+
+    private void assertNicknameChangeAllowed(User user) {
+        if (!user.canChangeNicknameNow()) {
+            Timestamp nextAvailable = user.getNextNicknameChangeAvailableAt();
+            String formatted = nextAvailable.toLocalDateTime().format(DateTimeFormatter.ofPattern("yyyy.MM.dd"));
+            throw new IllegalArgumentException("닉네임은 6개월에 한 번만 변경할 수 있습니다. (" + formatted + " 이후 변경 가능)");
+        }
+    }
+
     /**
      * 일반 계정 로그인 실패 시 누적 횟수를 증가시키고 10회 이상이면 계정을 잠근다.
      * 존재하지 않는 계정이나 소셜 계정은 -1을 반환해 계정 존재 여부 노출을 피한다.
@@ -219,14 +310,18 @@ public class UserService {
         User persistance = userRepository.findById(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("회원 찾기 실패"));
 
-        // 일반·카카오 회원 모두 닉네임 변경 가능 (길이·자모 제한 + 타인과의 중복 불가)
+        // 일반·카카오 회원 모두 닉네임 변경 가능 (6개월 쿨다운·길이·자모 제한 + 타인과의 중복 불가)
         if (user.getNickname() != null && !user.getNickname().isBlank()) {
             String newNickname = user.getNickname().trim();
-            validateNickname(newNickname);
-            if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
-                throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+            if (!newNickname.equals(persistance.getNickname())) {
+                assertNicknameChangeAllowed(persistance);
+                validateNickname(newNickname);
+                if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
+                    throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+                }
+                persistance.setNickname(newNickname);
+                persistance.setNicknameUpdatedAt(Timestamp.from(Instant.now()));
             }
-            persistance.setNickname(newNickname);
         }
 
         // 일반 가입 회원만 비밀번호 변경 허용 (비워두면 기존 비밀번호 유지한 채 닉네임만 수정 가능)

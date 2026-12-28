@@ -9,6 +9,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -333,5 +335,68 @@ class UserNicknameAndUpdateTest {
                     .hasMessage("닉네임에는 한글 초성·모음(ㄱ~ㅎ, ㅏ~ㅣ)을 사용할 수 없습니다.");
         }
         assertThat(origin.getNickname()).isEqualTo("기존닉");
+    }
+
+    @Test
+    void 닉네임_변경은_6개월_쿨다운과_일반회원_현재비밀번호_확인을_검증한다() {
+        User general = User.builder()
+                .id(1)
+                .username("user01")
+                .nickname("구닉네임")
+                .password("hashedPw")
+                .nicknameUpdatedAt(null)
+                .build();
+        when(userRepository.findById(1)).thenReturn(Optional.of(general));
+        when(encoder.matches("wrongPw", "hashedPw")).thenReturn(false);
+
+        // 현재 비밀번호 불일치 거부
+        assertThatThrownBy(() -> userService.updateNickname(1, "새닉네임", "wrongPw"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 비밀번호가 일치하지 않습니다.");
+
+        // 최초 변경 성공 및 nicknameUpdatedAt 기록
+        when(encoder.matches("rightPw", "hashedPw")).thenReturn(true);
+        when(userRepository.existsByNicknameAndIdNot("새닉네임", 1)).thenReturn(false);
+        User updated = userService.updateNickname(1, "새닉네임", "rightPw");
+        assertThat(updated.getNickname()).isEqualTo("새닉네임");
+        assertThat(updated.getNicknameUpdatedAt()).isNotNull();
+        assertThat(updated.canChangeNicknameNow()).isFalse();
+
+        // 6개월 이내 재변경 차단
+        assertThatThrownBy(() -> userService.updateNickname(1, "또바꿀닉", "rightPw"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("닉네임은 6개월에 한 번만 변경할 수 있습니다.");
+
+        // 6개월 경과 후에는 다시 변경 허용
+        updated.setNicknameUpdatedAt(Timestamp.valueOf(LocalDateTime.now().minusMonths(7)));
+        when(userRepository.existsByNicknameAndIdNot("칠개월후", 1)).thenReturn(false);
+        User after6Months = userService.updateNickname(1, "칠개월후", "rightPw");
+        assertThat(after6Months.getNickname()).isEqualTo("칠개월후");
+    }
+
+    @Test
+    void 이메일_변경은_비밀번호_불일치_소셜계정_타인중복을_거부하고_정상시_변경한다() {
+        User kakao = User.builder().id(2).username("kakao_1").oauth("kakao").email("k@kakao.local").build();
+        when(userRepository.findById(2)).thenReturn(Optional.of(kakao));
+        assertThatThrownBy(() -> userService.changeEmail(2, "any", "new@test.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("소셜 로그인 회원은 이메일을 변경할 수 없습니다.");
+
+        User general = User.builder().id(1).username("user01").password("hashedPw").email("old@test.com").build();
+        when(userRepository.findById(1)).thenReturn(Optional.of(general));
+        when(encoder.matches("wrongPw", "hashedPw")).thenReturn(false);
+        assertThatThrownBy(() -> userService.changeEmail(1, "wrongPw", "new@test.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 비밀번호가 일치하지 않습니다.");
+
+        when(encoder.matches("rightPw", "hashedPw")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("dup@test.com", 1)).thenReturn(true);
+        assertThatThrownBy(() -> userService.changeEmail(1, "rightPw", "dup@test.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이미 사용 중인 이메일입니다.");
+
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("fresh@test.com", 1)).thenReturn(false);
+        User changed = userService.changeEmail(1, "rightPw", "FRESH@test.com");
+        assertThat(changed.getEmail()).isEqualTo("fresh@test.com");
     }
 }

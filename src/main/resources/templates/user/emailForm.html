@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<div th:replace="~{layout/header :: nav}"></div>
+
+<div class="container" style="max-width: 600px;">
+    <div class="cocomi-login-card mx-auto">
+        <div class="text-center mb-4">
+            <span class="cocomi-auth-mark darkreader-ignore mb-2" data-darkreader-ignore="true" role="img" aria-label="COCOmi"></span>
+            <h3 class="font-weight-bold mb-1">이메일 변경</h3>
+            <p class="text-muted small mb-0">안전한 변경을 위해 4단계 본인 확인 절차를 진행합니다</p>
+        </div>
+
+        <!-- 4단계 진행 배지 -->
+        <div class="d-flex justify-content-between text-center small mb-4" style="gap: 4px;">
+            <span id="step-badge-1" class="badge badge-primary flex-fill py-2">1. 본인확인</span>
+            <span id="step-badge-2" class="badge badge-light border text-muted flex-fill py-2">2. 현재 이메일</span>
+            <span id="step-badge-3" class="badge badge-light border text-muted flex-fill py-2">3. 새 이메일</span>
+            <span id="step-badge-4" class="badge badge-light border text-muted flex-fill py-2">4. 새 이메일 인증</span>
+        </div>
+
+        <form novalidate>
+            <!-- STEP 1: 본인 확인 (현재 비밀번호 입력) -->
+            <div id="email-step-1" class="border rounded p-3 mb-3">
+                <h6 class="font-weight-bold mb-2">1. 본인확인 (현재 비밀번호)</h6>
+                <div class="input-group">
+                    <input type="password" class="form-control" id="email-change-current-pw"
+                           placeholder="현재 비밀번호를 입력하세요">
+                    <div class="input-group-append">
+                        <button type="button" id="btn-email-step1-next" class="btn btn-primary font-weight-bold">확인 (다음)</button>
+                    </div>
+                </div>
+                <small id="email-step1-status" class="form-text d-none"></small>
+            </div>
+
+            <!-- STEP 2: 현재 이메일 인증 -->
+            <div id="email-step-2" class="border rounded p-3 mb-3 d-none">
+                <h6 class="font-weight-bold mb-2">2. 현재 이메일 인증</h6>
+                <div class="form-group mb-2">
+                    <div class="input-group">
+                        <input type="email" class="form-control" id="current-email-display"
+                               th:value="${#authentication.principal.user.email}" readonly>
+                        <div class="input-group-append">
+                            <button type="button" id="btn-current-email-send" class="btn btn-outline-primary font-weight-bold">인증번호 발송</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group mb-1 d-none" id="current-email-code-group">
+                    <div class="input-group">
+                        <input type="text" class="form-control" maxlength="6" id="current-email-code"
+                               placeholder="현재 이메일로 받은 6자리 인증번호">
+                        <div class="input-group-append">
+                            <button type="button" id="btn-current-email-verify" class="btn btn-outline-secondary font-weight-bold">인증 확인</button>
+                        </div>
+                    </div>
+                </div>
+                <small id="current-email-verify-status" class="form-text d-none"></small>
+            </div>
+
+            <!-- STEP 3: 새 이메일 입력 -->
+            <div id="email-step-3" class="border rounded p-3 mb-3 d-none">
+                <h6 class="font-weight-bold mb-2">3. 새 이메일 입력</h6>
+                <div class="input-group">
+                    <input type="email" class="form-control" id="new-email-input"
+                           placeholder="변경할 새 이메일 주소를 입력하세요">
+                    <div class="input-group-append">
+                        <button type="button" id="btn-new-email-send" class="btn btn-outline-primary font-weight-bold">이메일 확인</button>
+                    </div>
+                </div>
+                <small id="new-email-verify-status" class="form-text d-none"></small>
+            </div>
+
+            <!-- STEP 4: 새 이메일 인증 & 변경 완료 -->
+            <div id="email-step-4" class="border rounded p-3 mb-4 d-none">
+                <h6 class="font-weight-bold mb-2">4. 새 이메일 인증</h6>
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control" maxlength="6" id="new-email-code"
+                           placeholder="새 이메일로 받은 6자리 인증번호">
+                    <div class="input-group-append">
+                        <button type="button" id="btn-new-email-verify" class="btn btn-outline-secondary font-weight-bold">인증 확인</button>
+                    </div>
+                </div>
+                <button type="button" id="btn-email-change-submit"
+                        class="btn btn-primary btn-block font-weight-bold" disabled>
+                    이메일 변경 완료
+                </button>
+            </div>
+
+            <div class="text-center">
+                <a th:href="@{/user/editForm}" class="btn btn-secondary">돌아가기</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:src="@{/js/user.js}"></script>
+<div th:replace="~{layout/footer :: footer}"></div>
+</body>
+</html>
