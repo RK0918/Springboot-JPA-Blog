@@ -3,9 +3,11 @@ package com.example.my_blog.controller.api;
 import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.dto.PasswordChangeRequestDto;
 import com.example.my_blog.dto.ResponseDto;
+import com.example.my_blog.dto.UserJoinRequestDto;
 import com.example.my_blog.dto.UserWithdrawRequestDto;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
+import com.example.my_blog.service.EmailVerificationService;
 import com.example.my_blog.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,16 +29,23 @@ import org.springframework.web.bind.annotation.*;
 public class UserApiController {
 
     private final UserService userService;
+    private final EmailVerificationService emailVerificationService;
     private final SecurityContextRepository securityContextRepository;
 
     @PostMapping("/auth/joinProc")
-    public ResponseDto<Integer> save(@RequestBody User user) {
+    public ResponseDto<Integer> save(@RequestBody UserJoinRequestDto dto) {
         log.debug("User registration requested");
 
-        // 일반 회원가입 API에서는 소셜 로그인 위변조를 막기 위해 oauth를 강제로 null 고정
-        user.setOauth(null);
-        user.setRole(RoleType.USER);
-        userService.register(user);
+        // 일반 회원가입 API에서는 소셜 로그인 위변조를 막기 위해 oauth를 강제로 null 고정하고 이메일 인증 필수 검증
+        User user = User.builder()
+                .username(dto.getUsername())
+                .password(dto.getPassword())
+                .email(dto.getEmail())
+                .nickname(dto.getNickname())
+                .oauth(null)
+                .role(RoleType.USER)
+                .build();
+        emailVerificationService.registerWithVerifiedEmail(user, dto.getVerificationCode());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 

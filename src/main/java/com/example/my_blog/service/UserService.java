@@ -31,6 +31,8 @@ public class UserService {
     public static final int MAX_NICKNAME_UNITS = 16;
     // 한글 초성·모음 단독 입력(ㄱ~ㅎ, ㅏ~ㅣ 등 자모) 차단
     private static final Pattern HANGUL_JAMO_PATTERN = Pattern.compile("[\\u3131-\\u318E\\u1100-\\u11FF]");
+    // 연속 로그인 실패 잠금 임계치
+    public static final int MAX_LOGIN_FAILURES = 10;
 
     private final BoardRepository boardRepository;
     private final BoardLikeRepository boardLikeRepository;
@@ -125,6 +127,67 @@ public class UserService {
 
         persistance.setPassword(encoder.encode(newPassword));
         return persistance;
+    }
+
+    /**
+     * 일반 계정 로그인 실패 시 누적 횟수를 증가시키고 10회 이상이면 계정을 잠근다.
+     * 존재하지 않는 계정이나 소셜 계정은 -1을 반환해 계정 존재 여부 노출을 피한다.
+     */
+    @Transactional
+    public int recordLoginFailure(String username) {
+        if (username == null || username.isBlank()) {
+            return -1;
+        }
+        User user = userRepository.findByUsername(username.trim()).orElse(null);
+        if (user == null || (user.getOauth() != null && !user.getOauth().isEmpty())) {
+            return -1;
+        }
+        int nextAttempts = user.getFailedLoginAttempts() + 1;
+        user.setFailedLoginAttempts(nextAttempts);
+        if (nextAttempts >= MAX_LOGIN_FAILURES) {
+            user.setAccountLocked(true);
+        }
+        return nextAttempts;
+    }
+
+    @Transactional
+    public void resetLoginFailures(String username) {
+        if (username == null || username.isBlank()) {
+            return;
+        }
+        userRepository.findByUsername(username.trim()).ifPresent(user -> {
+            if (user.getFailedLoginAttempts() > 0 || user.isAccountLocked()) {
+                user.setFailedLoginAttempts(0);
+                user.setAccountLocked(false);
+            }
+        });
+    }
+
+    @Transactional
+    public void resetPasswordAndUnlock(String username, String email, String newPassword, String confirmPassword) {
+        String trimmedUsername = (username == null) ? "" : username.trim();
+        String trimmedEmail = (email == null) ? "" : email.trim();
+        if (trimmedUsername.isEmpty()) {
+            throw new IllegalArgumentException("아이디를 입력해주세요.");
+        }
+        User user = userRepository.findByUsername(trimmedUsername)
+                .orElseThrow(() -> new IllegalArgumentException("일치하는 회원 정보를 찾을 수 없습니다."));
+        if (user.getOauth() != null && !user.getOauth().isEmpty()) {
+            throw new IllegalArgumentException("소셜 로그인 회원은 비밀번호를 재설정할 수 없습니다.");
+        }
+        if (user.getEmail() == null || !user.getEmail().trim().equalsIgnoreCase(trimmedEmail)) {
+            throw new IllegalArgumentException("가입 시 등록한 이메일과 일치하지 않습니다.");
+        }
+        if (newPassword == null || newPassword.isBlank() || newPassword.length() < 8) {
+            throw new IllegalArgumentException("새 비밀번호는 8자 이상 입력해주세요.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("새 비밀번호가 일치하지 않습니다.");
+        }
+
+        user.setPassword(encoder.encode(newPassword));
+        user.setFailedLoginAttempts(0);
+        user.setAccountLocked(false);
     }
 
     @Transactional

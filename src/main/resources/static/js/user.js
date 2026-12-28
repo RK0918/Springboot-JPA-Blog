@@ -12,9 +12,32 @@ function getNicknameUnits(value) {
 }
 
 let index = {
+    signupEmailVerified: false,
+    resetEmailVerified: false,
+
     init: function() {
         $("#btn-save").on("click", ()=> {
             this.save();
+        });
+
+        $("#btn-email-send").on("click", () => {
+            this.sendVerificationEmail("SIGNUP");
+        });
+
+        $("#btn-email-verify").on("click", () => {
+            this.verifyEmailCode("SIGNUP");
+        });
+
+        $("#btn-reset-email-send").on("click", () => {
+            this.sendVerificationEmail("RESET_PASSWORD");
+        });
+
+        $("#btn-reset-email-verify").on("click", () => {
+            this.verifyEmailCode("RESET_PASSWORD");
+        });
+
+        $("#btn-reset-password").on("click", () => {
+            this.resetPassword();
         });
 
         $("#btn-update").on("click", ()=> {
@@ -33,8 +56,18 @@ let index = {
         if ($("#btn-save").length > 0) {
             $("#username").on("input", () => this.validateUsername());
             $("#password").on("input", () => this.validatePassword());
-            $("#email").on("input", () => this.validateEmail());
+            $("#email").on("input", () => {
+                this.signupEmailVerified = false;
+                $("#email-verify-status").addClass("d-none").text("");
+                this.validateEmail();
+            });
             $("#nickname").on("input", () => this.validateNickname(false));
+        }
+        if ($("#btn-reset-password").length > 0) {
+            $("#reset-email").on("input", () => {
+                this.resetEmailVerified = false;
+                $("#reset-verify-status").addClass("d-none").text("");
+            });
         }
         if ($("#btn-update").length > 0) {
             $("#nickname").on("input", () => this.validateNickname(true));
@@ -78,10 +111,9 @@ let index = {
     validateEmail: function() {
         let email = ($("#email").val() || "").trim();
         let $warn = $("#email-warning");
-        // 이메일은 선택 항목이므로 공란이면 정상 통과
         if (!email) {
-            $warn.addClass("d-none");
-            return true;
+            $warn.text("이메일을 입력해주세요.").removeClass("d-none");
+            return false;
         }
         if (!EMAIL_REGEX.test(email)) {
             $warn.text("형식에 맞지 않습니다").removeClass("d-none");
@@ -89,6 +121,130 @@ let index = {
         }
         $warn.addClass("d-none");
         return true;
+    },
+
+    sendVerificationEmail: function(purpose) {
+        let isReset = (purpose === "RESET_PASSWORD");
+        let email = ($(isReset ? "#reset-email" : "#email").val() || "").trim();
+        let username = isReset ? ($("#reset-username").val() || "").trim() : null;
+        let $btn = $(isReset ? "#btn-reset-email-send" : "#btn-email-send");
+        let $status = $(isReset ? "#reset-verify-status" : "#email-verify-status");
+
+        if (isReset && !username) {
+            alert("아이디를 먼저 입력해주세요.");
+            return;
+        }
+        if (!email || !EMAIL_REGEX.test(email)) {
+            alert("올바른 이메일 주소를 입력해주세요.");
+            return;
+        }
+
+        $btn.prop("disabled", true).text("발송 중...");
+        $.ajax({
+            type: "POST",
+            url: "/api/auth/email/send",
+            data: JSON.stringify({ email: email, purpose: purpose, username: username }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done((resp) => {
+            if (isReset) {
+                this.resetEmailVerified = false;
+            } else {
+                this.signupEmailVerified = false;
+            }
+            $status.removeClass("d-none text-danger text-success").addClass("text-primary")
+                .text((resp && resp.data) ? resp.data : "인증번호가 발송되었습니다.");
+        }).fail((xhr) => {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "인증번호 발송에 실패했습니다.";
+            $status.removeClass("d-none text-primary text-success").addClass("text-danger").text(msg);
+        }).always(() => {
+            $btn.prop("disabled", false).text("인증번호 발송");
+        });
+    },
+
+    verifyEmailCode: function(purpose) {
+        let isReset = (purpose === "RESET_PASSWORD");
+        let email = ($(isReset ? "#reset-email" : "#email").val() || "").trim();
+        let code = ($(isReset ? "#reset-code" : "#email-code").val() || "").trim();
+        let $status = $(isReset ? "#reset-verify-status" : "#email-verify-status");
+
+        if (!email || !EMAIL_REGEX.test(email)) {
+            alert("올바른 이메일 주소를 입력해주세요.");
+            return;
+        }
+        if (!code) {
+            $status.removeClass("d-none text-primary text-success").addClass("text-danger").text("인증번호를 입력해주세요.");
+            return;
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "/api/auth/email/verify",
+            data: JSON.stringify({ email: email, purpose: purpose, code: code }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done((resp) => {
+            if (isReset) {
+                this.resetEmailVerified = true;
+            } else {
+                this.signupEmailVerified = true;
+            }
+            $status.removeClass("d-none text-primary text-danger").addClass("text-success")
+                .text((resp && resp.data) ? resp.data : "이메일 인증이 완료되었습니다.");
+        }).fail((xhr) => {
+            if (isReset) {
+                this.resetEmailVerified = false;
+            } else {
+                this.signupEmailVerified = false;
+            }
+            let msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "인증번호 확인에 실패했습니다.";
+            $status.removeClass("d-none text-primary text-success").addClass("text-danger").text(msg);
+        });
+    },
+
+    resetPassword: function() {
+        let username = ($("#reset-username").val() || "").trim();
+        let email = ($("#reset-email").val() || "").trim();
+        let code = ($("#reset-code").val() || "").trim();
+        let newPassword = $("#reset-new-password").val() || "";
+        let confirmPassword = $("#reset-confirm-password").val() || "";
+
+        if (!username) {
+            alert("아이디를 입력해주세요.");
+            return;
+        }
+        if (!this.resetEmailVerified || !code) {
+            alert("이메일 인증 확인을 먼저 완료해주세요.");
+            return;
+        }
+        if (newPassword.length < 8) {
+            alert("새 비밀번호는 8자 이상 입력해주세요.");
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            alert("새 비밀번호가 일치하지 않습니다.");
+            return;
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "/api/auth/password/reset",
+            data: JSON.stringify({
+                username: username,
+                email: email,
+                code: code,
+                newPassword: newPassword,
+                confirmPassword: confirmPassword
+            }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).done((resp) => {
+            alert((resp && resp.data) ? resp.data : "비밀번호가 변경되었습니다.");
+            location.href = "/auth/loginForm";
+        }).fail((xhr) => {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "비밀번호 재설정에 실패했습니다.";
+            alert(msg);
+        });
     },
 
     validateNickname: function(isUpdate) {
@@ -125,12 +281,18 @@ let index = {
         if (!validId || !validPw || !validEmail || !validNick) {
             return;
         }
+        if (!this.signupEmailVerified) {
+            $("#email-verify-status").removeClass("d-none text-primary text-success").addClass("text-danger")
+                .text("이메일 인증 확인을 먼저 완료해주세요.");
+            return;
+        }
 
         let data = {
             username : ($("#username").val() || "").trim(),
             nickname : $("#nickname").val(),
             password : $("#password").val(),
-            email : ($("#email").val() || "").trim()
+            email : ($("#email").val() || "").trim(),
+            verificationCode : ($("#email-code").val() || "").trim()
         };
 
         $.ajax({

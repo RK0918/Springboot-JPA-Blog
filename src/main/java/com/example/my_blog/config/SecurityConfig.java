@@ -1,7 +1,8 @@
 package com.example.my_blog.config;
 
-import com.example.my_blog.config.auth.PrincipalDetailService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.my_blog.config.auth.LoginFailureHandler;
+import com.example.my_blog.config.auth.LoginSuccessHandler;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -38,8 +39,13 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(
             HttpSecurity http,
-            SecurityContextRepository securityContextRepository
+            SecurityContextRepository securityContextRepository,
+            ObjectProvider<LoginSuccessHandler> loginSuccessHandlerProvider,
+            ObjectProvider<LoginFailureHandler> loginFailureHandlerProvider
     ) throws Exception {
+
+        LoginSuccessHandler loginSuccessHandler = loginSuccessHandlerProvider.getIfAvailable();
+        LoginFailureHandler loginFailureHandler = loginFailureHandlerProvider.getIfAvailable();
 
         http
                 .csrf(csrf -> csrf.disable())
@@ -47,7 +53,7 @@ public class SecurityConfig {
                         .securityContextRepository(securityContextRepository)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/auth/**", "/api/auth/**").permitAll()
                         .requestMatchers("/", "/boards").permitAll()
                         .requestMatchers("/js/**", "/css/**", "/image/**", "/dummy/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
@@ -58,11 +64,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/board/*", "/board/category/*", "/board/category/*/popular").permitAll()
                         .anyRequest().authenticated()
                 )
-                .formLogin(form -> form
-                        .loginPage("/auth/loginForm")
-                        .loginProcessingUrl("/auth/loginProc")
-                        .defaultSuccessUrl("/")
-                );
+                .formLogin(form -> {
+                    form.loginPage("/auth/loginForm")
+                            .loginProcessingUrl("/auth/loginProc")
+                            .defaultSuccessUrl("/");
+                    if (loginSuccessHandler != null) {
+                        form.successHandler(loginSuccessHandler);
+                    }
+                    if (loginFailureHandler != null) {
+                        form.failureHandler(loginFailureHandler);
+                    }
+                });
 
         return http.build();
     }

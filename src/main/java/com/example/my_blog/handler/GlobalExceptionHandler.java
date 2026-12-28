@@ -23,6 +23,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(value = Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ResponseDto<String> handleArgumentException(Exception e) {
         return new ResponseDto<String>(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),

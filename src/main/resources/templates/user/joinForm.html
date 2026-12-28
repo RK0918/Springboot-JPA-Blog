@@ -26,9 +26,24 @@
             </div>
 
             <div class="form-group">
-                <label for="email" class="font-weight-bold">Email address <span class="text-muted font-weight-normal">(선택)</span></label>
-                <input type="email" class="form-control form-control-lg" placeholder="example@domain.com" id="email">
+                <label for="email" class="font-weight-bold">Email address <span class="text-primary font-weight-normal small">(인증 필수)</span></label>
+                <div class="input-group">
+                    <input type="email" class="form-control form-control-lg" placeholder="example@domain.com" id="email">
+                    <div class="input-group-append">
+                        <button type="button" id="btn-email-send" class="btn btn-outline-primary font-weight-bold">인증번호 발송</button>
+                    </div>
+                </div>
                 <small id="email-warning" class="form-text cocomi-email-warn d-none">형식에 맞지 않습니다</small>
+            </div>
+
+            <div class="form-group" id="email-verify-group">
+                <div class="input-group">
+                    <input type="text" class="form-control form-control-lg" maxlength="6" placeholder="이메일로 받은 6자리 인증번호" id="email-code">
+                    <div class="input-group-append">
+                        <button type="button" id="btn-email-verify" class="btn btn-outline-secondary font-weight-bold">인증 확인</button>
+                    </div>
+                </div>
+                <small id="email-verify-status" class="form-text d-none"></small>
             </div>
 
             <div class="form-group mb-4">

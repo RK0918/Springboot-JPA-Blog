@@ -44,3 +44,8 @@ r2:
   secret-key: ${R2_SECRET_KEY:}
   bucket: ${R2_BUCKET:cocomi-media}
   public-url: ${R2_PUBLIC_URL:}
+
+# Resend 이메일 인증 발송 설정 (미설정 시에도 서버 기동 가능)
+resend:
+  api-key: ${RESEND_API_KEY:}
+  from: ${RESEND_FROM:COCOmi <noreply@cocomi.cloud>}

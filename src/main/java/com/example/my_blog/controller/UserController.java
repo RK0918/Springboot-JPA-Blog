@@ -62,6 +62,11 @@ public class UserController {
         return "user/loginForm";
     }
 
+    @GetMapping("/auth/resetPasswordForm")
+    public String resetPasswordForm() {
+        return "user/resetPasswordForm";
+    }
+
     @GetMapping("/auth/kakao/callback")
     public String kakaoCallback(
             @RequestParam(required = false) String code,

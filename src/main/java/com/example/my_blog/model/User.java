@@ -51,6 +51,13 @@ public class User {
 
     private String oauth; // kakao, google 등으로 로그인 했을시
 
+    // 연속 로그인 실패 횟수 (10회 도달 시 accountLocked = true로 로그인 차단)
+    @Column(nullable = false)
+    private int failedLoginAttempts;
+
+    @Column(nullable = false)
+    private boolean accountLocked;
+
     @CreationTimestamp // 시간이 자동입력
     private Timestamp createDate; // 회원 내용을 수정하는 updateDate도 필요하긴 한데 일단 이것만
     // 마찬가지로 id값과 동일하게 자동으로 입력되어 값을 비워놔도 자동으로 들어감

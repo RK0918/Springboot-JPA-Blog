@@ -75,10 +75,10 @@ public class PrincipalDetail implements UserDetails {
         return true;
     }
 
-    // 계정이 잠겨있지 않았는지 리턴 (true : 잠기지 않음)
+    // 계정이 잠겨있지 않았는지 리턴 (true : 잠기지 않음, 로그인 10회 실패 시 false -> LockedException)
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return !user.isAccountLocked();
     }
 
     // 비밀번호가 만료되지 않았는지 리턴 (true : 만료안됨)
