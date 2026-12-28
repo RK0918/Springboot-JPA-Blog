@@ -16,9 +16,26 @@
         </div>
 
         <div class="form-group">
-            <label for="email">Email address</label>
-            <input type="email" th:value="${#authentication.principal.user.email}"
-                   class="form-control" placeholder="등록된 이메일 없음" id="email" readonly>
+            <label for="email">Email address <span class="text-muted small">(새 이메일 변경 시 재인증 필요)</span></label>
+            <div class="input-group">
+                <input type="email" th:value="${#authentication.principal.user.email}"
+                       th:attr="data-original-email=${#authentication.principal.user.email}"
+                       class="form-control" placeholder="이메일을 입력하세요" id="email">
+                <div class="input-group-append">
+                    <button type="button" id="btn-update-email-send" class="btn btn-outline-primary font-weight-bold d-none">이메일 확인</button>
+                </div>
+            </div>
+            <small id="email-warning" class="form-text cocomi-email-warn d-none">형식에 맞지 않습니다</small>
+            <small id="update-email-verify-status" class="form-text d-none"></small>
+        </div>
+
+        <div class="form-group d-none" id="update-email-verify-group">
+            <div class="input-group">
+                <input type="text" class="form-control" maxlength="6" placeholder="새 이메일로 받은 6자리 인증번호" id="update-email-code">
+                <div class="input-group-append">
+                    <button type="button" id="btn-update-email-verify" class="btn btn-outline-secondary font-weight-bold">인증 확인</button>
+                </div>
+            </div>
         </div>
 
         <!-- 일반·카카오 회원 모두 게시판에 표시될 닉네임을 자유롭게 수정 가능 -->

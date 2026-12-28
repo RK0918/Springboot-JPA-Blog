@@ -22,6 +22,7 @@ public class EmailVerificationService {
 
     public static final String PURPOSE_SIGNUP = "SIGNUP";
     public static final String PURPOSE_RESET_PASSWORD = "RESET_PASSWORD";
+    public static final String PURPOSE_CHANGE_EMAIL = "CHANGE_EMAIL";
 
     private static final int CODE_TTL_MINUTES = 5;
     private static final long RESEND_COOLDOWN_SECONDS = 60L;
@@ -40,7 +41,7 @@ public class EmailVerificationService {
         String email = normalizeEmail(rawEmail);
         String purpose = normalizePurpose(rawPurpose);
 
-        if (PURPOSE_SIGNUP.equals(purpose)) {
+        if (PURPOSE_SIGNUP.equals(purpose) || PURPOSE_CHANGE_EMAIL.equals(purpose)) {
             if (userRepository.existsByEmailIgnoreCase(email)) {
                 throw new IllegalArgumentException("이미 가입된 이메일입니다.");
             }
@@ -173,6 +174,22 @@ public class EmailVerificationService {
         userService.resetPasswordAndUnlock(username, email, newPassword, confirmPassword);
     }
 
+    /**
+     * 회원정보 수정 시 새 이메일로 변경하는 경우에만 CHANGE_EMAIL 인증 코드를 소비하고 프로필을 갱신한다.
+     * 닉네임만 수정(이메일 미변경)할 때는 인증 없이 즉시 반영된다.
+     */
+    @Transactional
+    public User updateProfileWithEmailCheck(User user, String currentEmail, String verificationCode) {
+        String requestedEmail = (user.getEmail() == null) ? "" : user.getEmail().trim().toLowerCase(Locale.ROOT);
+        String originEmail = (currentEmail == null) ? "" : currentEmail.trim().toLowerCase(Locale.ROOT);
+        boolean emailChanged = !requestedEmail.isEmpty() && !requestedEmail.equals(originEmail);
+
+        if (emailChanged) {
+            consumeVerifiedCode(requestedEmail, PURPOSE_CHANGE_EMAIL, verificationCode);
+        }
+        return userService.updateProfile(user);
+    }
+
     private String normalizeEmail(String rawEmail) {
         String email = (rawEmail == null) ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
         if (email.isEmpty() || !EMAIL_PATTERN.matcher(email).matches()) {
@@ -182,7 +199,9 @@ public class EmailVerificationService {
     }
 
     private String normalizePurpose(String rawPurpose) {
-        if (PURPOSE_SIGNUP.equals(rawPurpose) || PURPOSE_RESET_PASSWORD.equals(rawPurpose)) {
+        if (PURPOSE_SIGNUP.equals(rawPurpose)
+                || PURPOSE_RESET_PASSWORD.equals(rawPurpose)
+                || PURPOSE_CHANGE_EMAIL.equals(rawPurpose)) {
             return rawPurpose;
         }
         throw new IllegalArgumentException("지원하지 않는 인증 요청입니다.");

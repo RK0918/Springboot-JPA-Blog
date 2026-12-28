@@ -14,4 +14,5 @@ public class UserJoinRequestDto {
     private String email;
     private String nickname;
     private String verificationCode;
+    private boolean privacyAgreed;
 }

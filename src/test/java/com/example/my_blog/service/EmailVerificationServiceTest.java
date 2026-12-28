@@ -202,4 +202,38 @@ class EmailVerificationServiceTest {
                 .hasMessage("인증번호 확인을 먼저 완료해주세요.");
         verify(userService, never()).resetPasswordAndUnlock(any(), any(), any(), any());
     }
+
+    @Test
+    void 회원수정시_이메일을_바꾸지않으면_인증없이_수정되고_새이메일로_변경시에는_인증코드가_필수다() {
+        User sameEmailReq = User.builder().id(1).nickname("새닉").email("old@test.com").build();
+        when(userService.updateProfile(sameEmailReq)).thenReturn(sameEmailReq);
+
+        emailVerificationService.updateProfileWithEmailCheck(sameEmailReq, "old@test.com", null);
+        verify(userService, times(1)).updateProfile(sameEmailReq);
+        verify(emailVerificationRepository, never()).findTop1ByEmailAndPurposeOrderByIdDesc(any(), eq("CHANGE_EMAIL"));
+
+        // 새 이메일로 변경 시 인증 코드 누락 차단
+        User changeReq = User.builder().id(1).nickname("새닉").email("new@test.com").build();
+        assertThatThrownBy(() -> emailVerificationService.updateProfileWithEmailCheck(changeReq, "old@test.com", ""))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이메일 인증을 먼저 완료해주세요.");
+        verify(userService, never()).updateProfile(changeReq);
+
+        // 인증 완료된 CHANGE_EMAIL 코드가 있으면 소비 후 프로필 수정 성공
+        EmailVerification verifiedChange = EmailVerification.builder()
+                .email("new@test.com")
+                .purpose("CHANGE_EMAIL")
+                .codeHash(encoder.encode("777888"))
+                .verified(true)
+                .consumed(false)
+                .expiresAt(Timestamp.from(Instant.now().plus(5, ChronoUnit.MINUTES)))
+                .build();
+        when(emailVerificationRepository.findTop1ByEmailAndPurposeOrderByIdDesc("new@test.com", "CHANGE_EMAIL"))
+                .thenReturn(Optional.of(verifiedChange));
+        when(userService.updateProfile(changeReq)).thenReturn(changeReq);
+
+        emailVerificationService.updateProfileWithEmailCheck(changeReq, "old@test.com", "777888");
+        assertThat(verifiedChange.isConsumed()).isTrue();
+        verify(userService, times(1)).updateProfile(changeReq);
+    }
 }

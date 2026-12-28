@@ -265,6 +265,19 @@ class UserNicknameAndUpdateTest {
     }
 
     @Test
+    void 아이디_중복확인은_형식불일치나_중복이면_false_사용가능하면_true를_반환한다() {
+        assertThat(userService.isUsernameAvailable("ab1")).isFalse();
+        assertThat(userService.isUsernameAvailable("abcdef")).isFalse();
+        verify(userRepository, never()).existsByUsername(anyString());
+
+        when(userRepository.existsByUsername("ti0918")).thenReturn(true);
+        assertThat(userService.isUsernameAvailable("ti0918")).isFalse();
+
+        when(userRepository.existsByUsername("fresh01")).thenReturn(false);
+        assertThat(userService.isUsernameAvailable(" fresh01 ")).isTrue();
+    }
+
+    @Test
     void 카카오_신규가입_기본닉네임은_실명대신_익명_코코미_형식으로_생성되며_중복시_전체ID로_회피한다() {
         when(userRepository.existsByNickname("코코미_5678")).thenReturn(false);
         assertThat(userService.generateKakaoDefaultNickname("12345678")).isEqualTo("코코미_5678");

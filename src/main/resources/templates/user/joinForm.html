@@ -53,11 +53,35 @@
                 </div>
             </div>
 
-            <div class="form-group mb-4">
+            <div class="form-group mb-3">
                 <label for="nickname" class="font-weight-bold">닉네임 <span class="text-muted font-weight-normal">(활동명)</span></label>
                 <input type="text" class="form-control form-control-lg" maxlength="16"
                        placeholder="한글 8자 · 영문 16자 이내 (미입력 시 아이디 사용)" id="nickname">
                 <small id="nickname-error" class="form-text text-danger d-none"></small>
+            </div>
+
+            <div class="border rounded p-3 mb-4 bg-light">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="custom-control custom-checkbox">
+                        <input type="checkbox" class="custom-control-input" id="privacy-consent">
+                        <label class="custom-control-label small font-weight-bold" for="privacy-consent">
+                            <span class="text-primary">[필수]</span> 개인정보 수집·이용에 동의합니다.
+                        </label>
+                    </div>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-muted"
+                            data-toggle="collapse" data-target="#privacy-consent-detail"
+                            aria-expanded="false" aria-controls="privacy-consent-detail">
+                        내용 보기
+                    </button>
+                </div>
+
+                <div class="collapse mt-2 pt-2 border-top small text-muted" id="privacy-consent-detail">
+                    <p class="mb-1"><strong>1. 수집 항목</strong>: 아이디, 비밀번호(암호화 저장), 이메일 주소, 닉네임</p>
+                    <p class="mb-1"><strong>2. 수집·이용 목적</strong>: 회원 식별, 이메일 본인 확인, 비밀번호 재설정·계정 잠금 해제, 커뮤니티(게시글·댓글·알림) 서비스 제공</p>
+                    <p class="mb-1"><strong>3. 보유 및 이용 기간</strong>: <strong>회원 탈퇴 시 즉시 파기</strong> (단, 탈퇴 후 작성한 게시글·댓글은 작성자 식별 정보를 제거한 '탈퇴한 유저' 상태로 보관)</p>
+                    <p class="mb-0"><strong>4. 동의 거부 권리</strong>: 개인정보 수집·이용 동의를 거부할 수 있으나, 거부 시 회원가입 및 서비스 이용이 제한됩니다.</p>
+                </div>
+                <small id="privacy-consent-error" class="form-text text-danger d-none mt-1"></small>
             </div>
 
             <button type="button" id="btn-save" class="btn btn-primary btn-lg btn-block font-weight-bold mb-3 cocomi-login-btn">회원가입 완료</button>

@@ -35,8 +35,14 @@ public class ResendEmailService {
             throw new IllegalArgumentException("이메일 발송 설정(RESEND_API_KEY)이 아직 구성되지 않았습니다.");
         }
 
-        boolean isReset = EmailVerificationService.PURPOSE_RESET_PASSWORD.equals(purpose);
-        String title = isReset ? "비밀번호 재설정 및 계정 잠금 해제" : "회원가입 이메일 인증";
+        String title;
+        if (EmailVerificationService.PURPOSE_RESET_PASSWORD.equals(purpose)) {
+            title = "비밀번호 재설정 및 계정 잠금 해제";
+        } else if (EmailVerificationService.PURPOSE_CHANGE_EMAIL.equals(purpose)) {
+            title = "이메일 주소 변경 인증";
+        } else {
+            title = "회원가입 이메일 인증";
+        }
         String subject = "[COCOmi] " + title + " 인증번호 안내";
         String html = "<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #dbeafe; border-radius: 12px;\">"
                 + "<h2 style=\"color: #1d4ed8; margin: 0 0 12px;\">COCOmi " + title + "</h2>"

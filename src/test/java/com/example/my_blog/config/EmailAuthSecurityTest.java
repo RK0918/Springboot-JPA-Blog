@@ -1,8 +1,11 @@
 package com.example.my_blog.config;
 
+import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.controller.UserController;
 import com.example.my_blog.controller.api.EmailAuthApiController;
 import com.example.my_blog.controller.api.UserApiController;
+import com.example.my_blog.model.RoleType;
+import com.example.my_blog.model.User;
 import com.example.my_blog.service.EmailVerificationService;
 import com.example.my_blog.service.UserService;
 import org.hamcrest.Matchers;
@@ -12,6 +15,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -95,20 +103,28 @@ class EmailAuthSecurityTest {
     }
 
     @Test
-    void 회원가입_화면은_인증번호영역을_초기숨김으로_렌더링하고_비밀번호확인_불일치시_가입을_차단한다() throws Exception {
+    void 회원가입_화면은_인증번호영역_초기숨김과_개인정보동의를_렌더링하고_비밀번호확인_동의누락_409충돌을_처리한다() throws Exception {
         mockMvc.perform(get("/auth/joinForm"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("user/joinForm"))
                 .andExpect(content().string(Matchers.containsString("id=\"password-confirm\"")))
                 .andExpect(content().string(Matchers.containsString("이메일 확인")))
-                .andExpect(content().string(Matchers.containsString("class=\"form-group d-none\" id=\"email-verify-group\"")));
+                .andExpect(content().string(Matchers.containsString("class=\"form-group d-none\" id=\"email-verify-group\"")))
+                .andExpect(content().string(Matchers.containsString("id=\"privacy-consent\"")));
 
         mockMvc.perform(post("/auth/joinProc")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"diff1234\",\"email\":\"a@test.com\",\"verificationCode\":\"123456\"}"))
+                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"diff1234\",\"email\":\"a@test.com\",\"verificationCode\":\"123456\",\"privacyAgreed\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.data").value("비밀번호가 일치하지 않습니다."));
+
+        mockMvc.perform(post("/auth/joinProc")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"pass1234\",\"email\":\"a@test.com\",\"verificationCode\":\"123456\",\"privacyAgreed\":false}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.data").value("개인정보 수집·이용에 동의해주세요."));
         verify(emailVerificationService, never()).registerWithVerifiedEmail(any(), any());
 
         // DB UNIQUE 제약 동시성 충돌(DataIntegrityViolationException) 시 내부 SQL 대신 409 Conflict 반환 검증
@@ -116,9 +132,45 @@ class EmailAuthSecurityTest {
                 .when(emailVerificationService).registerWithVerifiedEmail(any(), any());
         mockMvc.perform(post("/auth/joinProc")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"pass1234\",\"email\":\"dup@test.com\",\"verificationCode\":\"123456\"}"))
+                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"pass1234\",\"email\":\"dup@test.com\",\"verificationCode\":\"123456\",\"privacyAgreed\":true}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.data").value("이미 사용 중인 정보(아이디·이메일 등)입니다. 다시 확인해주세요."));
+    }
+
+    @Test
+    void 아이디_중복확인_API와_이메일변경_인증_권한검증이_정상_동작한다() throws Exception {
+        when(userService.isUsernameAvailable("ti0918")).thenReturn(false);
+        mockMvc.perform(get("/api/auth/check-username").param("username", "ti0918"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.available").value(false))
+                .andExpect(jsonPath("$.data.message").value("이미 존재하는 아이디입니다. 다른 아이디를 입력해주세요."));
+
+        when(userService.isUsernameAvailable("fresh01")).thenReturn(true);
+        mockMvc.perform(get("/api/auth/check-username").param("username", "fresh01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.available").value(true));
+
+        // 비로그인 사용자의 CHANGE_EMAIL 요청은 403 차단
+        mockMvc.perform(post("/api/auth/email/send")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@test.com\",\"purpose\":\"CHANGE_EMAIL\"}"))
+                .andExpect(status().isForbidden());
+
+        // 로그인 사용자가 현재 이메일과 동일한 주소로 변경 인증 요청 시 400 차단
+        User loginUser = User.builder().id(1).username("user01").email("me@test.com").role(RoleType.USER).build();
+        PrincipalDetail principal = new PrincipalDetail(loginUser);
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()))
+        );
+
+        mockMvc.perform(post("/api/auth/email/send")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ME@test.com\",\"purpose\":\"CHANGE_EMAIL\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data").value("현재 등록된 이메일과 동일합니다."));
     }
 }

@@ -12,8 +12,11 @@ function getNicknameUnits(value) {
 }
 
 let index = {
+    usernameAvailable: null,
+    usernameCheckTimer: null,
     signupEmailVerified: false,
     resetEmailVerified: false,
+    updateEmailVerified: false,
 
     init: function() {
         $("#btn-save").on("click", ()=> {
@@ -36,6 +39,14 @@ let index = {
             this.verifyEmailCode("RESET_PASSWORD");
         });
 
+        $("#btn-update-email-send").on("click", () => {
+            this.sendVerificationEmail("CHANGE_EMAIL");
+        });
+
+        $("#btn-update-email-verify").on("click", () => {
+            this.verifyEmailCode("CHANGE_EMAIL");
+        });
+
         $("#btn-reset-password").on("click", () => {
             this.resetPassword();
         });
@@ -54,7 +65,19 @@ let index = {
 
         // 회원가입·회원수정 입력 시 실시간 검증 피드백
         if ($("#btn-save").length > 0) {
-            $("#username").on("input", () => this.validateUsername());
+            $("#username").on("input", () => {
+                clearTimeout(this.usernameCheckTimer);
+                this.usernameAvailable = null;
+                if (this.validateUsername()) {
+                    this.usernameCheckTimer = setTimeout(() => this.checkUsernameDuplicate(), 300);
+                }
+            });
+            $("#username").on("blur", () => {
+                clearTimeout(this.usernameCheckTimer);
+                if (this.validateUsername() && this.usernameAvailable === null) {
+                    this.checkUsernameDuplicate();
+                }
+            });
             $("#password").on("input", () => {
                 this.validatePassword();
                 if ($("#password-confirm").val()) {
@@ -70,6 +93,7 @@ let index = {
                 this.validateEmail();
             });
             $("#nickname").on("input", () => this.validateNickname(false));
+            $("#privacy-consent").on("change", () => this.validatePrivacyConsent());
         }
         if ($("#btn-reset-password").length > 0) {
             $("#reset-email").on("input", () => {
@@ -79,6 +103,19 @@ let index = {
         }
         if ($("#btn-update").length > 0) {
             $("#nickname").on("input", () => this.validateNickname(true));
+            $("#email").on("input", () => {
+                this.updateEmailVerified = false;
+                $("#update-email-verify-group").addClass("d-none");
+                $("#update-email-code").val("");
+                $("#update-email-verify-status").addClass("d-none").text("");
+                if (this.isUpdateEmailChanged()) {
+                    $("#btn-update-email-send").removeClass("d-none");
+                    this.validateEmail();
+                } else {
+                    $("#btn-update-email-send").addClass("d-none");
+                    $("#email-warning").addClass("d-none");
+                }
+            });
         }
     },
 
@@ -86,19 +123,55 @@ let index = {
         let username = ($("#username").val() || "").trim();
         let $err = $("#username-error");
         if (!username) {
-            $err.text("아이디를 입력해주세요.").removeClass("d-none");
+            $err.removeClass("d-none text-success").addClass("text-danger").text("아이디를 입력해주세요.");
             return false;
         }
         if (username.length < 4) {
-            $err.text("아이디는 4자 이상 입력해주세요.").removeClass("d-none");
+            $err.removeClass("d-none text-success").addClass("text-danger").text("아이디는 4자 이상 입력해주세요.");
             return false;
         }
         if (!USERNAME_REGEX.test(username)) {
-            $err.text("아이디는 영문과 숫자를 조합해서 입력해주세요. (한글·특수문자 불가)").removeClass("d-none");
+            $err.removeClass("d-none text-success").addClass("text-danger")
+                .text("아이디는 영문과 숫자를 조합해서 입력해주세요. (한글·특수문자 불가)");
             return false;
         }
-        $err.addClass("d-none").text("");
+        $err.removeClass("text-success").addClass("d-none text-danger").text("");
         return true;
+    },
+
+    checkUsernameDuplicate: function() {
+        let username = ($("#username").val() || "").trim();
+        if (!USERNAME_REGEX.test(username)) {
+            return;
+        }
+        $.ajax({
+            type: "GET",
+            url: "/api/auth/check-username",
+            data: { username: username },
+            dataType: "json"
+        }).done((resp) => {
+            // 응답 도착 시점에 사용자가 입력값을 이미 바꿨다면 이전 응답 무시
+            if (($("#username").val() || "").trim() !== username) {
+                return;
+            }
+            let result = (resp && resp.data) ? resp.data : null;
+            let $err = $("#username-error");
+            if (result && result.available) {
+                this.usernameAvailable = true;
+                $err.removeClass("d-none text-danger").addClass("text-success")
+                    .text(result.message || "사용 가능한 아이디입니다.");
+            } else {
+                this.usernameAvailable = false;
+                $err.removeClass("d-none text-success").addClass("text-danger")
+                    .text((result && result.message) ? result.message : "이미 존재하는 아이디입니다. 다른 아이디를 입력해주세요.");
+            }
+        });
+    },
+
+    isUpdateEmailChanged: function() {
+        let original = ($("#email").attr("data-original-email") || "").trim().toLowerCase();
+        let current = ($("#email").val() || "").trim().toLowerCase();
+        return current !== original;
     },
 
     validatePassword: function() {
@@ -151,14 +224,54 @@ let index = {
         return true;
     },
 
-    sendVerificationEmail: function(purpose) {
-        let isReset = (purpose === "RESET_PASSWORD");
-        let email = ($(isReset ? "#reset-email" : "#email").val() || "").trim();
-        let username = isReset ? ($("#reset-username").val() || "").trim() : null;
-        let $btn = $(isReset ? "#btn-reset-email-send" : "#btn-email-send");
-        let $status = $(isReset ? "#reset-verify-status" : "#email-verify-status");
+    getEmailFlowConfig: function(purpose) {
+        if (purpose === "RESET_PASSWORD") {
+            return {
+                emailSel: "#reset-email",
+                codeSel: "#reset-code",
+                btnSel: "#btn-reset-email-send",
+                statusSel: "#reset-verify-status",
+                groupSel: null,
+                idleLabel: "인증번호 발송",
+                busyLabel: "발송 중...",
+                flag: "resetEmailVerified",
+                isReset: true
+            };
+        }
+        if (purpose === "CHANGE_EMAIL") {
+            return {
+                emailSel: "#email",
+                codeSel: "#update-email-code",
+                btnSel: "#btn-update-email-send",
+                statusSel: "#update-email-verify-status",
+                groupSel: "#update-email-verify-group",
+                idleLabel: "이메일 확인",
+                busyLabel: "확인 중...",
+                flag: "updateEmailVerified",
+                isReset: false
+            };
+        }
+        return {
+            emailSel: "#email",
+            codeSel: "#email-code",
+            btnSel: "#btn-email-send",
+            statusSel: "#email-verify-status",
+            groupSel: "#email-verify-group",
+            idleLabel: "이메일 확인",
+            busyLabel: "확인 중...",
+            flag: "signupEmailVerified",
+            isReset: false
+        };
+    },
 
-        if (isReset && !username) {
+    sendVerificationEmail: function(purpose) {
+        let cfg = this.getEmailFlowConfig(purpose);
+        let email = ($(cfg.emailSel).val() || "").trim();
+        let username = cfg.isReset ? ($("#reset-username").val() || "").trim() : null;
+        let $btn = $(cfg.btnSel);
+        let $status = $(cfg.statusSel);
+
+        if (cfg.isReset && !username) {
             alert("아이디를 먼저 입력해주세요.");
             return;
         }
@@ -167,7 +280,7 @@ let index = {
             return;
         }
 
-        $btn.prop("disabled", true).text(isReset ? "발송 중..." : "확인 중...");
+        $btn.prop("disabled", true).text(cfg.busyLabel);
         $.ajax({
             type: "POST",
             url: "/api/auth/email/send",
@@ -175,13 +288,11 @@ let index = {
             contentType: "application/json; charset=utf-8",
             dataType: "json"
         }).done((resp) => {
-            if (isReset) {
-                this.resetEmailVerified = false;
-            } else {
-                this.signupEmailVerified = false;
+            this[cfg.flag] = false;
+            if (cfg.groupSel) {
                 // 중복 체크 통과 + 인증번호 발송 성공 시에만 인증번호 입력 영역 노출
-                $("#email-verify-group").removeClass("d-none");
-                $("#email-code").focus();
+                $(cfg.groupSel).removeClass("d-none");
+                $(cfg.codeSel).focus();
             }
             $status.removeClass("d-none text-danger text-success").addClass("text-primary")
                 .text((resp && resp.data) ? resp.data : "인증번호가 발송되었습니다.");
@@ -189,15 +300,15 @@ let index = {
             let msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "인증번호 발송에 실패했습니다.";
             $status.removeClass("d-none text-primary text-success").addClass("text-danger").text(msg);
         }).always(() => {
-            $btn.prop("disabled", false).text(isReset ? "인증번호 발송" : "이메일 확인");
+            $btn.prop("disabled", false).text(cfg.idleLabel);
         });
     },
 
     verifyEmailCode: function(purpose) {
-        let isReset = (purpose === "RESET_PASSWORD");
-        let email = ($(isReset ? "#reset-email" : "#email").val() || "").trim();
-        let code = ($(isReset ? "#reset-code" : "#email-code").val() || "").trim();
-        let $status = $(isReset ? "#reset-verify-status" : "#email-verify-status");
+        let cfg = this.getEmailFlowConfig(purpose);
+        let email = ($(cfg.emailSel).val() || "").trim();
+        let code = ($(cfg.codeSel).val() || "").trim();
+        let $status = $(cfg.statusSel);
 
         if (!email || !EMAIL_REGEX.test(email)) {
             alert("올바른 이메일 주소를 입력해주세요.");
@@ -215,19 +326,11 @@ let index = {
             contentType: "application/json; charset=utf-8",
             dataType: "json"
         }).done((resp) => {
-            if (isReset) {
-                this.resetEmailVerified = true;
-            } else {
-                this.signupEmailVerified = true;
-            }
+            this[cfg.flag] = true;
             $status.removeClass("d-none text-primary text-danger").addClass("text-success")
                 .text((resp && resp.data) ? resp.data : "이메일 인증이 완료되었습니다.");
         }).fail((xhr) => {
-            if (isReset) {
-                this.resetEmailVerified = false;
-            } else {
-                this.signupEmailVerified = false;
-            }
+            this[cfg.flag] = false;
             let msg = (xhr.responseJSON && xhr.responseJSON.data) ? xhr.responseJSON.data : "인증번호 확인에 실패했습니다.";
             $status.removeClass("d-none text-primary text-success").addClass("text-danger").text(msg);
         });
@@ -304,13 +407,31 @@ let index = {
         return true;
     },
 
+    validatePrivacyConsent: function() {
+        let checked = $("#privacy-consent").is(":checked");
+        let $err = $("#privacy-consent-error");
+        if (!checked) {
+            $err.text("개인정보 수집·이용에 동의해주세요.").removeClass("d-none");
+            return false;
+        }
+        $err.addClass("d-none").text("");
+        return true;
+    },
+
     save: function() {
         let validId = this.validateUsername();
         let validPw = this.validatePassword();
         let validPwConfirm = this.validatePasswordConfirm();
         let validEmail = this.validateEmail();
         let validNick = this.validateNickname(false);
-        if (!validId || !validPw || !validPwConfirm || !validEmail || !validNick) {
+        let validConsent = this.validatePrivacyConsent();
+        if (!validId || !validPw || !validPwConfirm || !validEmail || !validNick || !validConsent) {
+            return;
+        }
+        if (this.usernameAvailable === false) {
+            $("#username-error").removeClass("d-none text-success").addClass("text-danger")
+                .text("이미 존재하는 아이디입니다. 다른 아이디를 입력해주세요.");
+            $("#username").focus();
             return;
         }
         if (!this.signupEmailVerified) {
@@ -325,7 +446,8 @@ let index = {
             password : $("#password").val(),
             confirmPassword : $("#password-confirm").val(),
             email : ($("#email").val() || "").trim(),
-            verificationCode : ($("#email-code").val() || "").trim()
+            verificationCode : ($("#email-code").val() || "").trim(),
+            privacyAgreed : true
         };
 
         $.ajax({
@@ -354,11 +476,23 @@ let index = {
             return;
         }
 
+        let emailChanged = this.isUpdateEmailChanged();
+        let email = ($("#email").val() || "").trim();
+        if (emailChanged) {
+            if (!this.validateEmail()) {
+                return;
+            }
+            if (!this.updateEmailVerified) {
+                $("#update-email-verify-status").removeClass("d-none text-primary text-success").addClass("text-danger")
+                    .text("새 이메일 인증 확인을 먼저 완료해주세요.");
+                return;
+            }
+        }
+
         let data = {
-            id : $("#id").val(),
-            username : $("#username").val(),
             nickname : $("#nickname").val(),
-            email : $("#email").val()
+            email : email,
+            emailVerificationCode : emailChanged ? ($("#update-email-code").val() || "").trim() : null
         };
 
         $.ajax({

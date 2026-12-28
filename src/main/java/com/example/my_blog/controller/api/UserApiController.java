@@ -4,6 +4,7 @@ import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.dto.PasswordChangeRequestDto;
 import com.example.my_blog.dto.ResponseDto;
 import com.example.my_blog.dto.UserJoinRequestDto;
+import com.example.my_blog.dto.UserProfileUpdateRequestDto;
 import com.example.my_blog.dto.UserWithdrawRequestDto;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
@@ -39,6 +40,9 @@ public class UserApiController {
         if (dto.getConfirmPassword() == null || !dto.getConfirmPassword().equals(dto.getPassword())) {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
+        if (!dto.isPrivacyAgreed()) {
+            throw new IllegalArgumentException("개인정보 수집·이용에 동의해주세요.");
+        }
 
         // 일반 회원가입 API에서는 소셜 로그인 위변조를 막기 위해 oauth를 강제로 null 고정하고 이메일 인증 필수 검증
         User user = User.builder()
@@ -55,16 +59,22 @@ public class UserApiController {
 
     @PutMapping("/user")
     public ResponseDto<Integer> update(
-            @RequestBody User user,
+            @RequestBody UserProfileUpdateRequestDto dto,
             @AuthenticationPrincipal PrincipalDetail principal,
             HttpServletRequest request,
             HttpServletResponse response) {
         // 요청 JSON의 id/username 위변조를 막기 위해 세션 로그인 유저 정보로 강제 고정
         User loginUser = principal.getUser();
-        user.setId(loginUser.getId());
-        user.setUsername(loginUser.getUsername());
+        User user = User.builder()
+                .id(loginUser.getId())
+                .username(loginUser.getUsername())
+                .nickname(dto.getNickname())
+                .email(dto.getEmail())
+                .password(dto.getPassword())
+                .build();
 
-        User updatedUser = userService.updateProfile(user);
+        User updatedUser = emailVerificationService.updateProfileWithEmailCheck(
+                user, loginUser.getEmail(), dto.getEmailVerificationCode());
         refreshSecuritySession(updatedUser, request, response);
 
         return new ResponseDto<>(HttpStatus.OK.value(), 1);

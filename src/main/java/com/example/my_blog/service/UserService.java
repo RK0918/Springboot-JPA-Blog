@@ -51,6 +51,15 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public boolean isUsernameAvailable(String rawUsername) {
+        String username = (rawUsername == null) ? "" : rawUsername.trim();
+        if (!USERNAME_PATTERN.matcher(username).matches()) {
+            return false;
+        }
+        return !userRepository.existsByUsername(username);
+    }
+
+    @Transactional(readOnly = true)
     public String generateKakaoDefaultNickname(String kakaoIdStr) {
         String tail = kakaoIdStr.length() > 4 ? kakaoIdStr.substring(kakaoIdStr.length() - 4) : kakaoIdStr;
         String candidate = "코코미_" + tail;
