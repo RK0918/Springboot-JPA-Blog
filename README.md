@@ -14,10 +14,6 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
 ## 기술 스택
 
 <p>
-  <img src="https://skillicons.dev/icons?i=java,spring,hibernate,mysql,aws,docker,nginx,githubactions,cloudflare,gradle,git,linux,js&perline=13" alt="Tech Stack Icons" />
-</p>
-
-<p>
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
   <img src="https://img.shields.io/badge/Spring_Boot-3.5.9-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.5.9" />
   <img src="https://img.shields.io/badge/Spring_Security-6-6DB33F?style=flat-square&logo=springsecurity&logoColor=white" alt="Spring Security 6" />
