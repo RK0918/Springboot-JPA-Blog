@@ -4,6 +4,7 @@ import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
@@ -40,6 +41,7 @@ public class UserService {
 
     private final BoardRepository boardRepository;
     private final BoardLikeRepository boardLikeRepository;
+    private final MessageRepository messageRepository;
     private final NotificationRepository notificationRepository;
     private final ReplyRepository replyRepository;
     private final UserRepository userRepository;
@@ -372,9 +374,11 @@ public class UserService {
             unlinkKakaoUser(kakaoId);
         }
 
-        // 2. 알림·추천 기록을 정리하고 게시글·댓글은 작성자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
+        // 2. 알림·추천 기록을 정리하고 쪽지·게시글·댓글은 작성자/수신자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
         notificationRepository.deleteByReceiverId(loginUserId);
         boardLikeRepository.deleteByUserId(loginUserId);
+        messageRepository.detachSender(loginUserId);
+        messageRepository.detachReceiver(loginUserId);
         replyRepository.detachUser(loginUserId);
         boardRepository.detachUser(loginUserId);
         userRepository.deleteById(loginUserId);

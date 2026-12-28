@@ -113,7 +113,27 @@
             }
         });
 
+        function fetchUnreadMessageCount() {
+            const $msgBadge = $("#cocomi-msg-badge");
+            if ($msgBadge.length === 0) {
+                return;
+            }
+            $.ajax({
+                type: "GET",
+                url: "/api/messages/unread-count",
+                dataType: "json"
+            }).done(function(resp) {
+                const count = (resp && resp.status === 200) ? Number(resp.data) : 0;
+                if (count > 0) {
+                    $msgBadge.text(count > 99 ? "99+" : String(count)).removeClass("d-none");
+                } else {
+                    $msgBadge.addClass("d-none").text("");
+                }
+            });
+        }
+
         fetchNotifications();
+        fetchUnreadMessageCount();
     }
 
     $(document).ready(initNotificationBell);

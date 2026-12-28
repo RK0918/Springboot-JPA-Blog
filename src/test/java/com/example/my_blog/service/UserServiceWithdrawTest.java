@@ -3,6 +3,7 @@ package com.example.my_blog.service;
 import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
+import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
@@ -32,6 +33,9 @@ class UserServiceWithdrawTest {
     private BoardLikeRepository boardLikeRepository;
 
     @Mock
+    private MessageRepository messageRepository;
+
+    @Mock
     private NotificationRepository notificationRepository;
 
     @Mock
@@ -46,7 +50,7 @@ class UserServiceWithdrawTest {
     @BeforeEach
     void setUp() {
         userService = spy(new UserService(
-                boardRepository, boardLikeRepository, notificationRepository,
+                boardRepository, boardLikeRepository, messageRepository, notificationRepository,
                 replyRepository, userRepository, encoder
         ));
     }
@@ -76,9 +80,11 @@ class UserServiceWithdrawTest {
 
         userService.withdraw(1, "correctPw");
 
-        InOrder inOrder = inOrder(notificationRepository, boardLikeRepository, replyRepository, boardRepository, userRepository);
+        InOrder inOrder = inOrder(notificationRepository, boardLikeRepository, messageRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(notificationRepository).deleteByReceiverId(1);
         inOrder.verify(boardLikeRepository).deleteByUserId(1);
+        inOrder.verify(messageRepository).detachSender(1);
+        inOrder.verify(messageRepository).detachReceiver(1);
         inOrder.verify(replyRepository).detachUser(1);
         inOrder.verify(boardRepository).detachUser(1);
         inOrder.verify(userRepository).deleteById(1);
@@ -101,10 +107,12 @@ class UserServiceWithdrawTest {
 
         userService.withdraw(2, "");
 
-        InOrder inOrder = inOrder(userService, notificationRepository, boardLikeRepository, replyRepository, boardRepository, userRepository);
+        InOrder inOrder = inOrder(userService, notificationRepository, boardLikeRepository, messageRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(userService).unlinkKakaoUser(987654321L);
         inOrder.verify(notificationRepository).deleteByReceiverId(2);
         inOrder.verify(boardLikeRepository).deleteByUserId(2);
+        inOrder.verify(messageRepository).detachSender(2);
+        inOrder.verify(messageRepository).detachReceiver(2);
         inOrder.verify(replyRepository).detachUser(2);
         inOrder.verify(boardRepository).detachUser(2);
         inOrder.verify(userRepository).deleteById(2);

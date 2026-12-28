@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     // SELECT * FROM user WHERE username =1?; <- 이것도 네이밍쿼리
     Optional<User> findByUsername(String username);
 
+    Optional<User> findByNickname(String nickname);
+
     boolean existsByUsername(String username);
 
     boolean existsByNickname(String nickname);

@@ -32,10 +32,14 @@
                 <input type="password" name="password" autocomplete="current-password" class="form-control form-control-lg" placeholder="비밀번호를 입력하세요" id="password">
             </div>
 
-            <div class="d-flex justify-content-center align-items-center mb-2 small text-muted" style="gap: 8px;">
-                <span>회원이 아니신가요? <a th:href="@{/auth/joinForm}" class="text-primary font-weight-bold">회원가입</a></span>
-                <span>·</span>
-                <a th:href="@{/auth/resetPasswordForm}" class="text-muted">비밀번호 찾기 / 잠금 해제</a>
+            <div class="text-center mb-3 small text-muted">
+                <div class="mb-1">
+                    회원이 아니신가요?
+                    <a th:href="@{/auth/joinForm}" class="text-primary font-weight-bold text-nowrap ml-1">회원가입</a>
+                </div>
+                <div>
+                    <a th:href="@{/auth/resetPasswordForm}" class="text-muted text-nowrap">비밀번호 찾기 / 잠금 해제</a>
+                </div>
             </div>
 
             <button id="btn-login" class="btn btn-primary btn-lg btn-block font-weight-bold mb-3 cocomi-login-btn">로그인</button>

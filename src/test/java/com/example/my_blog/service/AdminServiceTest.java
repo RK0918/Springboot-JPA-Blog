@@ -8,6 +8,7 @@ import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
+import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
@@ -41,6 +42,9 @@ class AdminServiceTest {
     private BoardLikeRepository boardLikeRepository;
 
     @Mock
+    private MessageRepository messageRepository;
+
+    @Mock
     private NotificationRepository notificationRepository;
 
     @Mock
@@ -72,6 +76,8 @@ class AdminServiceTest {
         verify(userService, times(1)).unlinkKakaoUser(987654321L);
         verify(notificationRepository, times(1)).deleteByReceiverId(7);
         verify(boardLikeRepository, times(1)).deleteByUserId(7);
+        verify(messageRepository, times(1)).detachSender(7);
+        verify(messageRepository, times(1)).detachReceiver(7);
         verify(replyRepository, times(1)).detachUser(7);
         verify(boardRepository, times(1)).detachUser(7);
         verify(userRepository, times(1)).deleteById(7);

@@ -43,6 +43,12 @@
                     <a class="nav-link" th:href="@{/user/updateForm}">회원정보</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link d-inline-flex align-items-center" th:href="@{/messages}">
+                        <span>쪽지</span>
+                        <span id="cocomi-msg-badge" class="badge badge-danger badge-pill ml-1 d-none"></span>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" th:href="@{/logout}">로그아웃</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">

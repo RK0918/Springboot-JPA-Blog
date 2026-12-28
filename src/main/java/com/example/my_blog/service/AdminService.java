@@ -7,6 +7,7 @@ import com.example.my_blog.model.User;
 import com.example.my_blog.repository.BoardLikeRepository;
 import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.CategoryRepository;
+import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import com.example.my_blog.repository.UserRepository;
@@ -28,6 +29,7 @@ public class AdminService {
     private final ReplyRepository replyRepository;
     private final CategoryRepository categoryRepository;
     private final BoardLikeRepository boardLikeRepository;
+    private final MessageRepository messageRepository;
     private final NotificationRepository notificationRepository;
     private final UserService userService;
 
@@ -119,6 +121,8 @@ public class AdminService {
 
         notificationRepository.deleteByReceiverId(targetUserId);
         boardLikeRepository.deleteByUserId(targetUserId);
+        messageRepository.detachSender(targetUserId);
+        messageRepository.detachReceiver(targetUserId);
         replyRepository.detachUser(targetUserId);
         boardRepository.detachUser(targetUserId);
         userRepository.deleteById(targetUserId);
