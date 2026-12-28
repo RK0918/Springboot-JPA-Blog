@@ -36,6 +36,10 @@ public class UserApiController {
     public ResponseDto<Integer> save(@RequestBody UserJoinRequestDto dto) {
         log.debug("User registration requested");
 
+        if (dto.getConfirmPassword() == null || !dto.getConfirmPassword().equals(dto.getPassword())) {
+            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+        }
+
         // 일반 회원가입 API에서는 소셜 로그인 위변조를 막기 위해 oauth를 강제로 null 고정하고 이메일 인증 필수 검증
         User user = User.builder()
                 .username(dto.getUsername())

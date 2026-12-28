@@ -2,8 +2,10 @@ package com.example.my_blog.config;
 
 import com.example.my_blog.controller.UserController;
 import com.example.my_blog.controller.api.EmailAuthApiController;
+import com.example.my_blog.controller.api.UserApiController;
 import com.example.my_blog.service.EmailVerificationService;
 import com.example.my_blog.service.UserService;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -13,13 +15,15 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest({EmailAuthApiController.class, UserController.class})
+@WebMvcTest({EmailAuthApiController.class, UserApiController.class, UserController.class})
 @Import(SecurityConfig.class)
 @TestPropertySource(properties = {
         "cos.key=test-cos-key",
@@ -87,5 +91,23 @@ class EmailAuthSecurityTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.data").value("인증 메일 발송에 실패했습니다."));
+    }
+
+    @Test
+    void 회원가입_화면은_인증번호영역을_초기숨김으로_렌더링하고_비밀번호확인_불일치시_가입을_차단한다() throws Exception {
+        mockMvc.perform(get("/auth/joinForm"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user/joinForm"))
+                .andExpect(content().string(Matchers.containsString("id=\"password-confirm\"")))
+                .andExpect(content().string(Matchers.containsString("이메일 확인")))
+                .andExpect(content().string(Matchers.containsString("class=\"form-group d-none\" id=\"email-verify-group\"")));
+
+        mockMvc.perform(post("/auth/joinProc")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"diff1234\",\"email\":\"a@test.com\",\"verificationCode\":\"123456\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.data").value("비밀번호가 일치하지 않습니다."));
+        verify(emailVerificationService, never()).registerWithVerifiedEmail(any(), any());
     }
 }

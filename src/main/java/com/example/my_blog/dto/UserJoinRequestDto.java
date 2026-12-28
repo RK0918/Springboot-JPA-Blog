@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 public class UserJoinRequestDto {
     private String username;
     private String password;
+    private String confirmPassword;
     private String email;
     private String nickname;
     private String verificationCode;

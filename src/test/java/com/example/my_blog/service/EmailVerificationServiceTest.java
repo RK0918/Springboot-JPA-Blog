@@ -76,6 +76,17 @@ class EmailVerificationServiceTest {
     }
 
     @Test
+    void 회원가입_인증번호_발송시_이미_가입된_이메일이면_발송하지않고_차단한다() {
+        when(userRepository.existsByEmailIgnoreCase("dup@test.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> emailVerificationService.sendCode("DUP@test.com", "SIGNUP", null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이미 가입된 이메일입니다.");
+        verify(emailVerificationRepository, never()).save(any());
+        verify(resendEmailService, never()).sendVerificationCode(any(), any(), any());
+    }
+
+    @Test
     void 재발송_쿨다운_60초_이내에는_중복_발송이_차단된다() {
         EmailVerification recent = EmailVerification.builder()
                 .email("user@test.com")

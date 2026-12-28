@@ -81,11 +81,17 @@ public class UserService {
         if (rawPassword.length() < 8) {
             throw new IllegalArgumentException("비밀번호는 8자 이상 입력해주세요.");
         }
+        if (rawPassword.length() > 60) {
+            throw new IllegalArgumentException("비밀번호는 60자 이하로 입력해주세요.");
+        }
 
-        // 이메일은 선택 항목(공란 허용, NOT NULL 컬럼 호환을 위해 빈 문자열 저장). 입력 시 형식 검증
+        // 이메일은 선택 항목(공란 허용, NOT NULL 컬럼 호환을 위해 빈 문자열 저장). 입력 시 형식·중복 검증
         String email = (user.getEmail() == null) ? "" : user.getEmail().trim();
         if (!email.isEmpty() && !EMAIL_PATTERN.matcher(email).matches()) {
             throw new IllegalArgumentException("이메일 형식에 맞지 않습니다.");
+        }
+        if (!isSocial && !email.isEmpty() && userRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalArgumentException("이미 가입된 이메일입니다.");
         }
 
         String finalNickname = (user.getNickname() == null || user.getNickname().isBlank())

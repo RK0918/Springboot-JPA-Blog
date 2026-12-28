@@ -40,7 +40,11 @@ public class EmailVerificationService {
         String email = normalizeEmail(rawEmail);
         String purpose = normalizePurpose(rawPurpose);
 
-        if (PURPOSE_RESET_PASSWORD.equals(purpose)) {
+        if (PURPOSE_SIGNUP.equals(purpose)) {
+            if (userRepository.existsByEmailIgnoreCase(email)) {
+                throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+            }
+        } else if (PURPOSE_RESET_PASSWORD.equals(purpose)) {
             String username = (rawUsername == null) ? "" : rawUsername.trim();
             if (username.isEmpty()) {
                 throw new IllegalArgumentException("아이디를 입력해주세요.");

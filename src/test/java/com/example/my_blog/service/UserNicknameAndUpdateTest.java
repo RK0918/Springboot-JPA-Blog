@@ -171,6 +171,24 @@ class UserNicknameAndUpdateTest {
     }
 
     @Test
+    void 회원가입시_이미_가입된_이메일과_60자초과_비밀번호는_거부된다() {
+        User dupEmail = User.builder().username("user05").password("12345678").email("dup@test.com").nickname("신규유저").build();
+        when(userRepository.findByUsername("user05")).thenReturn(Optional.empty());
+        when(userRepository.existsByEmailIgnoreCase("dup@test.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.register(dupEmail))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("이미 가입된 이메일입니다.");
+
+        User tooLongPw = User.builder().username("user06").password("a".repeat(61)).email("ok@test.com").build();
+        when(userRepository.findByUsername("user06")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.register(tooLongPw))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("비밀번호는 60자 이하로 입력해주세요.");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     void 비밀번호변경시_현재비밀번호_불일치나_소셜회원은_거부되고_정상입력시_변경된다() {
         User kakaoUser = User.builder().id(2).username("kakao_111").oauth("kakao").password("cos").build();
         when(userRepository.findById(2)).thenReturn(Optional.of(kakaoUser));

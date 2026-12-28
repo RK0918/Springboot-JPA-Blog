@@ -20,9 +20,16 @@
             </div>
 
             <div class="form-group">
-                <label for="password" class="font-weight-bold">Password</label>
-                <input type="password" class="form-control form-control-lg" placeholder="비밀번호를 입력하세요" id="password">
+                <label for="password" class="font-weight-bold">비밀번호</label>
+                <input type="password" class="form-control form-control-lg" maxlength="60" placeholder="비밀번호를 입력하세요" id="password">
+                <small class="form-text text-muted">비밀번호는 8~60자로 입력해주세요.</small>
                 <small id="password-error" class="form-text text-danger d-none"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="password-confirm" class="font-weight-bold">비밀번호 확인</label>
+                <input type="password" class="form-control form-control-lg" maxlength="60" placeholder="비밀번호를 다시 입력하세요" id="password-confirm">
+                <small id="password-confirm-error" class="form-text text-danger d-none"></small>
             </div>
 
             <div class="form-group">
@@ -30,20 +37,20 @@
                 <div class="input-group">
                     <input type="email" class="form-control form-control-lg" placeholder="example@domain.com" id="email">
                     <div class="input-group-append">
-                        <button type="button" id="btn-email-send" class="btn btn-outline-primary font-weight-bold">인증번호 발송</button>
+                        <button type="button" id="btn-email-send" class="btn btn-outline-primary font-weight-bold">이메일 확인</button>
                     </div>
                 </div>
                 <small id="email-warning" class="form-text cocomi-email-warn d-none">형식에 맞지 않습니다</small>
+                <small id="email-verify-status" class="form-text d-none"></small>
             </div>
 
-            <div class="form-group" id="email-verify-group">
+            <div class="form-group d-none" id="email-verify-group">
                 <div class="input-group">
                     <input type="text" class="form-control form-control-lg" maxlength="6" placeholder="이메일로 받은 6자리 인증번호" id="email-code">
                     <div class="input-group-append">
                         <button type="button" id="btn-email-verify" class="btn btn-outline-secondary font-weight-bold">인증 확인</button>
                     </div>
                 </div>
-                <small id="email-verify-status" class="form-text d-none"></small>
             </div>
 
             <div class="form-group mb-4">
