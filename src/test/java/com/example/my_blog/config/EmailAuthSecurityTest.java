@@ -172,5 +172,21 @@ class EmailAuthSecurityTest {
                         .content("{\"email\":\"ME@test.com\",\"purpose\":\"CHANGE_EMAIL\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.data").value("현재 등록된 이메일과 동일합니다."));
+
+        // 이미 로그인한 사용자가 뒤로가기 등으로 인증 화면에 접근하면 홈(/)으로 리다이렉트
+        mockMvc.perform(get("/auth/loginForm").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+        mockMvc.perform(get("/auth/joinForm").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+        mockMvc.perform(get("/auth/resetPasswordForm").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+
+        // 비로그인 상태 인증 화면은 뒤로가기 캐시 방지 헤더를 포함해 정상 렌더링
+        mockMvc.perform(get("/auth/loginForm"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
     }
 }

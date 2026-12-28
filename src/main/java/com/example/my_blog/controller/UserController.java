@@ -51,20 +51,46 @@ public class UserController {
     }
 
     @GetMapping("/auth/joinForm")
-    public String joinForm(Model model) {
+    public String joinForm(
+            @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletResponse response,
+            Model model) {
+        if (principal != null) {
+            return "redirect:/";
+        }
+        preventAuthPageCache(response);
         model.addAttribute("kakaoLoginUrl", buildKakaoLoginUrl());
         return "user/joinForm";
     }
 
     @GetMapping("/auth/loginForm")
-    public String loginForm(Model model) {
+    public String loginForm(
+            @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletResponse response,
+            Model model) {
+        if (principal != null) {
+            return "redirect:/";
+        }
+        preventAuthPageCache(response);
         model.addAttribute("kakaoLoginUrl", buildKakaoLoginUrl());
         return "user/loginForm";
     }
 
     @GetMapping("/auth/resetPasswordForm")
-    public String resetPasswordForm() {
+    public String resetPasswordForm(
+            @AuthenticationPrincipal PrincipalDetail principal,
+            HttpServletResponse response) {
+        if (principal != null) {
+            return "redirect:/";
+        }
+        preventAuthPageCache(response);
         return "user/resetPasswordForm";
+    }
+
+    // 로그인 직후 브라우저 뒤로가기 시 캐시된 인증 폼이 다시 열리지 않도록 캐시 차단
+    private void preventAuthPageCache(HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader(HttpHeaders.PRAGMA, "no-cache");
     }
 
     @GetMapping("/auth/kakao/callback")
