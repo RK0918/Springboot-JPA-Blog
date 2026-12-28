@@ -38,7 +38,7 @@
                     <span th:if="${board.user == null}" class="withdrawn-user mr-1">탈퇴한 유저</span>
 
                     <small class="text-muted mr-2" th:if="${board.createDate != null}"
-                           th:text="${#dates.format(board.createDate, 'yyyy.MM.dd') == #dates.format(#dates.createNow(), 'yyyy.MM.dd') ? #dates.format(board.createDate, 'HH:mm') : #dates.format(board.createDate, 'MM.dd HH:mm')}">19:40</small>
+                           th:text="${board.listDateText}">1시간 전</small>
                     <small class="text-muted" title="조회수">
                         <img th:src="@{/image/eye.svg}" alt="조회수" width="14" height="14"
                              style="vertical-align: -2px; margin-right: 3px;"><span

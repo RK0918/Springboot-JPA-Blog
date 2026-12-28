@@ -1,5 +1,6 @@
 package com.example.my_blog.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -10,6 +11,10 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 // org.springframework.data.annotation.Id (Spring Data 범용)
 // 위 라이브러리 같은 경우는, NoSQL 혹은 JPA가 아닌 방식에서 쓰임 주의하자
@@ -81,5 +86,33 @@ public class Board {
 
     @CreationTimestamp
     private Timestamp createDate; // Timestamp(security가 아니라 sql임 주의)
+
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final DateTimeFormatter LIST_DATE_FORMATTER = DateTimeFormatter.ofPattern("MM.dd");
+
+    // 글목록 표시용 날짜: 48시간 미만은 상대시간(방금 전/N분 전/N시간 전), 48시간 이상은 MM.dd
+    @Transient
+    @JsonIgnore
+    public String getListDateText() {
+        return formatListDate(this.createDate, Instant.now());
+    }
+
+    public static String formatListDate(Timestamp createDate, Instant now) {
+        if (createDate == null) {
+            return "";
+        }
+        Duration diff = Duration.between(createDate.toInstant(), now);
+        if (diff.isNegative() || diff.toMinutes() < 1) {
+            return "방금 전";
+        }
+        long hours = diff.toHours();
+        if (hours < 1) {
+            return diff.toMinutes() + "분 전";
+        }
+        if (hours < 48) {
+            return hours + "시간 전";
+        }
+        return createDate.toInstant().atZone(KST).format(LIST_DATE_FORMATTER);
+    }
 
 }

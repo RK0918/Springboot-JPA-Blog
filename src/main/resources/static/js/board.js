@@ -173,7 +173,6 @@ let index = {
                         contentType : "application/json; charset=utf-8",
                         dataType : "json"
                     }).done(function(resp){
-                        alert("댓글 작성이 완료되었습니다");
                         location.href = `/board/${data.boardId}`;
                     }).fail(function(xhr){
                         let msg = (xhr.responseJSON && xhr.responseJSON.data)

@@ -1411,14 +1411,13 @@ body {
     background: url("../image/user-cloud.svg") center / contain no-repeat;
 }
 
-/* 이미지·움짤·영상이 있는 게시글은 맨 좌측에 고정 크기(88x60) 썸네일 배치 후 우측에 제목·닉네임 노출 */
+/* 이미지·움짤·영상이 있는 게시글은 우측에 고정 크기(110x74) cover 썸네일 노출 */
 .board-list-thumb {
     position: relative;
-    order: -1;
     flex-shrink: 0;
-    width: 88px;
-    height: 60px;
-    border-radius: 6px;
+    width: 110px;
+    height: 74px;
+    border-radius: 8px;
     overflow: hidden;
     background-color: #f8f9fa;
     border: 1px solid #e9ecef;
@@ -1436,13 +1435,13 @@ body {
     justify-content: center;
 }
 
-/* Summernote/Quill 인라인 width/float 스타일을 무시하고 박스 중앙에 맞춤 */
+/* Summernote/Quill 인라인 width/float 스타일을 무시하고 썸네일 박스를 여백 없이 채움 */
 .board-list-thumb img {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
     max-height: 100% !important;
-    object-fit: contain !important;
+    object-fit: cover !important;
     object-position: center !important;
     float: none !important;
     margin: 0 !important;
@@ -1453,6 +1452,7 @@ body {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
     display: block;
     pointer-events: none;
 }
@@ -2391,6 +2391,11 @@ body {
 
     .cloud-chat-bubble-wrap {
         max-width: 86%;
+    }
+
+    .board-list-thumb {
+        width: 88px;
+        height: 60px;
     }
 }
 
