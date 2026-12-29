@@ -24,7 +24,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MessageService {
 
-    public static final int MAX_CONTENT_LENGTH = 1000;
+    public static final int MAX_CONTENT_LENGTH = 500;
     private static final String WITHDRAWN_USER_NAME = "탈퇴한 유저";
 
     private final MessageRepository messageRepository;

@@ -27,6 +27,37 @@
                 });
             }
         })();
+        document.addEventListener("DOMContentLoaded", function () {
+            const EYE_CLOSED = '<svg viewBox="0 0 26 20" width="22" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.2C6 12.8 9.5 14.2 13 14.2s7-1.4 10.5-6"/><path d="M6.8 12.1L5.1 14.7"/><path d="M13 14.2v3"/><path d="M19.2 12.1l1.7 2.6"/></svg>';
+            const EYE_OPEN = '<svg viewBox="0 0 26 20" width="22" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10C5.1 4.9 8.8 3.2 13 3.2s7.9 1.7 11 6.8c-3.1 5.1-6.8 6.8-11 6.8S5.1 15.1 2 10z"/><circle cx="13" cy="10" r="3.2"/><circle cx="13" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>';
+            document.querySelectorAll('input[type="password"]:not([readonly]):not([disabled])').forEach(function (input) {
+                if (input.closest('.cocomi-pw-wrap')) {
+                    return;
+                }
+                const wrap = document.createElement('div');
+                wrap.className = 'cocomi-pw-wrap';
+                input.parentNode.insertBefore(wrap, input);
+                wrap.appendChild(input);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cocomi-pw-toggle';
+                btn.setAttribute('aria-label', '비밀번호 보기');
+                btn.setAttribute('aria-pressed', 'false');
+                btn.setAttribute('title', '비밀번호 보기');
+                btn.innerHTML = EYE_CLOSED;
+                btn.addEventListener('click', function () {
+                    const show = input.type === 'password';
+                    input.type = show ? 'text' : 'password';
+                    btn.innerHTML = show ? EYE_OPEN : EYE_CLOSED;
+                    btn.classList.toggle('is-visible', show);
+                    btn.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+                    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                    btn.setAttribute('title', show ? '비밀번호 숨기기' : '비밀번호 보기');
+                });
+                wrap.appendChild(btn);
+            });
+        });
     </script>
     <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>

@@ -37,14 +37,14 @@ class MessageServiceTest {
     private MessageService messageService;
 
     @Test
-    void 쪽지_발송은_공란_1000자초과_없는닉네임_자기수신을_차단하고_정상시_저장한다() {
+    void 쪽지_발송은_공란_500자초과_없는닉네임_자기수신을_차단하고_정상시_저장한다() {
         assertThatThrownBy(() -> messageService.send(1, "상대", "   "))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("쪽지 내용을 입력해주세요.");
 
-        assertThatThrownBy(() -> messageService.send(1, "상대", "a".repeat(1001)))
+        assertThatThrownBy(() -> messageService.send(1, "상대", "a".repeat(501)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("최대 1000자");
+                .hasMessageContaining("최대 500자");
 
         User sender = User.builder().id(1).username("user1").nickname("보내는이").build();
         when(userRepository.findById(1)).thenReturn(Optional.of(sender));

@@ -138,8 +138,8 @@
                 $("#dm-content").focus();
                 return;
             }
-            if (content.length > 1000) {
-                alert("쪽지는 최대 1,000자까지 입력할 수 있습니다.");
+            if (content.length > 500) {
+                alert("쪽지는 최대 500자까지 입력할 수 있습니다.");
                 return;
             }
 
@@ -387,8 +387,8 @@
                 $input.focus();
                 return;
             }
-            if (content.length > 1000) {
-                alert("쪽지는 최대 1,000자까지 입력할 수 있습니다.");
+            if (content.length > 500) {
+                alert("쪽지는 최대 500자까지 입력할 수 있습니다.");
                 return;
             }
 

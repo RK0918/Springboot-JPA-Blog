@@ -2457,6 +2457,61 @@ body {
     white-space: nowrap;
 }
 
+/* 비밀번호 표시/숨김 눈 아이콘 토글 */
+.cocomi-pw-wrap {
+    position: relative;
+}
+
+.input-group > .cocomi-pw-wrap {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+}
+
+.input-group > .cocomi-pw-wrap:not(:last-child) > .form-control {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.cocomi-pw-wrap > input.form-control {
+    padding-right: 46px;
+}
+
+.cocomi-pw-wrap > input::-ms-reveal,
+.cocomi-pw-wrap > input::-ms-clear {
+    display: none;
+}
+
+.cocomi-pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.cocomi-pw-toggle:hover,
+.cocomi-pw-toggle:focus {
+    color: #1d4ed8;
+    background-color: rgba(37, 99, 235, 0.08);
+    outline: none;
+}
+
+.cocomi-pw-toggle.is-visible {
+    color: #2563eb;
+}
+
 @media (max-width: 575.98px) {
     .cocomi-email-row {
         flex-wrap: wrap;
