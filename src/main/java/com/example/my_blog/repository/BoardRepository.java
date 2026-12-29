@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 
@@ -79,14 +80,31 @@ public interface BoardRepository extends JpaRepository<Board, Integer> {
             "OR ((u.nickname IS NULL OR u.nickname = '') AND (u.oauth IS NULL OR u.oauth <> 'kakao') AND u.username LIKE CONCAT('%', :keyword, '%'))")
     Page<Board> searchAllByNickname(@Param("keyword") String keyword, Pageable pageable);
 
-    // 메인 페이지 구름 랜덤 추천용: 공지사항을 제외한 일반 게시판 중 추천수 minLikes 이상 게시글 조회
-    @Query("SELECT b FROM Board b " +
+    // 메인 페이지 구름 랜덤 추천용: 후보 ID만 경량 조회해 @Lob 본문 전체 로딩을 피하고 선택된 최대 3건만 상세 로드
+    @Query("SELECT b.id FROM Board b " +
             "WHERE b.category IS NOT NULL AND b.category.adminOnly = false " +
             "AND (SELECT COUNT(bl) FROM BoardLike bl WHERE bl.board = b) >= :minLikes")
-    List<Board> findBoardsWithMinLikes(@Param("minLikes") long minLikes);
+    List<Integer> findBoardIdsWithMinLikes(@Param("minLikes") long minLikes);
 
-    // 메인 페이지에서 각 카테고리별 최신 글 5개씩 미리보기 노출
-    List<Board> findTop5ByCategoryIdOrderByIdDesc(int categoryId);
+    // 메인 추천글 폴백용: 추천 10+ 글이 없을 때 최근 7일 내 추천 1개 이상 게시글을 추천순·최신순으로 조회
+    @Query("SELECT b FROM Board b " +
+            "WHERE b.category IS NOT NULL AND b.category.adminOnly = false " +
+            "AND b.createDate >= :since " +
+            "AND (SELECT COUNT(bl) FROM BoardLike bl WHERE bl.board = b) > 0 " +
+            "ORDER BY (SELECT COUNT(bl) FROM BoardLike bl WHERE bl.board = b) DESC, b.id DESC")
+    List<Board> findRecentPopularBoards(@Param("since") Timestamp since, Pageable pageable);
+
+    // 메인 페이지에서 각 카테고리별 최신 글 5개씩 일괄 조회 (카테고리 수에 비례하는 반복 쿼리 제거, PK 조인으로 @Lob 정렬 비용 회피)
+    @Query(value = "SELECT b.* FROM Board b " +
+            "JOIN (" +
+            "  SELECT id, ROW_NUMBER() OVER (PARTITION BY categoryId ORDER BY id DESC) AS rn " +
+            "  FROM Board " +
+            "  WHERE categoryId IN (:categoryIds)" +
+            ") ranked ON b.id = ranked.id " +
+            "WHERE ranked.rn <= 5 " +
+            "ORDER BY b.id DESC",
+            nativeQuery = true)
+    List<Board> findTop5ByCategoryIds(@Param("categoryIds") List<Integer> categoryIds);
 
     // 공지사항 NEW 배지 판별용 최신 공지 1건 조회
     Optional<Board> findTop1ByCategoryIdOrderByIdDesc(int categoryId);

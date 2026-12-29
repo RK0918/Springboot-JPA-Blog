@@ -59,13 +59,13 @@
             </div>
         </aside>
 
-        <!-- 메인 영역: 상단 랜덤 추천글(추천 10+ 랜덤 3개) + 카테고리별 최신 글 5개씩 -->
+        <!-- 메인 영역: 상단 랜덤 추천글(추천 10+ 또는 최근 7일 추천 1+ 인기글, 없으면 섹션 숨김) + 카테고리별 최신 글 5개씩 -->
         <main class="col-lg-10 col-md-9 mb-3">
-            <section class="cocomi-home-section mb-4">
+            <section class="cocomi-home-section mb-4"
+                     th:if="${cloudRandomBoards != null and !cloudRandomBoards.isEmpty()}">
                 <div class="cocomi-random-sub mb-2">당신을 위한 구름같이 찾아온 테마 추천글~</div>
 
-                <div class="board-list-wrap cocomi-random-wrap mb-0"
-                     th:if="${cloudRandomBoards != null and !cloudRandomBoards.isEmpty()}">
+                <div class="board-list-wrap cocomi-random-wrap mb-0">
                     <a th:each="rboard : ${cloudRandomBoards}"
                        th:href="@{/board/{id}(id=${rboard.id})}"
                        class="board-list-item cocomi-random-item">
@@ -75,8 +75,8 @@
                                       th:text="${rboard.category != null ? rboard.category.name : '게시판'}">자유게시판</span>
                                 <span class="text-truncate" th:text="${rboard.title}">제목</span>
                                 <span class="board-list-reply flex-shrink-0"
-                                      th:if="${!#lists.isEmpty(rboard.replys)}"
-                                      th:text="|[${#lists.size(rboard.replys)}]|">[0]</span>
+                                      th:if="${replyCounts != null and replyCounts[rboard.id] != null and replyCounts[rboard.id] > 0}"
+                                      th:text="|[${replyCounts[rboard.id]}]|">[0]</span>
                             </div>
                         </div>
                         <span class="board-list-author small flex-shrink-0"
@@ -84,11 +84,6 @@
                         <span class="withdrawn-user small flex-shrink-0"
                               th:if="${rboard.user == null}">탈퇴한 유저</span>
                     </a>
-                </div>
-
-                <div class="text-center text-muted py-3 bg-white border rounded small cocomi-random-wrap"
-                     th:if="${cloudRandomBoards == null or cloudRandomBoards.isEmpty()}">
-                    추천 10개 이상을 받은 게시글이 아직 없습니다.
                 </div>
             </section>
 
@@ -111,8 +106,8 @@
                             <div class="board-list-title d-flex align-items-center">
                                 <span class="text-truncate" th:text="${board.title}">제목</span>
                                 <span class="board-list-reply flex-shrink-0"
-                                      th:if="${!#lists.isEmpty(board.replys)}"
-                                      th:text="|[${#lists.size(board.replys)}]|">[0]</span>
+                                      th:if="${replyCounts != null and replyCounts[board.id] != null and replyCounts[board.id] > 0}"
+                                      th:text="|[${replyCounts[board.id]}]|">[0]</span>
                             </div>
                             <div class="board-list-meta">
                                 <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>

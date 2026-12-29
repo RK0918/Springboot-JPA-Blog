@@ -30,6 +30,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -60,6 +61,7 @@ class EmailAuthSecurityTest {
                 .andExpect(view().name("user/resetPasswordForm"));
 
         mockMvc.perform(post("/api/auth/email/send")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"user@test.com\",\"purpose\":\"SIGNUP\"}"))
                 .andExpect(status().isOk())
@@ -67,6 +69,7 @@ class EmailAuthSecurityTest {
         verify(emailVerificationService).sendCode("user@test.com", "SIGNUP", null);
 
         mockMvc.perform(post("/api/auth/email/verify")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"user@test.com\",\"purpose\":\"SIGNUP\",\"code\":\"123456\"}"))
                 .andExpect(status().isOk())
@@ -74,6 +77,7 @@ class EmailAuthSecurityTest {
         verify(emailVerificationService).verifyCode("user@test.com", "SIGNUP", "123456");
 
         mockMvc.perform(post("/api/auth/password/reset")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"user01\",\"email\":\"user@test.com\",\"code\":\"123456\",\"newPassword\":\"newPass123\",\"confirmPassword\":\"newPass123\"}"))
                 .andExpect(status().isOk())
@@ -88,6 +92,7 @@ class EmailAuthSecurityTest {
                 .when(emailVerificationService).sendCode("cool@test.com", "SIGNUP", null);
 
         mockMvc.perform(post("/api/auth/email/send")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"cool@test.com\",\"purpose\":\"SIGNUP\"}"))
                 .andExpect(status().isBadRequest())
@@ -98,6 +103,7 @@ class EmailAuthSecurityTest {
                 .when(emailVerificationService).sendCode("err@test.com", "SIGNUP", null);
 
         mockMvc.perform(post("/api/auth/email/send")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"err@test.com\",\"purpose\":\"SIGNUP\"}"))
                 .andExpect(status().isInternalServerError())
@@ -121,6 +127,7 @@ class EmailAuthSecurityTest {
                 .andExpect(content().string(Matchers.containsString("id=\"privacy-consent\"")));
 
         mockMvc.perform(post("/auth/joinProc")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"diff1234\",\"email\":\"a@test.com\",\"verificationCode\":\"123456\",\"privacyAgreed\":true}"))
                 .andExpect(status().isBadRequest())
@@ -128,6 +135,7 @@ class EmailAuthSecurityTest {
                 .andExpect(jsonPath("$.data").value("비밀번호가 일치하지 않습니다."));
 
         mockMvc.perform(post("/auth/joinProc")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"pass1234\",\"email\":\"a@test.com\",\"verificationCode\":\"123456\",\"privacyAgreed\":false}"))
                 .andExpect(status().isBadRequest())
@@ -139,6 +147,7 @@ class EmailAuthSecurityTest {
         doThrow(new DataIntegrityViolationException("Duplicate entry 'dup@test.com' for key 'uk_user_email'"))
                 .when(emailVerificationService).registerWithVerifiedEmail(any(), any());
         mockMvc.perform(post("/auth/joinProc")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"user01\",\"password\":\"pass1234\",\"confirmPassword\":\"pass1234\",\"email\":\"dup@test.com\",\"verificationCode\":\"123456\",\"privacyAgreed\":true}"))
                 .andExpect(status().isConflict())
@@ -161,6 +170,7 @@ class EmailAuthSecurityTest {
 
         // 비로그인 사용자의 CHANGE_EMAIL 요청은 403 차단
         mockMvc.perform(post("/api/auth/email/send")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"new@test.com\",\"purpose\":\"CHANGE_EMAIL\"}"))
                 .andExpect(status().isForbidden());
@@ -176,6 +186,7 @@ class EmailAuthSecurityTest {
 
         mockMvc.perform(post("/api/auth/email/send")
                         .session(session)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ME@test.com\",\"purpose\":\"CHANGE_EMAIL\"}"))
                 .andExpect(status().isBadRequest())
@@ -245,6 +256,7 @@ class EmailAuthSecurityTest {
         // 4) CURRENT_EMAIL 발송은 클라이언트 위조 이메일을 무시하고 세션 유저 등록 이메일(real@test.com)로만 발송
         mockMvc.perform(post("/api/auth/email/send")
                         .session(session)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"spoofed@evil.com\",\"purpose\":\"CURRENT_EMAIL\"}"))
                 .andExpect(status().isOk());
@@ -252,10 +264,12 @@ class EmailAuthSecurityTest {
 
         // 5) 비로그인 사용자는 이메일 변경 API 접근 불가
         mockMvc.perform(post("/api/user/verify-password")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"password\":\"12345678\"}"))
                 .andExpect(status().is3xxRedirection());
         mockMvc.perform(put("/api/user/email")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().is3xxRedirection());

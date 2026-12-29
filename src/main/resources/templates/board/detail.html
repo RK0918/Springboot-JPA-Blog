@@ -97,7 +97,7 @@
                     th:classappend="${liked} ? 'is-liked'"
                     th:data-board-id="${board.id}"
                     th:data-logged-in="${isLoggedIn}">
-                <img th:src="@{/image/like-star-heart.png}" alt="추천" class="detail-like-icon">
+                <img th:src="@{/image/like-star-heart.png}" alt="" class="detail-like-icon">
                 <span class="detail-like-label">추천</span>
                 <span id="board-like-count" class="detail-like-count" th:text="${likeCount}">0</span>
             </button>

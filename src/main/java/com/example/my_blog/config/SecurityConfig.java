@@ -48,7 +48,6 @@ public class SecurityConfig {
         LoginFailureHandler loginFailureHandler = loginFailureHandlerProvider.getIfAvailable();
 
         http
-                .csrf(csrf -> csrf.disable())
                 .securityContext(context -> context
                         .securityContextRepository(securityContextRepository)
                 )
@@ -74,7 +73,10 @@ public class SecurityConfig {
                     if (loginFailureHandler != null) {
                         form.failureHandler(loginFailureHandler);
                     }
-                });
+                })
+                .logout(logout -> logout
+                        .logoutSuccessUrl("/")
+                );
 
         return http.build();
     }

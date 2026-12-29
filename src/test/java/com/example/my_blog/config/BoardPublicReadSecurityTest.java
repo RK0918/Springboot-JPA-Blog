@@ -28,6 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -87,10 +88,13 @@ class BoardPublicReadSecurityTest {
         when(boardService.searchAllBoards(any(), any(), any(Pageable.class))).thenReturn(Page.empty());
         when(boardService.getPopularBoardsByCategory(eq(2), any(Pageable.class))).thenReturn(Page.empty());
         when(boardService.getLikeCountsByBoards(any())).thenReturn(Map.of());
+        when(boardService.getReplyCountsByBoards(any())).thenReturn(Map.of());
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("index"));
+                .andExpect(view().name("index"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"_csrf\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("추천 10개 이상을 받은 게시글이 아직 없습니다."))));
 
         mockMvc.perform(get("/boards"))
                 .andExpect(status().isOk())
@@ -111,7 +115,7 @@ class BoardPublicReadSecurityTest {
 
     @Test
     void 비로그인_사용자는_게시글_추천_및_알림_API를_호출할_수_없다() throws Exception {
-        mockMvc.perform(post("/api/board/1/like"))
+        mockMvc.perform(post("/api/board/1/like").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
 
@@ -120,6 +124,7 @@ class BoardPublicReadSecurityTest {
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
 
         mockMvc.perform(post("/api/media/presign")
+                        .with(csrf())
                         .contentType("application/json")
                         .content("{\"fileName\":\"a.gif\",\"contentType\":\"image/gif\",\"fileSize\":1024}"))
                 .andExpect(status().is3xxRedirection())

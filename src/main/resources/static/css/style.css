@@ -21,6 +21,22 @@ body {
     letter-spacing: 0.3px;
 }
 
+.cocomi-navbar .navbar-nav .nav-link {
+    color: rgba(255, 255, 255, 0.92);
+    font-weight: 500;
+}
+
+.cocomi-navbar .navbar-nav .nav-link:hover,
+.cocomi-navbar .navbar-nav .nav-link:focus {
+    color: #ffffff;
+}
+
+.cocomi-logout-btn {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
 .cocomi-brand-icon {
     height: 30px;
     width: auto;
@@ -1044,11 +1060,14 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
+    overflow-x: auto;
 }
 
 .cocomi-mobile-chip {
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
+    white-space: nowrap;
     height: 34px;
     padding: 0 12px;
     border-radius: 8px;
@@ -1059,6 +1078,18 @@ body {
     font-weight: 600;
     text-decoration: none !important;
     cursor: pointer;
+}
+
+@media (max-width: 375px) {
+    .cocomi-mobile-bar {
+        gap: 5px;
+    }
+
+    .cocomi-mobile-chip {
+        height: 32px;
+        padding: 0 8px;
+        font-size: 0.78rem;
+    }
 }
 
 .cocomi-mobile-chip.is-notice {
@@ -2341,9 +2372,20 @@ body {
 .cloud-chat-side-meta {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 2px;
     flex-shrink: 0;
+}
+
+.cloud-chat-row.is-mine .cloud-chat-side-meta {
+    align-items: flex-end;
+}
+
+.cloud-chat-bubble-time {
+    font-size: 0.68rem;
+    color: #64748b;
+    white-space: nowrap;
+    line-height: 1.2;
 }
 
 .cloud-chat-del-btn {
@@ -2381,6 +2423,40 @@ body {
     resize: none;
 }
 
+/* BUG-04: 공백 없는 긴 통합검색어로 인한 모바일 가로 넘침 차단 */
+.search-page-heading {
+    gap: 8px;
+}
+
+.search-heading-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.search-keyword-summary {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* BUG-03: 4단계 이메일 변경 진행 배지 (좁은 화면 2열 배치) */
+.email-step-badges {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    text-align: center;
+}
+
+.email-step-badges .badge {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* BUG-05: 좁은 화면에서 페이지네이션 '1 / 2' 줄바꿈 방지 */
+.pagination .page-link {
+    white-space: nowrap;
+}
+
 @media (max-width: 575.98px) {
     .cocomi-email-row {
         flex-wrap: wrap;
@@ -2406,6 +2482,57 @@ body {
     .board-list-thumb {
         width: 88px;
         height: 60px;
+    }
+
+    /* UX-13: 모바일 댓글 삭제 버튼 터치 영역 확보 */
+    .reply-delete-btn {
+        min-height: 30px;
+        padding: 4px 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .email-step-badges {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 375px) {
+    /* UX-11: 320px 로그인 상태 검색 입력창 폭 확보 */
+    .cocomi-global-search-select {
+        max-width: 68px;
+        padding: 0 3px;
+        font-size: 0.78rem;
+    }
+
+    .cocomi-global-search-btn {
+        padding: 0 8px;
+        font-size: 0.78rem;
+    }
+
+    /* UX-10: 320px 썸네일 글 제목 2줄 노출 허용 */
+    .board-list-item {
+        gap: 10px;
+        padding: 10px 12px;
+    }
+
+    .board-list-title {
+        white-space: normal;
+        align-items: flex-start !important;
+    }
+
+    .board-list-title > .text-truncate {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.35;
+    }
+
+    .pagination .page-link {
+        padding: 0.35rem 0.55rem;
+        font-size: 0.85rem;
     }
 }
 

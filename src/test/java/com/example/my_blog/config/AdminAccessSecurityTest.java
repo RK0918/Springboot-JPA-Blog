@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -59,11 +60,12 @@ class AdminAccessSecurityTest {
         mockMvc.perform(get("/admin").session(userSession))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/api/admin/boards/1").session(userSession))
+        mockMvc.perform(delete("/api/admin/boards/1").session(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/admin/categories")
                         .session(userSession)
+                        .with(csrf())
                         .contentType("application/json")
                         .content("{\"name\":\"해킹\",\"adminOnly\":false}"))
                 .andExpect(status().isForbidden());
@@ -81,11 +83,16 @@ class AdminAccessSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/dashboard"));
 
+        // CSRF 토큰 누락 시 ADMIN 세션이어도 403 차단
         mockMvc.perform(delete("/api/admin/boards/1").session(adminSession))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/admin/boards/1").session(adminSession).with(csrf()))
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/admin/categories")
                         .session(adminSession)
+                        .with(csrf())
                         .contentType("application/json")
                         .content("{\"name\":\"자유게시판\",\"adminOnly\":false}"))
                 .andExpect(status().isOk());

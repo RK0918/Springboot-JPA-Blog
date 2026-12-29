@@ -32,8 +32,8 @@
                           th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}"
                           th:text="${likeCounts[board.id]}">0</span>
                     <span class="board-list-reply flex-shrink-0"
-                          th:if="${!#lists.isEmpty(board.replys)}"
-                          th:text="|[${#lists.size(board.replys)}]|">[0]</span>
+                          th:if="${replyCounts != null and replyCounts[board.id] != null and replyCounts[board.id] > 0}"
+                          th:text="|[${replyCounts[board.id]}]|">[0]</span>
                 </div>
                 <div class="board-list-meta">
                     <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
@@ -78,19 +78,21 @@
             <button type="submit" class="category-search-btn">검색</button>
         </form>
 
-        <ul class="pagination mb-0 category-pagination" th:if="${boards.totalPages > 0}">
-            <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
-                <a class="page-link"
-                   th:href="${#strings.isEmpty(keyword)} ? @{/board/category/{id}(id=${category.id}, page=${boards.number - 1})} : @{/board/category/{id}(id=${category.id}, page=${boards.number - 1}, searchType=${searchType}, keyword=${keyword})}">Previous</a>
-            </li>
-            <li class="page-item disabled">
-                <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
-            </li>
-            <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
-                <a class="page-link"
-                   th:href="${#strings.isEmpty(keyword)} ? @{/board/category/{id}(id=${category.id}, page=${boards.number + 1})} : @{/board/category/{id}(id=${category.id}, page=${boards.number + 1}, searchType=${searchType}, keyword=${keyword})}">Next</a>
-            </li>
-        </ul>
+        <div class="category-pagination">
+            <ul class="pagination mb-0" th:if="${boards.totalPages > 1}">
+                <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="${#strings.isEmpty(keyword)} ? @{/board/category/{id}(id=${category.id}, page=${boards.number - 1})} : @{/board/category/{id}(id=${category.id}, page=${boards.number - 1}, searchType=${searchType}, keyword=${keyword})}">이전</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
+                </li>
+                <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="${#strings.isEmpty(keyword)} ? @{/board/category/{id}(id=${category.id}, page=${boards.number + 1})} : @{/board/category/{id}(id=${category.id}, page=${boards.number + 1}, searchType=${searchType}, keyword=${keyword})}">다음</a>
+                </li>
+            </ul>
+        </div>
 
         <div class="category-write-slot">
             <a th:if="${canWrite}"

@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Controller
 @RequiredArgsConstructor
 public class BoardController {
@@ -45,12 +48,18 @@ public class BoardController {
         var normalCategories = allCategories.stream().filter(c -> !c.isAdminOnly()).toList();
         var noticeCategory = allCategories.stream().filter(Category::isAdminOnly).findFirst().orElse(null);
 
+        var cloudRandomBoards = boardService.getRandomPopularBoards(10, 3);
+        var boardsByCategory = boardService.getLatestBoardsByCategory(normalCategories);
+        List<Board> homeBoards = new ArrayList<>(cloudRandomBoards);
+        boardsByCategory.values().forEach(homeBoards::addAll);
+
         model.addAttribute("categories", normalCategories);
         model.addAttribute("noticeCategory", noticeCategory);
         model.addAttribute("latestNoticeId",
                 noticeCategory != null ? boardService.getLatestNoticeId(noticeCategory.getId()) : null);
-        model.addAttribute("cloudRandomBoards", boardService.getRandomPopularBoards(10, 3));
-        model.addAttribute("boardsByCategory", boardService.getLatestBoardsByCategory(normalCategories));
+        model.addAttribute("cloudRandomBoards", cloudRandomBoards);
+        model.addAttribute("boardsByCategory", boardsByCategory);
+        model.addAttribute("replyCounts", boardService.getReplyCountsByBoards(homeBoards));
         return "index";
     }
 
@@ -84,6 +93,7 @@ public class BoardController {
         model.addAttribute("globalKeyword", trimmedKeyword);
         model.addAttribute("boards", boards);
         model.addAttribute("likeCounts", boardService.getLikeCountsByBoards(boards.getContent()));
+        model.addAttribute("replyCounts", boardService.getReplyCountsByBoards(boards.getContent()));
         return "board/search";
     }
 
@@ -125,6 +135,7 @@ public class BoardController {
         model.addAttribute("keyword", trimmedKeyword);
         model.addAttribute("boards", boards);
         model.addAttribute("likeCounts", boardService.getLikeCountsByBoards(boards.getContent()));
+        model.addAttribute("replyCounts", boardService.getReplyCountsByBoards(boards.getContent()));
         return "board/category";
     }
 
@@ -143,6 +154,7 @@ public class BoardController {
         model.addAttribute("category", category);
         model.addAttribute("boards", boards);
         model.addAttribute("likeCounts", boardService.getLikeCountsByBoards(boards.getContent()));
+        model.addAttribute("replyCounts", boardService.getReplyCountsByBoards(boards.getContent()));
         return "board/popular";
     }
 

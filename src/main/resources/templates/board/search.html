@@ -5,13 +5,13 @@
 <div th:replace="~{layout/header :: nav}"></div>
 
 <div class="container">
-    <div class="board-category-heading d-flex justify-content-between align-items-end mb-3">
-        <div>
-            <h3 class="font-weight-bold mb-0 d-inline">통합검색</h3>
-            <span class="small text-muted ml-2" th:if="${!#strings.isEmpty(globalKeyword)}"
+    <div class="board-category-heading search-page-heading d-flex justify-content-between align-items-end mb-3">
+        <div class="search-heading-main">
+            <h3 class="font-weight-bold mb-0 d-inline mr-2">통합검색</h3>
+            <span class="small text-muted search-keyword-summary" th:if="${!#strings.isEmpty(globalKeyword)}"
                   th:text="|'${globalKeyword}' · 총 ${boards.totalElements}건|">'검색어' · 총 0건</span>
         </div>
-        <a th:href="@{/}" class="small text-muted">‹ 메인으로</a>
+        <a th:href="@{/}" class="small text-muted flex-shrink-0 text-nowrap ml-2">‹ 메인으로</a>
     </div>
 
     <div class="board-list-wrap" th:if="${!boards.content.isEmpty()}">
@@ -30,8 +30,8 @@
                           th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}"
                           th:text="${likeCounts[board.id]}">0</span>
                     <span class="board-list-reply flex-shrink-0"
-                          th:if="${!#lists.isEmpty(board.replys)}"
-                          th:text="|[${#lists.size(board.replys)}]|">[0]</span>
+                          th:if="${replyCounts != null and replyCounts[board.id] != null and replyCounts[board.id] > 0}"
+                          th:text="|[${replyCounts[board.id]}]|">[0]</span>
                 </div>
                 <div class="board-list-meta">
                     <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
@@ -54,25 +54,25 @@
         </a>
     </div>
 
-    <div class="text-center text-muted py-5 bg-white border rounded mb-3" th:if="${boards.content.isEmpty()}">
+    <div class="text-center text-muted py-5 px-3 bg-white border rounded mb-3 search-empty-box" th:if="${boards.content.isEmpty()}">
         <span th:if="${#strings.isEmpty(globalKeyword)}">상단 검색창에 검색어를 입력해주세요.</span>
-        <span th:if="${!#strings.isEmpty(globalKeyword)}">
+        <span th:if="${!#strings.isEmpty(globalKeyword)}" class="search-keyword-summary">
             <strong th:text="${globalKeyword}">검색어</strong>에 해당하는 게시글이 없습니다.
         </span>
     </div>
 
-    <div class="board-bottom-bar" th:if="${boards.totalPages > 0}">
+    <div class="board-bottom-bar" th:if="${boards.totalPages > 1}">
         <ul class="pagination mb-0">
             <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
                 <a class="page-link"
-                   th:href="@{/board/search(searchType=${globalSearchType}, keyword=${globalKeyword}, page=${boards.number - 1})}">Previous</a>
+                   th:href="@{/board/search(searchType=${globalSearchType}, keyword=${globalKeyword}, page=${boards.number - 1})}">이전</a>
             </li>
             <li class="page-item disabled">
                 <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
             </li>
             <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
                 <a class="page-link"
-                   th:href="@{/board/search(searchType=${globalSearchType}, keyword=${globalKeyword}, page=${boards.number + 1})}">Next</a>
+                   th:href="@{/board/search(searchType=${globalSearchType}, keyword=${globalKeyword}, page=${boards.number + 1})}">다음</a>
             </li>
         </ul>
     </div>

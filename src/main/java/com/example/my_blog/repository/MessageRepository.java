@@ -54,14 +54,19 @@ public interface MessageRepository extends JpaRepository<Message, Integer> {
     @Modifying
     @Query("UPDATE Message m SET m.checked = true " +
             "WHERE m.receiver.id = :receiverId AND m.sender.id = :senderId " +
-            "AND m.deletedByReceiver = false AND m.checked = false")
-    int markThreadAsRead(@Param("receiverId") int receiverId, @Param("senderId") int senderId);
+            "AND m.deletedByReceiver = false AND m.checked = false AND m.id <= :maxId")
+    int markThreadAsReadUpTo(
+            @Param("receiverId") int receiverId,
+            @Param("senderId") int senderId,
+            @Param("maxId") int maxId);
 
     @Modifying
     @Query("UPDATE Message m SET m.checked = true " +
             "WHERE m.receiver.id = :receiverId AND m.sender IS NULL " +
-            "AND m.deletedByReceiver = false AND m.checked = false")
-    int markWithdrawnThreadAsRead(@Param("receiverId") int receiverId);
+            "AND m.deletedByReceiver = false AND m.checked = false AND m.id <= :maxId")
+    int markWithdrawnThreadAsReadUpTo(
+            @Param("receiverId") int receiverId,
+            @Param("maxId") int maxId);
 
     @Query("SELECT COALESCE(MAX(m.id), 0) FROM Message m " +
             "WHERE m.sender.id = :senderId AND m.receiver.id = :receiverId " +

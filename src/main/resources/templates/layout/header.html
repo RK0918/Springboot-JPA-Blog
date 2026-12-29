@@ -6,9 +6,28 @@
     <title>cocomi</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <link rel="icon" type="image/png" th:href="@{/image/cocomi-logo.png}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script>
+        (function () {
+            const tokenEl = document.querySelector('meta[name="_csrf"]');
+            const headerEl = document.querySelector('meta[name="_csrf_header"]');
+            if (tokenEl && headerEl && window.jQuery) {
+                const token = tokenEl.getAttribute('content');
+                const header = headerEl.getAttribute('content');
+                window.jQuery.ajaxSetup({
+                    beforeSend: function (xhr, settings) {
+                        if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !settings.crossDomain) {
+                            xhr.setRequestHeader(header, token);
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -20,10 +39,11 @@
 <div th:fragment="nav">
     <nav class="navbar navbar-expand-md navbar-dark cocomi-navbar">
         <a class="navbar-brand d-flex align-items-center" th:href="@{/}">
-            <img th:src="@{/image/cocomi-cloud.png}" alt="COCOmi" class="cocomi-brand-icon darkreader-ignore mr-2" data-darkreader-ignore="true">
+            <img th:src="@{/image/cocomi-cloud.png}" alt="" class="cocomi-brand-icon darkreader-ignore mr-2" data-darkreader-ignore="true">
             <span>COCOmi</span>
         </a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#collapsibleNavbar">
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#collapsibleNavbar"
+                aria-controls="collapsibleNavbar" aria-expanded="false" aria-label="메뉴 열기">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="collapsibleNavbar">
@@ -49,7 +69,9 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/logout}">로그아웃</a>
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="nav-link cocomi-logout-btn">로그아웃</button>
+                    </form>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link font-weight-bold text-warning" th:href="@{/admin}">관리자</a>

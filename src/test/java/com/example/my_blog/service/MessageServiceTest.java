@@ -167,17 +167,23 @@ class MessageServiceTest {
         assertThat(threads.get(1).getPeerId()).isEqualTo(0);
         assertThat(threads.get(1).isWithdrawn()).isTrue();
 
-        // 대화방 조회 시 자동 읽음 처리 + afterId 이후 증분 조회 + 마지막 읽힌 내 메시지 ID 반환
+        // 대화방 조회 시 실제로 반환된 수신 메시지 상한(id=30)까지만 읽음 처리 + afterId 이후 증분 조회 + 마지막 읽힌 내 메시지 ID 반환
         when(userRepository.findById(2)).thenReturn(Optional.of(peer));
         when(messageRepository.findThreadMessages(1, 2, 10)).thenReturn(List.of(m2, m3));
         when(messageRepository.findMaxReadSentId(1, 2)).thenReturn(20);
         when(messageRepository.countByReceiverIdAndDeletedByReceiverFalseAndCheckedFalse(1)).thenReturn(0L);
 
         Map<String, Object> detail = messageService.getThreadDetail(1, 2, 10);
-        verify(messageRepository, times(1)).markThreadAsRead(1, 2);
+        verify(messageRepository, times(1)).markThreadAsReadUpTo(1, 2, 30);
+        assertThat(m3.isChecked()).isTrue();
         assertThat(detail.get("peerName")).isEqualTo("미츠하");
         assertThat(detail.get("canSend")).isEqualTo(true);
         assertThat(detail.get("lastReadSentId")).isEqualTo(20);
+
+        // 새 미읽음 수신 메시지가 없는 폴링에서는 불필요한 읽음 UPDATE를 실행하지 않음
+        when(messageRepository.findThreadMessages(1, 2, 30)).thenReturn(List.of());
+        messageService.getThreadDetail(1, 2, 30);
+        verify(messageRepository, times(1)).markThreadAsReadUpTo(anyInt(), anyInt(), anyInt());
 
         // 탈퇴한 유저(peerId=0)에게는 발송 차단
         assertThatThrownBy(() -> messageService.sendToPeer(1, 0, "안녕"))

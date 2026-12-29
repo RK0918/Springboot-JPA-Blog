@@ -251,7 +251,7 @@
 
                 const messages = data.messages || [];
                 if (messages.length > 0) {
-                    this.appendMessages(messages, isInitial);
+                    this.appendMessages(messages, isInitial, true);
                 } else if (isInitial && this.renderedIds.size === 0) {
                     $("#cloud-chat-empty").removeClass("d-none");
                 }
@@ -265,35 +265,45 @@
             });
         },
 
-        appendMessages: function(messages, forceScroll) {
+        syncDateDividers: function($box) {
+            $box.find(".cloud-chat-date-divider").remove();
+            let prevDateKey = "";
+            $box.find(".cloud-chat-row").each(function() {
+                const dateKey = $(this).attr("data-date-key") || "";
+                if (dateKey && dateKey !== prevDateKey) {
+                    prevDateKey = dateKey;
+                    $("<div>")
+                        .addClass("cloud-chat-date-divider")
+                        .text(dateKey)
+                        .insertBefore($(this));
+                }
+            });
+            this.lastDateKey = prevDateKey;
+        },
+
+        appendMessages: function(messages, forceScroll, advanceCursor) {
             const $box = $("#cloud-chat-messages");
             const shouldScroll = forceScroll || this.isNearBottom($box);
-            $("#cloud-chat-empty").addClass("d-none");
+            let insertedAny = false;
 
             messages.forEach((msg) => {
+                // 서버 조회 응답으로 확정된 경우에만 폴링 커서(lastId)를 전진시켜 동시 송수신 시 상대 메시지 누락 방지
+                if (advanceCursor && msg.id > this.lastId) {
+                    this.lastId = msg.id;
+                }
                 if (this.renderedIds.has(msg.id)) {
                     return;
                 }
                 this.renderedIds.add(msg.id);
-                if (msg.id > this.lastId) {
-                    this.lastId = msg.id;
-                }
-
-                if (msg.dateKey && msg.dateKey !== this.lastDateKey) {
-                    this.lastDateKey = msg.dateKey;
-                    $("<div>")
-                        .addClass("cloud-chat-date-divider")
-                        .text(msg.dateKey)
-                        .appendTo($box);
-                }
+                insertedAny = true;
 
                 const $row = $("<div>")
                     .addClass("cloud-chat-row " + (msg.mine ? "is-mine" : "is-peer"))
-                    .attr("data-msg-id", msg.id);
+                    .attr("data-msg-id", msg.id)
+                    .attr("data-date-key", msg.dateKey || "");
 
                 const $meta = $("<div>").addClass("cloud-chat-sender-badge");
                 $("<div>").addClass("cloud-chat-sender-name").text(msg.senderName || "탈퇴한 유저").appendTo($meta);
-                $("<div>").addClass("cloud-chat-sender-time").text(msg.timeLabel || msg.createDate || "").appendTo($meta);
 
                 const $bubbleWrap = $("<div>").addClass("cloud-chat-bubble-wrap");
                 const $bubble = $("<div>").addClass("cloud-chat-bubble").text(msg.content || "");
@@ -314,6 +324,15 @@
                         .attr("data-sent-id", msg.id)
                         .text(msg.checked ? "읽음" : "안읽음")
                         .appendTo($actions);
+                }
+
+                // PC·모바일 모두 발신/수신 말풍선 옆에 시각이 항상 표시되도록 side-meta에 배치
+                $("<span>")
+                    .addClass("cloud-chat-bubble-time")
+                    .text(msg.timeLabel || msg.createDate || "")
+                    .appendTo($actions);
+
+                if (msg.mine) {
                     $bubbleWrap.append($actions, $bubble);
                     $row.append($bubbleWrap, $meta);
                 } else {
@@ -321,11 +340,28 @@
                     $row.append($meta, $bubbleWrap);
                 }
 
-                $box.append($row);
+                // 늦게 도착한 상대 메시지도 ID 오름차순 위치에 정확히 삽입
+                let $insertBefore = null;
+                $box.find(".cloud-chat-row").each(function() {
+                    const existingId = Number($(this).attr("data-msg-id")) || 0;
+                    if (existingId > msg.id) {
+                        $insertBefore = $(this);
+                        return false;
+                    }
+                });
+                if ($insertBefore) {
+                    $row.insertBefore($insertBefore);
+                } else {
+                    $box.append($row);
+                }
             });
 
-            if (shouldScroll) {
-                this.scrollToBottom($box);
+            if (insertedAny) {
+                $("#cloud-chat-empty").addClass("d-none");
+                this.syncDateDividers($box);
+                if (shouldScroll) {
+                    this.scrollToBottom($box);
+                }
             }
         },
 
@@ -369,7 +405,8 @@
                 $input.val("");
                 $("#cloud-chat-char-count").text("0");
                 if (resp && resp.data) {
-                    this.appendMessages([resp.data], true);
+                    // 발신 응답은 즉시 렌더링만 하고 폴링 커서(lastId)는 건드리지 않음
+                    this.appendMessages([resp.data], true, false);
                 }
                 $input.focus();
             }).fail((xhr) => {
@@ -389,11 +426,11 @@
                 url: "/api/messages/" + messageId,
                 dataType: "json"
             }).done(() => {
+                const $box = $("#cloud-chat-messages");
                 $row.remove();
                 this.renderedIds.delete(messageId);
-                if ($("#cloud-chat-messages .cloud-chat-row").length === 0) {
-                    $("#cloud-chat-messages .cloud-chat-date-divider").remove();
-                    this.lastDateKey = "";
+                this.syncDateDividers($box);
+                if ($box.find(".cloud-chat-row").length === 0) {
                     $("#cloud-chat-empty").removeClass("d-none");
                 }
             }).fail((xhr) => {

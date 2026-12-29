@@ -148,15 +148,24 @@ public class MessageService {
         if (peerId <= 0) {
             peerName = WITHDRAWN_USER_NAME;
             canSend = false;
-            messageRepository.markWithdrawnThreadAsRead(userId);
             messages = messageRepository.findWithdrawnThreadMessages(userId, Math.max(0, afterId));
+            // 실제로 클라이언트에 전달되는 수신 메시지만 읽음 처리 (미표시 메시지 선읽음 방지 + 변경 없을 때 UPDATE 생략)
+            int maxUnreadId = findMaxUnreadReceivedId(messages, userId);
+            if (maxUnreadId > 0) {
+                messageRepository.markWithdrawnThreadAsReadUpTo(userId, maxUnreadId);
+                markInMemoryRead(messages, userId, maxUnreadId);
+            }
         } else {
             User peer = userRepository.findById(peerId)
                     .orElseThrow(() -> new IllegalArgumentException("대화 상대를 찾을 수 없습니다."));
             peerName = peer.getDisplayName();
             canSend = true;
-            messageRepository.markThreadAsRead(userId, peerId);
             messages = messageRepository.findThreadMessages(userId, peerId, Math.max(0, afterId));
+            int maxUnreadId = findMaxUnreadReceivedId(messages, userId);
+            if (maxUnreadId > 0) {
+                messageRepository.markThreadAsReadUpTo(userId, peerId, maxUnreadId);
+                markInMemoryRead(messages, userId, maxUnreadId);
+            }
             lastReadSentId = messageRepository.findMaxReadSentId(userId, peerId);
         }
 
@@ -239,6 +248,29 @@ public class MessageService {
         // 발신자·수신자 모두 삭제한 쪽지는 DB에서 물리 정리
         if (msg.isDeletedBySender() && msg.isDeletedByReceiver()) {
             messageRepository.delete(msg);
+        }
+    }
+
+    private int findMaxUnreadReceivedId(List<Message> messages, int receiverId) {
+        int maxId = 0;
+        for (Message msg : messages) {
+            if (msg.getReceiver() != null
+                    && msg.getReceiver().getId() == receiverId
+                    && !msg.isChecked()
+                    && msg.getId() > maxId) {
+                maxId = msg.getId();
+            }
+        }
+        return maxId;
+    }
+
+    private void markInMemoryRead(List<Message> messages, int receiverId, int maxId) {
+        for (Message msg : messages) {
+            if (msg.getReceiver() != null
+                    && msg.getReceiver().getId() == receiverId
+                    && msg.getId() <= maxId) {
+                msg.setChecked(true);
+            }
         }
     }
 

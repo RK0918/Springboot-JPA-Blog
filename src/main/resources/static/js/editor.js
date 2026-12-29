@@ -85,9 +85,16 @@
     }
 
     async function uploadViaPresignedUrl(blob, fileName, contentType) {
+        const headers = { "Content-Type": "application/json" };
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute("content");
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute("content");
+        if (csrfToken && csrfHeader) {
+            headers[csrfHeader] = csrfToken;
+        }
+
         const presignRes = await fetch("/api/media/presign", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: headers,
             body: JSON.stringify({
                 fileName: fileName,
                 contentType: contentType,
@@ -135,6 +142,7 @@
                 node.setAttribute("controls", "");
                 node.setAttribute("playsinline", "");
                 node.setAttribute("preload", "metadata");
+                node.setAttribute("contenteditable", "false");
                 node.className = "cocomi-video-embed";
                 return node;
             }
@@ -275,11 +283,80 @@
             }
         });
 
-        // 수정 화면 진입 시 기존 저장된 HTML(이미지·GIF·WebP·영상 포함) 복원
+        // 수정 화면 진입 시 기존 저장된 HTML(이미지·GIF·WebP·영상 포함) 복원 후 초기 히스토리 초기화 (Ctrl+Z 복구 정상화)
         const initialHtml = contentEl.value;
         if (initialHtml && initialHtml.trim().length > 0) {
             quill.clipboard.dangerouslyPasteHTML(initialHtml);
+            quill.history.clear();
         }
+
+        // BUG-02: Quill 2 BlockEmbed(<video>)이 마지막 블록일 때 Ctrl+A+Backspace/Delete 또는 인접 삭제 시 잔류 방지
+        quill.root.addEventListener("keydown", (e) => {
+            if (e.key !== "Backspace" && e.key !== "Delete") {
+                return;
+            }
+            if (!quill.root.querySelector("video")) {
+                return;
+            }
+            const range = quill.getSelection();
+            if (!range) {
+                return;
+            }
+            const totalLen = quill.getLength();
+            if (range.index === 0 && range.length >= totalLen - 1) {
+                e.preventDefault();
+                quill.deleteText(0, totalLen, "user");
+                quill.setSelection(0, 0, "silent");
+                return;
+            }
+            if (range.length === 0) {
+                if (e.key === "Backspace" && range.index > 0) {
+                    const [prevLeaf] = quill.getLeaf(range.index);
+                    const [beforeLeaf] = quill.getLeaf(range.index - 1);
+                    const target = (prevLeaf && prevLeaf.statics && prevLeaf.statics.blotName === "video")
+                        ? { idx: range.index, blot: prevLeaf }
+                        : (beforeLeaf && beforeLeaf.statics && beforeLeaf.statics.blotName === "video")
+                            ? { idx: range.index - 1, blot: beforeLeaf }
+                            : null;
+                    if (target) {
+                        e.preventDefault();
+                        quill.deleteText(target.idx, 1, "user");
+                        quill.setSelection(Math.max(0, target.idx), 0, "silent");
+                    }
+                } else if (e.key === "Delete" && range.index < totalLen - 1) {
+                    const [nextLeaf] = quill.getLeaf(range.index + 1);
+                    if (nextLeaf && nextLeaf.statics && nextLeaf.statics.blotName === "video") {
+                        e.preventDefault();
+                        quill.deleteText(range.index, 1, "user");
+                    }
+                }
+            }
+        }, true);
+
+        // UX-06: 작성·수정 중 실제 변경사항이 있을 때만 새로고침·이탈 경고 (저장 완료 시 markClean으로 해제)
+        let isDirty = false;
+        const markDirty = () => {
+            isDirty = true;
+        };
+        quill.on("text-change", (_delta, _oldDelta, source) => {
+            if (source === "user") {
+                isDirty = true;
+            }
+        });
+        ["title", "categoryId", "noticeType"].forEach((fieldId) => {
+            const el = document.getElementById(fieldId);
+            if (el) {
+                el.addEventListener("input", markDirty);
+                el.addEventListener("change", markDirty);
+            }
+        });
+        window.addEventListener("beforeunload", (e) => {
+            if (!isDirty && activeUploads === 0) {
+                return;
+            }
+            e.preventDefault();
+            e.returnValue = "";
+        });
 
         // 클립보드 이미지/움짤/WebP 붙여넣기 시에도 R2 직통 업로드 적용
         quill.root.addEventListener("paste", async (e) => {
@@ -319,6 +396,9 @@
             },
             syncToInput: function() {
                 contentEl.value = this.getHtml();
+            },
+            markClean: function() {
+                isDirty = false;
             }
         };
     }

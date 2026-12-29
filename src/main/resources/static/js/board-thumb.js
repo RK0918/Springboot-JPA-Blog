@@ -57,7 +57,7 @@ $(document).ready(function() {
         // 이미지 (JPG / PNG / GIF / WebP)
         const src = ($firstMedia.attr("src") || "").trim();
         const isGif = /\.gif(\?|#|$)/i.test(src) || /^data:image\/gif/i.test(src);
-        const $thumbImg = $firstMedia.clone().removeAttr("style width height");
+        const $thumbImg = $firstMedia.clone().removeAttr("style width height").attr("loading", "lazy");
         $thumb.append($thumbImg).addClass("has-thumb");
         if (isGif) {
             $thumb.append('<span class="thumb-media-badge">GIF</span>');

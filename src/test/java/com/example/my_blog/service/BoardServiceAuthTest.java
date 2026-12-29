@@ -23,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -268,15 +269,17 @@ class BoardServiceAuthTest {
     }
 
     @Test
-    void 구름랜덤인기글은_추천10개이상_후보중_최대_3개만_랜덤추출한다() {
-        List<Board> five = List.of(
-                Board.builder().id(1).title("글1").build(),
-                Board.builder().id(2).title("글2").build(),
-                Board.builder().id(3).title("글3").build(),
-                Board.builder().id(4).title("글4").build(),
-                Board.builder().id(5).title("글5").build()
-        );
-        when(boardRepository.findBoardsWithMinLikes(10)).thenReturn(five);
+    void 구름랜덤인기글은_추천10개이상_후보ID중_최대_3개만_랜덤추출한다() {
+        List<Integer> fiveIds = List.of(1, 2, 3, 4, 5);
+        when(boardRepository.findBoardIdsWithMinLikes(10)).thenReturn(fiveIds);
+        when(boardRepository.findAllById(any())).thenAnswer(inv -> {
+            Iterable<Integer> ids = inv.getArgument(0);
+            java.util.List<Board> loaded = new java.util.ArrayList<>();
+            for (Integer id : ids) {
+                loaded.add(Board.builder().id(id).title("글" + id).build());
+            }
+            return loaded;
+        });
 
         List<Board> picked = boardService.getRandomPopularBoards(10, 3);
 
@@ -289,10 +292,11 @@ class BoardServiceAuthTest {
         User author = User.builder().id(1).username("author1").nickname("작성자").build();
         Board board = Board.builder().id(10).title("테스트 글").user(author).build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
-        when(replyRepository.mSave(anyInt(), eq(10), anyString())).thenReturn(1);
+        when(replyRepository.mSave(anyInt(), eq(10), anyString(), any(Timestamp.class))).thenReturn(1);
 
-        // 타인(2)이 댓글 작성 → 알림 생성
+        // 타인(2)이 댓글 작성 → 알림 생성 (JVM Timestamp 전달 검증)
         boardService.createReply(new ReplySaveRequestDto(2, 10, "잘 봤어요"), "방문자");
+        verify(replyRepository, times(1)).mSave(eq(2), eq(10), eq("잘 봤어요"), any(Timestamp.class));
         verify(notificationRepository, times(1)).save(any(Notification.class));
 
         // 본인(1)이 댓글 작성 → 추가 알림 미생성
@@ -333,7 +337,7 @@ class BoardServiceAuthTest {
         assertThatThrownBy(() -> boardService.createReply(new ReplySaveRequestDto(2, 30, "댓글 시도"), "방문자"))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("공지사항에는 댓글을 작성할 수 없습니다.");
-        verify(replyRepository, never()).mSave(anyInt(), anyInt(), anyString());
+        verify(replyRepository, never()).mSave(anyInt(), anyInt(), anyString(), any());
         verify(notificationRepository, never()).save(any());
     }
 

@@ -113,6 +113,13 @@
             }
         });
 
+        $(document).on("keydown", function(e) {
+            if (e.key === "Escape" && !$dropdown.hasClass("d-none")) {
+                $dropdown.addClass("d-none");
+                $btn.attr("aria-expanded", "false").focus();
+            }
+        });
+
         function fetchUnreadMessageCount() {
             const $msgBadge = $("#cocomi-msg-badge");
             if ($msgBadge.length === 0) {

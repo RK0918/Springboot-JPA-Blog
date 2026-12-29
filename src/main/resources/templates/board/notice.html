@@ -106,18 +106,18 @@
     </div>
 
     <!-- 하단 바: 중앙 Pagination + 우측 관리자 전용 글쓰기 -->
-    <div class="board-bottom-bar">
-        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+    <div class="board-bottom-bar" th:if="${boards.totalPages > 1 or canWrite}">
+        <ul class="pagination mb-0" th:if="${boards.totalPages > 1}">
             <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
                 <a class="page-link"
-                   th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number - 1}, noticeType=${!#strings.isEmpty(noticeType) ? noticeType : null}, searchType=${!#strings.isEmpty(keyword) ? searchType : null}, keyword=${!#strings.isEmpty(keyword) ? keyword : null})}">Previous</a>
+                   th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number - 1}, noticeType=${!#strings.isEmpty(noticeType) ? noticeType : null}, searchType=${!#strings.isEmpty(keyword) ? searchType : null}, keyword=${!#strings.isEmpty(keyword) ? keyword : null})}">이전</a>
             </li>
             <li class="page-item disabled">
                 <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
             </li>
             <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
                 <a class="page-link"
-                   th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number + 1}, noticeType=${!#strings.isEmpty(noticeType) ? noticeType : null}, searchType=${!#strings.isEmpty(keyword) ? searchType : null}, keyword=${!#strings.isEmpty(keyword) ? keyword : null})}">Next</a>
+                   th:href="@{/board/category/{id}(id=${category.id}, page=${boards.number + 1}, noticeType=${!#strings.isEmpty(noticeType) ? noticeType : null}, searchType=${!#strings.isEmpty(keyword) ? searchType : null}, keyword=${!#strings.isEmpty(keyword) ? keyword : null})}">다음</a>
             </li>
         </ul>
 

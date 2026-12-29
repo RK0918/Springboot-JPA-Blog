@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -68,6 +69,7 @@ class MessageSecurityTest {
                 .andExpect(redirectedUrlPattern("**/auth/loginForm"));
 
         mockMvc.perform(post("/api/messages")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"receiverNickname\":\"코코미\",\"content\":\"안녕\"}"))
                 .andExpect(status().is3xxRedirection())
@@ -102,15 +104,23 @@ class MessageSecurityTest {
                 .andExpect(jsonPath("$.data.unreadCount").value(1))
                 .andExpect(jsonPath("$.data.items[0].senderName").value("코코미"));
 
+        // CSRF 토큰 누락 시 로그인 세션이어도 403 차단
+        mockMvc.perform(post("/api/messages")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"receiverNickname\":\"코코미\",\"content\":\"안녕하세요\"}"))
+                .andExpect(status().isForbidden());
+
         when(messageService.send(1, "코코미", "안녕하세요")).thenReturn(sample);
         mockMvc.perform(post("/api/messages")
                         .session(session)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"receiverNickname\":\"코코미\",\"content\":\"안녕하세요\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(10));
 
-        mockMvc.perform(delete("/api/messages/10").session(session))
+        mockMvc.perform(delete("/api/messages/10").session(session).with(csrf()))
                 .andExpect(status().isOk());
         verify(messageService).deleteMessage(10, 1);
 
@@ -149,6 +159,7 @@ class MessageSecurityTest {
         when(messageService.sendToPeer(1, 2, "추즐")).thenReturn(sample);
         mockMvc.perform(post("/api/messages/thread/2")
                         .session(session)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"추즐\"}"))
                 .andExpect(status().isOk())

@@ -35,8 +35,8 @@
                           th:if="${likeCounts != null and likeCounts[board.id] != null and likeCounts[board.id] > 0}"
                           th:text="${likeCounts[board.id]}">0</span>
                     <span class="board-list-reply flex-shrink-0"
-                          th:if="${!#lists.isEmpty(board.replys)}"
-                          th:text="|[${#lists.size(board.replys)}]|">[0]</span>
+                          th:if="${replyCounts != null and replyCounts[board.id] != null and replyCounts[board.id] > 0}"
+                          th:text="|[${replyCounts[board.id]}]|">[0]</span>
                 </div>
                 <div class="board-list-meta">
                     <span class="board-list-author mr-1" th:if="${board.user != null}" th:text="${board.user.displayName}">작성자</span>
@@ -63,16 +63,16 @@
         아직 추천을 받은 인기글이 없습니다.
     </div>
 
-    <div class="board-bottom-bar">
-        <ul class="pagination mb-0" th:if="${boards.totalPages > 0}">
+    <div class="board-bottom-bar" th:if="${boards.totalPages > 1}">
+        <ul class="pagination mb-0">
             <li class="page-item" th:classappend="${boards.first} ? 'disabled'">
-                <a class="page-link" th:href="@{/board/category/{id}/popular(id=${category.id}, page=${boards.number - 1})}">Previous</a>
+                <a class="page-link" th:href="@{/board/category/{id}/popular(id=${category.id}, page=${boards.number - 1})}">이전</a>
             </li>
             <li class="page-item disabled">
                 <span class="page-link" th:text="|${boards.number + 1} / ${boards.totalPages}|">1 / 1</span>
             </li>
             <li class="page-item" th:classappend="${boards.last} ? 'disabled'">
-                <a class="page-link" th:href="@{/board/category/{id}/popular(id=${category.id}, page=${boards.number + 1})}">Next</a>
+                <a class="page-link" th:href="@{/board/category/{id}/popular(id=${category.id}, page=${boards.number + 1})}">다음</a>
             </li>
         </ul>
     </div>

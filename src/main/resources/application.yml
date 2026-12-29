@@ -3,6 +3,10 @@ server:
   shutdown: graceful
   servlet:
     context-path: /
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
     encoding:
       charset: UTF-8
       enabled: true

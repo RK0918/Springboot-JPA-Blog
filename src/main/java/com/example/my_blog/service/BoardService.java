@@ -25,13 +25,19 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -91,8 +97,21 @@ public class BoardService {
     @Transactional(readOnly = true)
     public Map<Integer, List<Board>> getLatestBoardsByCategory(List<Category> categories) {
         Map<Integer, List<Board>> result = new LinkedHashMap<>();
+        if (categories == null || categories.isEmpty()) {
+            return result;
+        }
+        List<Integer> categoryIds = new ArrayList<>(categories.size());
         for (Category category : categories) {
-            result.put(category.getId(), boardRepository.findTop5ByCategoryIdOrderByIdDesc(category.getId()));
+            result.put(category.getId(), new ArrayList<>());
+            categoryIds.add(category.getId());
+        }
+        for (Board board : boardRepository.findTop5ByCategoryIds(categoryIds)) {
+            if (board.getCategory() != null) {
+                List<Board> bucket = result.get(board.getCategory().getId());
+                if (bucket != null) {
+                    bucket.add(board);
+                }
+            }
         }
         return result;
     }
@@ -170,12 +189,24 @@ public class BoardService {
 
     @Transactional(readOnly = true)
     public List<Board> getRandomPopularBoards(long minLikes, int limit) {
-        List<Board> candidates = new ArrayList<>(boardRepository.findBoardsWithMinLikes(minLikes));
-        if (candidates.isEmpty()) {
-            return Collections.emptyList();
+        List<Integer> candidateIds = new ArrayList<>(boardRepository.findBoardIdsWithMinLikes(minLikes));
+        if (!candidateIds.isEmpty()) {
+            Collections.shuffle(candidateIds);
+            List<Integer> pickedIds = candidateIds.subList(0, Math.min(limit, candidateIds.size()));
+            Map<Integer, Board> byId = boardRepository.findAllById(pickedIds).stream()
+                    .collect(Collectors.toMap(Board::getId, Function.identity(), (a, b) -> a));
+            List<Board> ordered = new ArrayList<>(pickedIds.size());
+            for (Integer id : pickedIds) {
+                Board board = byId.get(id);
+                if (board != null) {
+                    ordered.add(board);
+                }
+            }
+            return ordered;
         }
-        Collections.shuffle(candidates);
-        return candidates.subList(0, Math.min(limit, candidates.size()));
+        // 추천 10+ 글이 없으면 최근 7일 추천 1개 이상 인기글로 폴백 (그래도 없으면 빈 목록 -> 메인 섹션 숨김)
+        Timestamp sevenDaysAgo = Timestamp.from(Instant.now().minus(7, ChronoUnit.DAYS));
+        return boardRepository.findRecentPopularBoards(sevenDaysAgo, PageRequest.of(0, limit));
     }
 
     @Transactional(readOnly = true)
@@ -282,9 +313,26 @@ public class BoardService {
     }
 
     @Transactional(readOnly = true)
+    public Map<Integer, Long> getReplyCountsByBoards(Collection<Board> boards) {
+        if (boards == null || boards.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Integer> boardIds = boards.stream().map(Board::getId).distinct().toList();
+        Map<Integer, Long> result = new HashMap<>();
+        for (Object[] row : replyRepository.countGroupByBoardIds(boardIds)) {
+            result.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public Board getBoardDetail(int id) {
-        return boardRepository.findById(id)
+        Board board = boardRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("삭제되었거나 존재하지 않는 게시글입니다."));
+        if (board.getReplys() != null) {
+            board.getReplys().size();
+        }
+        return board;
     }
 
     @Transactional
@@ -349,7 +397,11 @@ public class BoardService {
             throw new AccessDeniedException("공지사항에는 댓글을 작성할 수 없습니다.");
         }
 
-        int result = replyRepository.mSave(replySaveRequestDto.getUserId(), replySaveRequestDto.getBoardId(), replySaveRequestDto.getContent());
+        int result = replyRepository.mSave(
+                replySaveRequestDto.getUserId(),
+                replySaveRequestDto.getBoardId(),
+                replySaveRequestDto.getContent(),
+                Timestamp.from(Instant.now()));
         log.debug("Reply created: boardId={}, affectedRows={}", replySaveRequestDto.getBoardId(), result);
 
         // 타인이 내 게시글에 댓글을 단 경우에만 작성자에게 알림 생성 (본인 댓글·탈퇴 작성자 제외)

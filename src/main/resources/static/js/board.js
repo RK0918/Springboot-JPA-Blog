@@ -68,6 +68,9 @@ let index = {
             contentType : "application/json; charset=utf-8",
             dataType : "json"
         }).done(function(resp){
+            if (window.cocomiEditor && window.cocomiEditor.markClean) {
+                window.cocomiEditor.markClean();
+            }
             alert("글쓰기 완료");
             location.href = "/board/category/" + categoryId;
         }).fail(function(xhr){
@@ -136,6 +139,9 @@ let index = {
                     contentType : "application/json; charset=utf-8",
                     dataType : "json"
                 }).done(function(resp){
+                    if (window.cocomiEditor && window.cocomiEditor.markClean) {
+                        window.cocomiEditor.markClean();
+                    }
                     alert("글수정 완료");
                     location.href = "/board/" + id;
                 }).fail(function(xhr){
