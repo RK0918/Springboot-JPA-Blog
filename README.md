@@ -3,7 +3,7 @@
 # COCOmi
 
 Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티 웹 서비스입니다.  
-애플리케이션 개발부터 AWS EC2·Private RDS 무중단 배포, Cloudflare R2 미디어 직통 업로드, Resend 이메일 인증, 자동화 테스트(91개)까지 직접 구성했습니다.
+애플리케이션 개발부터 AWS EC2·Private RDS 무중단 배포, Cloudflare R2 미디어 직통 업로드, Resend 이메일 인증, 자동화 테스트(98개)까지 직접 구성했습니다.
 
 - 브랜치 구성
   - `master`: 현재 운영 코드 (푸시 시 GitHub Actions 테스트·빌드·Blue-Green 배포)
@@ -27,7 +27,7 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
   <img src="https://img.shields.io/badge/Resend-Email_API-111111?style=flat-square&logo=resend&logoColor=white" alt="Resend" />
   <img src="https://img.shields.io/badge/Kakao-OAuth_2.0-FEE500?style=flat-square&logo=kakao&logoColor=191919" alt="Kakao OAuth 2.0" />
   <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
-  <img src="https://img.shields.io/badge/JUnit5_&_Mockito-91_Tests-25A162?style=flat-square&logo=junit5&logoColor=white" alt="91 Tests Passing" />
+  <img src="https://img.shields.io/badge/JUnit5_&_Mockito-98_Tests-25A162?style=flat-square&logo=junit5&logoColor=white" alt="98 Tests Passing" />
   <img src="https://img.shields.io/badge/Gradle-8.14-02303A?style=flat-square&logo=gradle&logoColor=white" alt="Gradle 8.14" />
   <img src="https://img.shields.io/badge/Ubuntu-Linux-E95420?style=flat-square&logo=ubuntu&logoColor=white" alt="Ubuntu" />
 </p>
@@ -39,7 +39,7 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
 | Storage / Mail / OAuth | Cloudflare R2 (AWS SDK v2 `2.29.52` Presigned URL), Resend HTTP API (DKIM/SPF/DMARC), Kakao OAuth 2.0 |
 | View / Front | Thymeleaf, Bootstrap 4, Quill 2, JavaScript (AJAX) |
 | Infra / CI·CD | AWS EC2 (Ubuntu, 2GB Swap), Docker (Non-root, GHCR), Host Nginx (Blue-Green), Certbot HTTPS, GitHub Actions |
-| Test / Build | JUnit 5, Mockito, MockMvc (91개 테스트), Gradle 8.14 (`bootJar`) |
+| Test / Build | JUnit 5, Mockito, MockMvc (98개 테스트), Gradle 8.14 (`bootJar`) |
 
 ---
 
@@ -50,7 +50,7 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
           │
           ▼
 [GitHub Actions] (concurrency 직렬화 · README.md 변경 시 스킵)
-  ├─ 1. Gradle 91개 단위/컨트롤러/보안 테스트 & bootJar 빌드
+  ├─ 1. Gradle 98개 단위/컨트롤러/보안 테스트 & bootJar 빌드
   ├─ 2. Docker Non-root 이미지 빌드 & GHCR 푸시
   └─ 3. SSH로 EC2 scripts/deploy.sh 실행 (종료 후 docker logout)
           │
@@ -86,14 +86,14 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
 
 ### 알림 · 1:1 쪽지 (구름메시지)
 - **알림(`Notification`)**: 내 글에 타인이 댓글을 달거나 추천이 처음 10개에 도달하면 헤더 알림종에 미읽음 배지가 뜹니다. 클릭, 전체 지우기, 해당 글 직접 열람 시 자동으로 읽음 처리됩니다.
-- **1:1 쪽지(`Message`)**: 게시글 작성자 옆 쪽지 아이콘이나 헤더 메뉴(`/messages`)에서 상대방별 대화방(`/messages/thread/{peerId}`)을 열 수 있습니다. `afterId` 기반 2.5초 증분 폴링으로 대화와 읽음 표시(`lastReadSentId`)를 갱신하며, 백그라운드 탭에서는 폴링을 멈춥니다. 발신·수신 양측이 독립적으로 삭제할 수 있고, 회원 탈퇴 시에도 상대방 대화 기록은 `탈퇴한 유저`로 남습니다.
+- **1:1 쪽지(`Message`)**: 게시글 작성자 옆 쪽지 아이콘이나 헤더 메뉴(`/messages`)에서 상대방별 대화방(`/messages/thread/{peerId}`)을 열 수 있습니다. `afterId` 기반 2.5초 증분 폴링과 동시 송수신 커서 분리·`markThreadAsReadUpTo`로 대화와 읽음 표시(`lastReadSentId`)를 정확히 동기화하며, 백그라운드 탭에서는 폴링을 멈춥니다. 최대 500자 입력, 발신·수신 양측 독립 삭제, 탈퇴 시 `탈퇴한 유저` 보존을 지원합니다.
 
 ### 회원 · 인증 · 보안 · 관리자
 - **회원가입 검증**: 아이디 실시간 중복확인(영문+숫자 조합), 비밀번호 8~60자 및 특수문자 필수·재확인, 자주 쓰는 도메인 선택형 이메일 입력, 필수 개인정보 수집 동의, 이메일 `UNIQUE` 제약(`uk_user_email`, 충돌 시 `409 Conflict`)을 적용했습니다.
 - **Resend 이메일 인증과 계정 보호**: 가입 이메일 인증, 로그인 10회 연속 실패 시 계정 잠금, 이메일 인증 기반 비밀번호 재설정 및 잠금 해제(`/auth/resetPasswordForm`)를 제공합니다. 인증번호 오입력은 5회까지 제한합니다.
 - **프로필 관리 분리**: 회원정보 조회(`/user/updateForm`), 닉네임 수정(`/user/editForm`, 6개월 쿨다운·초성/길이 제한·현재 비밀번호 확인), 비밀번호 변경(`/user/passwordForm`), 4단계 이메일 변경(`/user/emailForm`: 본인확인 → 기존 이메일 인증 → 새 이메일 입력 → 새 이메일 인증)을 분리했습니다.
 - **카카오 로그인과 탈퇴 익명화**: 카카오 OAuth 2.0 로그인(인가 취소 복귀 처리, 익명 닉네임 자동 부여)과 탈퇴 시 Admin Key Unlink를 지원합니다. 탈퇴 시 알림·추천은 정리하고 게시글·댓글·쪽지는 `SET NULL`로 익명화합니다.
-- **보안 방어**: 모든 수정·삭제 API에서 세션 사용자 소유권을 재검증(`403`)하고, 게시글 저장·수정 시 `HtmlSanitizer`(Jsoup)로 스크립트·이벤트 속성을 제거합니다. 로그인 상태에서 뒤로가기로 로그인·가입 화면이 캐시 노출되지 않도록 `no-store`와 `pageshow` 가드를 적용했습니다.
+- **보안 방어**: Spring Security 6 CSRF 보호(`X-CSRF-TOKEN`·`POST /logout`)와 세션 쿠키 보안(`HttpOnly`·`SameSite=Lax`·운영 `Secure`)을 적용했습니다. 모든 수정·삭제 API에서 세션 사용자 소유권을 재검증(`403`)하고, 게시글 저장·수정 시 `HtmlSanitizer`(Jsoup)로 스크립트·이벤트 속성을 제거합니다. 로그인 상태에서 뒤로가기로 로그인·가입 화면이 캐시 노출되지 않도록 `no-store`와 `pageshow` 가드를 적용했습니다.
 
 ---
 
@@ -104,11 +104,12 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
 2. **Spring Security 6 세션 유실 및 HTML/API 예외 분리**
    - Security 6에서 `requireExplicitSave(true)`가 기본값이 되면서 카카오 로그인·회원수정 직후 리다이렉트 시 인증이 풀렸습니다. `HttpSessionSecurityContextRepository.saveContext()`로 명시 저장해 해결했습니다.
    - 삭제된 글로 뒤로가기 했을 때 `@RestController` 기반 전역 예외 핸들러가 원시 JSON을 출력하던 문제는 `BoardController`에 HTML 전용 `@ExceptionHandler`를 두고 삭제·탈퇴 직후 `location.replace("/")`를 적용해 분리했습니다.
-3. **추천수 N+1 제거와 이메일 오입력 횟수 롤백 문제**
-   - 목록 20건 조회 시 글마다 실행되던 추천수 조회를 `WHERE bl.board.id IN :ids GROUP BY bl.board.id` 1회 배치 쿼리로 합쳤습니다.
+3. **JPA N+1·반복 쿼리 개선과 이메일 오입력 횟수 롤백 문제**
+   - `Board.replys`를 `FetchType.EAGER`에서 `LAZY`로 전환해 목록 조회 시 불필요한 전체 댓글 로딩을 제거하고, 추천·댓글 수 집계는 `IN :boardIds GROUP BY` 1회 배치 쿼리(20회 → 1회)로, 메인 카테고리별 최신글은 MySQL 8+ `ROW_NUMBER()` 1회 배치 쿼리(N회 → 1회)로 개선했습니다(로컬 MySQL `EXPLAIN`으로 커버링 인덱스 `Using index` 확인).
    - 이메일 인증번호 오입력 시 `IllegalArgumentException`으로 트랜잭션이 롤백되어 `attemptCount`가 저장되지 않던 문제는 검증 메서드에 `@Transactional(noRollbackFor = IllegalArgumentException.class)`를 적용해 해결했습니다.
-4. **1:1 쪽지 동기화 방식 선택 (SSE vs 2.5초 증분 폴링)**
+4. **1:1 쪽지 동기화 방식 선택(SSE vs 2.5초 증분 폴링) 및 동시 송수신 커서 분리**
    - 현재 프로젝트는 `open-in-view: true` 설정을 쓰고 있어, SSE 장기 연결을 붙이면 요청이 유지되는 동안 HikariCP 커넥션(기본 10개)이 점유될 위험이 있습니다. Nginx 프록시 버퍼링 설정과 Blue-Green 무중단 전환 시 연결 끊김 부담까지 고려해 `afterId` 기반 2.5초 증분 폴링과 `document.hidden` 절전 방식을 선택했습니다.
+   - 송수신이 동시에 겹칠 때 발신 응답이 폴링 커서(`lastId`)를 앞당겨 상대 메시지가 누락·선읽음되는 문제는 커서 전진을 `GET` 응답으로만 한정하고, 늦게 도착한 메시지는 ID 오름차순 삽입 + 서버 `markThreadAsReadUpTo` 상한 제한으로 해결했습니다.
 
 ---
 
@@ -170,12 +171,13 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
     │       ├── application.yml / application-prod.yml
     │       ├── static/                # css/style.css, js/(board,board-thumb,editor,message,notification,user).js
     │       └── templates/             # index, layout/, board/, user/, message/, admin/
-    └── test/java/com/example/my_blog/ # 91개 자동화 테스트 (15개 테스트 클래스)
-        ├── config/                    # BoardPublicRead, AdminAccess, EmailAuth, Message Security Tests
+    └── test/java/com/example/my_blog/ # 98개 자동화 테스트 (16개 테스트 클래스)
+        ├── config/                    # BoardPublicRead, AdminAccess, EmailAuth, Message Security Tests (CSRF 포함)
         ├── controller/                # UserControllerKakaoCancelTest
-        └── service/                   # BoardServiceAuth, UserNicknameAndUpdate, UserServiceWithdraw,
-                                       # AdminService, EmailVerification, LoginLockAndReset,
-                                       # MediaStorage, MessageService, HtmlSanitizer, ViewCountGuard
+        └── service/                   # BoardServiceAuth, BoardLatestByCategory, BoardListDateFormat,
+                                       # UserNicknameAndUpdate, UserServiceWithdraw, AdminService,
+                                       # EmailVerification, LoginLockAndReset, MediaStorage, MessageService,
+                                       # HtmlSanitizer, ViewCountGuard
 ```
 
 ---
@@ -220,7 +222,7 @@ resend:
 ### 2. 테스트 및 서버 실행
 
 ```bash
-# CI와 동일한 91개 단위·컨트롤러·보안 테스트 실행
+# CI와 동일한 98개 단위·컨트롤러·보안 테스트 실행
 ./gradlew test --tests "com.example.my_blog.service.*" --tests "com.example.my_blog.controller.*" --tests "com.example.my_blog.config.*"
 
 # 로컬 서버 실행 (기본 프로파일: local, 포트: 8000)
