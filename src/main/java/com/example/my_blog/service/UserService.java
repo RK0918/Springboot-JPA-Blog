@@ -7,6 +7,7 @@ import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
+import com.example.my_blog.repository.ReportRepository;
 import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,6 +47,7 @@ public class UserService {
     private final MessageRepository messageRepository;
     private final NotificationRepository notificationRepository;
     private final ReplyRepository replyRepository;
+    private final ReportRepository reportRepository;
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder encoder;
 
@@ -382,6 +384,9 @@ public class UserService {
         // 2. 알림·추천 기록을 정리하고 쪽지·게시글·댓글은 작성자/수신자 FK만 NULL(익명화)로 분리한 뒤 회원 계정만 삭제
         notificationRepository.deleteByReceiverId(loginUserId);
         boardLikeRepository.deleteByUserId(loginUserId);
+        reportRepository.detachReporter(loginUserId);
+        reportRepository.detachReportedUser(loginUserId);
+        reportRepository.detachProcessedBy(loginUserId);
         messageRepository.detachSender(loginUserId);
         messageRepository.detachReceiver(loginUserId);
         replyRepository.detachUser(loginUserId);

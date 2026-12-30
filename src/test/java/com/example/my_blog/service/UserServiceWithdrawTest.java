@@ -6,6 +6,7 @@ import com.example.my_blog.repository.BoardRepository;
 import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
+import com.example.my_blog.repository.ReportRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,9 @@ class UserServiceWithdrawTest {
     private ReplyRepository replyRepository;
 
     @Mock
+    private ReportRepository reportRepository;
+
+    @Mock
     private BCryptPasswordEncoder encoder;
 
     // 외부 카카오 API(unlinkKakaoUser)만 격리 모킹하고 실제 withdraw() 로직을 검증하기 위해 spy 사용
@@ -51,7 +55,7 @@ class UserServiceWithdrawTest {
     void setUp() {
         userService = spy(new UserService(
                 boardRepository, boardLikeRepository, messageRepository, notificationRepository,
-                replyRepository, userRepository, encoder
+                replyRepository, reportRepository, userRepository, encoder
         ));
     }
 
@@ -80,9 +84,12 @@ class UserServiceWithdrawTest {
 
         userService.withdraw(1, "correctPw");
 
-        InOrder inOrder = inOrder(notificationRepository, boardLikeRepository, messageRepository, replyRepository, boardRepository, userRepository);
+        InOrder inOrder = inOrder(notificationRepository, boardLikeRepository, reportRepository, messageRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(notificationRepository).deleteByReceiverId(1);
         inOrder.verify(boardLikeRepository).deleteByUserId(1);
+        inOrder.verify(reportRepository).detachReporter(1);
+        inOrder.verify(reportRepository).detachReportedUser(1);
+        inOrder.verify(reportRepository).detachProcessedBy(1);
         inOrder.verify(messageRepository).detachSender(1);
         inOrder.verify(messageRepository).detachReceiver(1);
         inOrder.verify(replyRepository).detachUser(1);
@@ -107,10 +114,13 @@ class UserServiceWithdrawTest {
 
         userService.withdraw(2, "");
 
-        InOrder inOrder = inOrder(userService, notificationRepository, boardLikeRepository, messageRepository, replyRepository, boardRepository, userRepository);
+        InOrder inOrder = inOrder(userService, notificationRepository, boardLikeRepository, reportRepository, messageRepository, replyRepository, boardRepository, userRepository);
         inOrder.verify(userService).unlinkKakaoUser(987654321L);
         inOrder.verify(notificationRepository).deleteByReceiverId(2);
         inOrder.verify(boardLikeRepository).deleteByUserId(2);
+        inOrder.verify(reportRepository).detachReporter(2);
+        inOrder.verify(reportRepository).detachReportedUser(2);
+        inOrder.verify(reportRepository).detachProcessedBy(2);
         inOrder.verify(messageRepository).detachSender(2);
         inOrder.verify(messageRepository).detachReceiver(2);
         inOrder.verify(replyRepository).detachUser(2);

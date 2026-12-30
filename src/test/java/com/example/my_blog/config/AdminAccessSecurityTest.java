@@ -6,6 +6,7 @@ import com.example.my_blog.controller.api.AdminApiController;
 import com.example.my_blog.model.RoleType;
 import com.example.my_blog.model.User;
 import com.example.my_blog.service.AdminService;
+import com.example.my_blog.service.ReportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -35,6 +36,9 @@ class AdminAccessSecurityTest {
 
     @MockitoBean
     private AdminService adminService;
+
+    @MockitoBean
+    private ReportService reportService;
 
     private MockHttpSession sessionFor(RoleType role) {
         User user = User.builder().id(1).username("tester").nickname("테스터").role(role).build();
@@ -78,6 +82,8 @@ class AdminAccessSecurityTest {
         when(adminService.getAllUsers()).thenReturn(List.of());
         when(adminService.getAllBoards()).thenReturn(List.of());
         when(adminService.getAllReplies()).thenReturn(List.of());
+        when(reportService.getAllReportsForAdmin()).thenReturn(List.of());
+        when(reportService.countPendingReports()).thenReturn(0L);
 
         mockMvc.perform(get("/admin").session(adminSession))
                 .andExpect(status().isOk())

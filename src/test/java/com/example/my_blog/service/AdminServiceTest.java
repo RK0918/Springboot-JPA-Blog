@@ -11,6 +11,7 @@ import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
+import com.example.my_blog.repository.ReportRepository;
 import com.example.my_blog.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +49,9 @@ class AdminServiceTest {
     private NotificationRepository notificationRepository;
 
     @Mock
+    private ReportRepository reportRepository;
+
+    @Mock
     private UserService userService;
 
     @InjectMocks
@@ -76,6 +80,9 @@ class AdminServiceTest {
         verify(userService, times(1)).unlinkKakaoUser(987654321L);
         verify(notificationRepository, times(1)).deleteByReceiverId(7);
         verify(boardLikeRepository, times(1)).deleteByUserId(7);
+        verify(reportRepository, times(1)).detachReporter(7);
+        verify(reportRepository, times(1)).detachReportedUser(7);
+        verify(reportRepository, times(1)).detachProcessedBy(7);
         verify(messageRepository, times(1)).detachSender(7);
         verify(messageRepository, times(1)).detachReceiver(7);
         verify(replyRepository, times(1)).detachUser(7);

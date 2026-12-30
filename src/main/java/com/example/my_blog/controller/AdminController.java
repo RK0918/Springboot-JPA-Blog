@@ -1,6 +1,7 @@
 package com.example.my_blog.controller;
 
 import com.example.my_blog.service.AdminService;
+import com.example.my_blog.service.ReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class AdminController {
 
     private final AdminService adminService;
+    private final ReportService reportService;
 
     @GetMapping("/admin")
     public String dashboard(Model model) {
@@ -20,6 +22,8 @@ public class AdminController {
         model.addAttribute("users", adminService.getAllUsers());
         model.addAttribute("boards", adminService.getAllBoards());
         model.addAttribute("replies", adminService.getAllReplies());
+        model.addAttribute("reports", reportService.getAllReportsForAdmin());
+        model.addAttribute("pendingReportCount", reportService.countPendingReports());
         return "admin/dashboard";
     }
 }

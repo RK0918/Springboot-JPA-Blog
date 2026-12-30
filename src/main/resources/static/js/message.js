@@ -318,6 +318,17 @@
                     .on("click", () => this.deleteOne(msg.id, $row));
                 $actions.append($delBtn);
 
+                if (!msg.mine && typeof window.openReportModal === "function") {
+                    $("<button>")
+                        .attr("type", "button")
+                        .attr("title", "이 쪽지 신고")
+                        .attr("aria-label", "이 쪽지 신고")
+                        .addClass("cloud-chat-report-btn")
+                        .text("신고")
+                        .on("click", () => window.openReportModal("MESSAGE", msg.id, "받은 구름메시지"))
+                        .appendTo($actions);
+                }
+
                 if (msg.mine) {
                     $("<span>")
                         .addClass("cloud-chat-read-flag" + (msg.checked ? " is-read" : ""))

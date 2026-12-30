@@ -10,6 +10,7 @@ import com.example.my_blog.repository.CategoryRepository;
 import com.example.my_blog.repository.MessageRepository;
 import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
+import com.example.my_blog.repository.ReportRepository;
 import com.example.my_blog.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class AdminService {
     private final BoardLikeRepository boardLikeRepository;
     private final MessageRepository messageRepository;
     private final NotificationRepository notificationRepository;
+    private final ReportRepository reportRepository;
     private final UserService userService;
 
     @Transactional(readOnly = true)
@@ -121,6 +123,9 @@ public class AdminService {
 
         notificationRepository.deleteByReceiverId(targetUserId);
         boardLikeRepository.deleteByUserId(targetUserId);
+        reportRepository.detachReporter(targetUserId);
+        reportRepository.detachReportedUser(targetUserId);
+        reportRepository.detachProcessedBy(targetUserId);
         messageRepository.detachSender(targetUserId);
         messageRepository.detachReceiver(targetUserId);
         replyRepository.detachUser(targetUserId);

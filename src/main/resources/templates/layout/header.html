@@ -146,7 +146,56 @@
             </form>
         </div>
     </nav>
+    <!-- 공용 신고 모달 (로그인 회원 전용: 게시글·댓글·쪽지 공용) -->
+    <div sec:authorize="isAuthenticated()"
+         class="modal fade"
+         id="cocomi-report-modal"
+         tabindex="-1"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="cocomi-report-modal-title"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title font-weight-bold" id="cocomi-report-modal-title">콘텐츠 신고</h6>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="닫기">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="report-target-type">
+                    <input type="hidden" id="report-target-id">
+                    <p id="report-modal-subtitle" class="small text-muted mb-2">신고 대상</p>
+                    <div class="form-group mb-2">
+                        <label for="report-reason" class="small font-weight-bold mb-1">신고 사유</label>
+                        <select id="report-reason" class="form-control form-control-sm">
+                            <option value="SPAM">스팸 · 도배 · 광고</option>
+                            <option value="ABUSE">욕설 · 비방 · 혐오</option>
+                            <option value="OBSCENE">음란 · 부적절한 콘텐츠</option>
+                            <option value="PRIVACY">개인정보 노출</option>
+                            <option value="ETC">기타 (상세 내용 필수)</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="report-detail" class="small font-weight-bold mb-1">상세 내용 (선택)</label>
+                        <textarea id="report-detail" class="form-control form-control-sm" rows="3" maxlength="300"
+                                  placeholder="신고 사유를 구체적으로 작성해 주시면 검토에 도움이 됩니다."></textarea>
+                        <div class="text-right small text-muted mt-1">
+                            <span id="report-detail-count">0</span> / 300
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal">취소</button>
+                    <button type="button" id="btn-report-submit" class="btn btn-sm btn-danger font-weight-bold">신고 접수</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script sec:authorize="isAuthenticated()" th:src="@{/js/notification.js}"></script>
+    <script sec:authorize="isAuthenticated()" th:src="@{/js/report.js}"></script>
     <br/>
 </div>
 </body>

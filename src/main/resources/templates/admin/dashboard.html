@@ -15,6 +15,11 @@
 
     <!-- 한눈에 보는 요약 카드 (클릭 시 해당 섹션으로 이동) -->
     <div class="admin-stats-grid mb-4">
+        <a href="#sec-reports" class="admin-stat-card"
+           th:classappend="${pendingReportCount != null and pendingReportCount > 0} ? ' has-alert'">
+            <span class="admin-stat-label">미처리 신고</span>
+            <span class="admin-stat-value" th:text="${pendingReportCount != null ? pendingReportCount : 0}">0</span>
+        </a>
         <a href="#sec-categories" class="admin-stat-card">
             <span class="admin-stat-label">게시판</span>
             <span class="admin-stat-value" th:text="${#lists.size(categories)}">0</span>
@@ -32,6 +37,97 @@
             <span class="admin-stat-value" th:text="${#lists.size(replies)}">0</span>
         </a>
     </div>
+
+    <!-- 0. 신고 관리 -->
+    <section id="sec-reports" class="admin-panel mb-4">
+        <div class="admin-panel-header">
+            <div class="d-flex align-items-center" style="gap: 8px;">
+                <span class="admin-panel-title">신고 관리</span>
+                <span class="admin-count-pill" th:text="|대기 ${pendingReportCount != null ? pendingReportCount : 0}건 / 전체 ${reports != null ? #lists.size(reports) : 0}건|">대기 0건</span>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="신고 상태 필터">
+                <button type="button" class="btn btn-outline-primary active" onclick="filterReports('ALL', this)">전체</button>
+                <button type="button" class="btn btn-outline-primary" onclick="filterReports('PENDING', this)">대기만</button>
+            </div>
+        </div>
+        <div class="table-responsive" th:if="${reports != null and !#lists.isEmpty(reports)}">
+            <table class="table admin-table mb-0">
+                <thead>
+                <tr>
+                    <th class="admin-col-id">ID</th>
+                    <th class="admin-col-nowrap">대상</th>
+                    <th>대상 내용 (스냅샷)</th>
+                    <th class="admin-col-nowrap">사유</th>
+                    <th class="admin-col-nowrap">신고자</th>
+                    <th class="admin-col-nowrap">상태</th>
+                    <th class="admin-col-action text-right">관리</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rp : ${reports}" class="admin-report-row" th:attr="data-status=${rp.status}">
+                    <td class="admin-col-id text-muted" th:text="${rp.id}">1</td>
+                    <td class="admin-col-nowrap">
+                        <span class="admin-pill is-primary" th:text="${rp.targetTypeLabel}">게시글</span>
+                        <a th:if="${rp.targetType == 'BOARD'}"
+                           th:href="@{/board/{id}(id=${rp.targetId})}"
+                           class="admin-link small ml-1"
+                           th:text="|#${rp.targetId}|">#1</a>
+                        <span th:if="${rp.targetType != 'BOARD'}"
+                              class="text-muted small ml-1"
+                              th:text="|#${rp.targetId}|">#1</span>
+                    </td>
+                    <td class="admin-cell-ellipsis" th:title="${rp.targetPreview}">
+                        <div class="text-dark" th:text="${rp.targetPreview}">내용 스냅샷</div>
+                        <div class="small text-muted">
+                            작성자: <span th:text="${rp.targetAuthorName != null ? rp.targetAuthorName : '탈퇴한 유저'}">작성자</span>
+                            <span th:if="${rp.createDate != null}"
+                                  th:text="| · ${#dates.format(rp.createDate, 'MM.dd HH:mm')}|"></span>
+                        </div>
+                    </td>
+                    <td class="admin-col-nowrap">
+                        <span class="admin-pill is-admin" th:text="${rp.reasonLabel}">스팸·도배</span>
+                        <div th:if="${rp.detail != null and !#strings.isEmpty(rp.detail)}"
+                             class="small text-muted admin-report-detail mt-1"
+                             th:title="${rp.detail}"
+                             th:text="${rp.detail}">상세 사유</div>
+                    </td>
+                    <td class="admin-col-nowrap small">
+                        <span th:if="${rp.reporter != null}" th:text="${rp.reporter.displayName}">신고자</span>
+                        <span th:if="${rp.reporter == null}" class="withdrawn-user">탈퇴한 유저</span>
+                    </td>
+                    <td class="admin-col-nowrap">
+                        <span class="admin-pill"
+                              th:classappend="${rp.status == 'PENDING'} ? 'is-pending' : (${rp.status == 'RESOLVED'} ? 'is-resolved' : 'is-muted')"
+                              th:text="${rp.statusLabel}">대기</span>
+                    </td>
+                    <td class="admin-col-action text-right">
+                        <div th:if="${rp.status == 'PENDING'}" class="d-inline-flex align-items-center" style="gap: 4px;">
+                            <button type="button"
+                                    class="reply-delete-btn"
+                                    th:onclick="|adminReportAction('/api/admin/reports/' + ${rp.id} + '/resolve?deleteTarget=true', '대상 콘텐츠를 삭제하고 신고 #' + ${rp.id} + '을(를) 처리 완료')|">
+                                삭제 후 처리
+                            </button>
+                            <button type="button"
+                                    class="detail-action-btn detail-action-sm"
+                                    th:onclick="|adminReportAction('/api/admin/reports/' + ${rp.id} + '/resolve?deleteTarget=false', '신고 #' + ${rp.id} + '을(를) 확인 처리 완료')|">
+                                확인
+                            </button>
+                            <button type="button"
+                                    class="detail-action-btn detail-action-sm"
+                                    th:onclick="|adminReportAction('/api/admin/reports/' + ${rp.id} + '/dismiss', '신고 #' + ${rp.id} + '을(를) 기각')|">
+                                기각
+                            </button>
+                        </div>
+                        <span th:if="${rp.status != 'PENDING'}" class="small text-muted">
+                            <span th:text="${rp.processedBy != null ? rp.processedBy.displayName : '관리자'}">관리자</span>
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="reply-empty" th:if="${reports == null or #lists.isEmpty(reports)}">접수된 신고가 없습니다.</div>
+    </section>
 
     <!-- 1. 카테고리(게시판 주제) 관리 -->
     <section id="sec-categories" class="admin-panel mb-4">
@@ -263,6 +359,34 @@
                 ? xhr.responseJSON.data
                 : "요청 처리에 실패했습니다.";
             alert(msg);
+        });
+    }
+
+    function adminReportAction(url, label) {
+        if (!confirm(label + "하시겠습니까?")) {
+            return;
+        }
+        $.ajax({
+            type: "POST",
+            url: url,
+            dataType: "json"
+        }).done(function(resp) {
+            alert((resp && resp.data) ? resp.data : "처리가 완료되었습니다.");
+            location.reload();
+        }).fail(function(xhr) {
+            let msg = (xhr.responseJSON && xhr.responseJSON.data)
+                ? xhr.responseJSON.data
+                : "신고 처리에 실패했습니다.";
+            alert(msg);
+        });
+    }
+
+    function filterReports(mode, btn) {
+        $(btn).closest(".btn-group").find("button").removeClass("active");
+        $(btn).addClass("active");
+        $(".admin-report-row").each(function() {
+            let status = $(this).attr("data-status");
+            $(this).toggle(mode === "ALL" || status === mode);
         });
     }
 </script>

@@ -1528,8 +1528,17 @@ body {
 /* 관리자 대시보드 통일 UI */
 .admin-stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
+}
+
+.admin-stat-card.has-alert {
+    border-color: #fca5a5;
+    background-color: #fef2f2;
+}
+
+.admin-stat-card.has-alert .admin-stat-value {
+    color: #dc2626;
 }
 
 .admin-stat-card {
@@ -1716,6 +1725,50 @@ body {
 .admin-pill.is-muted {
     background-color: #f1f5f9;
     color: #475569;
+}
+
+.admin-pill.is-pending {
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+
+.admin-pill.is-resolved {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.admin-report-detail {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.report-trigger-btn:hover {
+    border-color: #fca5a5;
+    color: #dc2626;
+    background-color: #fef2f2;
+}
+
+.cloud-chat-report-btn {
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #64748b;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 0.66rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cloud-chat-report-btn:hover {
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #dc2626;
 }
 
 @media (max-width: 767.98px) {

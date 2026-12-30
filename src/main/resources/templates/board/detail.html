@@ -85,6 +85,14 @@
                 </svg>
                 <span>URL 복사</span>
             </button>
+            <th:block sec:authorize="isAuthenticated()">
+                <button type="button"
+                        th:if="${(board.category == null or !board.category.adminOnly) and (board.user == null or board.user.id != #authentication.principal.user.id)}"
+                        th:onclick="|openReportModal('BOARD', ${board.id}, '게시글')|"
+                        class="detail-action-btn detail-action-sm report-trigger-btn ml-1">
+                    신고
+                </button>
+            </th:block>
         </div>
         <!-- Summernote HTML 본문 렌더링 -->
         <div class="board-content" th:utext="${board.content}"></div>
@@ -145,6 +153,11 @@
                                 th:onclick="|index.replyDelete(${board.id}, ${reply.id})|"
                                 type="button"
                                 class="reply-delete-btn">삭제
+                        </button>
+                        <button th:if="${reply.user == null or reply.user.id != #authentication.principal.user.id}"
+                                th:onclick="|openReportModal('REPLY', ${reply.id}, '댓글')|"
+                                type="button"
+                                class="reply-delete-btn">신고
                         </button>
                     </th:block>
                 </div>
