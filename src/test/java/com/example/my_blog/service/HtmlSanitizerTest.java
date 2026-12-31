@@ -60,4 +60,29 @@ class HtmlSanitizerTest {
         assertThat(HtmlSanitizer.sanitize(null)).isEmpty();
         assertThat(HtmlSanitizer.sanitize("   ")).isEmpty();
     }
+
+    @Test
+    void 공식_유튜브_임베드_iframe만_안전한_속성으로_보존하고_변조되거나_외부_도메인_iframe은_차단한다() {
+        String mixed = "<p>영상 공유</p>"
+                + "<iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\" onload=\"alert(1)\"></iframe>"
+                + "<iframe src=\"https://www.youtube-nocookie.com/embed/abcDEF_12-9?start=95\"></iframe>"
+                + "<iframe src=\"https://evil.example/embed/dQw4w9WgXcQ\"></iframe>"
+                + "<iframe src=\"http://www.youtube.com/embed/dQw4w9WgXcQ\"></iframe>"
+                + "<iframe src=\"https://www.youtube.com/embed/short\"></iframe>"
+                + "<iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&evil=1\"></iframe>";
+
+        String cleaned = HtmlSanitizer.sanitize(mixed);
+
+        assertThat(cleaned).contains("https://www.youtube.com/embed/dQw4w9WgXcQ");
+        assertThat(cleaned).contains("https://www.youtube.com/embed/abcDEF_12-9?start=95");
+        assertThat(cleaned).contains("class=\"cocomi-youtube-embed\"");
+        assertThat(cleaned).contains("referrerpolicy=\"strict-origin-when-cross-origin\"");
+        assertThat(cleaned).contains("loading=\"lazy\"");
+        assertThat(cleaned).contains("allowfullscreen");
+        assertThat(cleaned).doesNotContain("onload");
+        assertThat(cleaned).doesNotContain("evil.example");
+        assertThat(cleaned).doesNotContain("http://www.youtube.com");
+        assertThat(cleaned).doesNotContain("/embed/short");
+        assertThat(cleaned).doesNotContain("autoplay=1");
+    }
 }

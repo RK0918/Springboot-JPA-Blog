@@ -153,13 +153,96 @@
         CocomiVideoBlot.blotName = "video";
         CocomiVideoBlot.tagName = "video";
         Quill.register(CocomiVideoBlot, true);
+
+        class CocomiYoutubeBlot extends BlockEmbed {
+            static create(url) {
+                const node = super.create();
+                node.setAttribute("src", url);
+                node.setAttribute("title", "YouTube video player");
+                node.setAttribute("frameborder", "0");
+                node.setAttribute("loading", "lazy");
+                node.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                node.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+                node.setAttribute("allowfullscreen", "");
+                node.setAttribute("contenteditable", "false");
+                node.className = "cocomi-youtube-embed";
+                return node;
+            }
+            static value(node) {
+                return node.getAttribute("src");
+            }
+        }
+        CocomiYoutubeBlot.blotName = "youtube";
+        CocomiYoutubeBlot.tagName = "iframe";
+        CocomiYoutubeBlot.className = "cocomi-youtube-embed";
+        Quill.register(CocomiYoutubeBlot, true);
+    }
+
+    function parseStartSeconds(rawTime) {
+        if (!rawTime) {
+            return null;
+        }
+        const t = String(rawTime).trim().toLowerCase();
+        if (/^\d+$/.test(t)) {
+            const sec = parseInt(t, 10);
+            return sec > 0 && sec <= 999999 ? sec : null;
+        }
+        const hms = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+        if (!hms || (!hms[1] && !hms[2] && !hms[3])) {
+            return null;
+        }
+        const total = (parseInt(hms[1] || "0", 10) * 3600)
+            + (parseInt(hms[2] || "0", 10) * 60)
+            + parseInt(hms[3] || "0", 10);
+        return total > 0 && total <= 999999 ? total : null;
+    }
+
+    // 일반 유튜브 URL(watch/youtu.be/shorts/live/embed) 및 공식 공유 <iframe> 소스코드에서 안전하게 영상 ID만 추출
+    function parseYoutubeEmbedUrl(rawInput) {
+        if (!rawInput || !rawInput.trim()) {
+            return null;
+        }
+        let candidate = rawInput.trim();
+        const iframeSrcMatch = candidate.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+        if (iframeSrcMatch) {
+            candidate = iframeSrcMatch[1].trim();
+        }
+        if (/^\/\//.test(candidate)) {
+            candidate = "https:" + candidate;
+        }
+        let parsed;
+        try {
+            parsed = new URL(candidate);
+        } catch (e) {
+            return null;
+        }
+        const host = parsed.hostname.toLowerCase();
+        let videoId = null;
+        if (host === "youtu.be") {
+            videoId = parsed.pathname.replace(/^\/+/, "").split("/")[0];
+        } else if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com"
+                || host === "youtube-nocookie.com" || host === "www.youtube-nocookie.com") {
+            if (parsed.pathname === "/watch") {
+                videoId = parsed.searchParams.get("v");
+            } else {
+                const segMatch = parsed.pathname.match(/^\/(?:embed|shorts|live)\/([^/?#]+)/);
+                if (segMatch) {
+                    videoId = segMatch[1];
+                }
+            }
+        }
+        if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+            return null;
+        }
+        const startSec = parseStartSeconds(parsed.searchParams.get("start") || parsed.searchParams.get("t"));
+        return "https://www.youtube.com/embed/" + videoId + (startSec ? ("?start=" + startSec) : "");
     }
 
     function insertMediaAtCursor(quill, mediaType, publicUrl) {
         const range = quill.getSelection(true);
         const index = range ? range.index : quill.getLength();
-        if (mediaType === "video") {
-            quill.insertEmbed(index, "video", publicUrl, "user");
+        if (mediaType === "video" || mediaType === "youtube") {
+            quill.insertEmbed(index, mediaType, publicUrl, "user");
             quill.insertText(index + 1, "\n", "silent");
             quill.setSelection(index + 2, 0, "silent");
         } else {
@@ -259,7 +342,7 @@
 
         const quill = new Quill(editorEl, {
             theme: "snow",
-            placeholder: "내용을 입력하세요 (이미지 · GIF · WebP · 영상 첨부 지원)",
+            placeholder: "내용을 입력하세요 (이미지 · GIF · WebP · 영상 · 유튜브 링크 지원)",
             modules: {
                 toolbar: {
                     container: [
@@ -268,7 +351,7 @@
                         [{ color: [] }, { background: [] }],
                         [{ align: [] }],
                         [{ list: "ordered" }, { list: "bullet" }, "blockquote"],
-                        ["link", "image", "video"],
+                        ["link", "image", "video", "youtube"],
                         ["clean"]
                     ],
                     handlers: {
@@ -277,11 +360,34 @@
                         },
                         video: function() {
                             openFilePicker(quill, VIDEO_ACCEPT, "video");
+                        },
+                        youtube: function() {
+                            const raw = prompt("유튜브 링크(일반·쇼츠·공유 URL) 또는 유튜브 공유 소스코드를 붙여넣으세요:");
+                            if (raw === null) {
+                                return;
+                            }
+                            const embedUrl = parseYoutubeEmbedUrl(raw);
+                            if (!embedUrl) {
+                                alert("올바른 유튜브 URL 또는 유튜브 임베드 코드가 아닙니다.");
+                                return;
+                            }
+                            insertMediaAtCursor(quill, "youtube", embedUrl);
                         }
                     }
                 }
             }
         });
+
+        // 유튜브 커스텀 툴바 버튼 아이콘·툴팁 설정
+        const toolbarModule = quill.getModule("toolbar");
+        const youtubeBtn = toolbarModule && toolbarModule.container
+            ? toolbarModule.container.querySelector("button.ql-youtube")
+            : null;
+        if (youtubeBtn) {
+            youtubeBtn.setAttribute("title", "유튜브 영상 임베드");
+            youtubeBtn.setAttribute("aria-label", "유튜브 영상 임베드");
+            youtubeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>';
+        }
 
         // 수정 화면 진입 시 기존 저장된 HTML(이미지·GIF·WebP·영상 포함) 복원 후 초기 히스토리 초기화 (Ctrl+Z 복구 정상화)
         const initialHtml = contentEl.value;
@@ -290,12 +396,14 @@
             quill.history.clear();
         }
 
-        // BUG-02: Quill 2 BlockEmbed(<video>)이 마지막 블록일 때 Ctrl+A+Backspace/Delete 또는 인접 삭제 시 잔류 방지
+        // BUG-02: Quill 2 BlockEmbed(<video>/유튜브 <iframe>)이 마지막 블록일 때 Ctrl+A+Backspace/Delete 또는 인접 삭제 시 잔류 방지
+        const isMediaEmbedBlot = (leaf) => Boolean(leaf && leaf.statics
+            && (leaf.statics.blotName === "video" || leaf.statics.blotName === "youtube"));
         quill.root.addEventListener("keydown", (e) => {
             if (e.key !== "Backspace" && e.key !== "Delete") {
                 return;
             }
-            if (!quill.root.querySelector("video")) {
+            if (!quill.root.querySelector("video, iframe")) {
                 return;
             }
             const range = quill.getSelection();
@@ -313,9 +421,9 @@
                 if (e.key === "Backspace" && range.index > 0) {
                     const [prevLeaf] = quill.getLeaf(range.index);
                     const [beforeLeaf] = quill.getLeaf(range.index - 1);
-                    const target = (prevLeaf && prevLeaf.statics && prevLeaf.statics.blotName === "video")
+                    const target = isMediaEmbedBlot(prevLeaf)
                         ? { idx: range.index, blot: prevLeaf }
-                        : (beforeLeaf && beforeLeaf.statics && beforeLeaf.statics.blotName === "video")
+                        : isMediaEmbedBlot(beforeLeaf)
                             ? { idx: range.index - 1, blot: beforeLeaf }
                             : null;
                     if (target) {
@@ -325,7 +433,7 @@
                     }
                 } else if (e.key === "Delete" && range.index < totalLen - 1) {
                     const [nextLeaf] = quill.getLeaf(range.index + 1);
-                    if (nextLeaf && nextLeaf.statics && nextLeaf.statics.blotName === "video") {
+                    if (isMediaEmbedBlot(nextLeaf)) {
                         e.preventDefault();
                         quill.deleteText(range.index, 1, "user");
                     }
@@ -388,7 +496,7 @@
             },
             isEmpty: function() {
                 const text = quill.getText().trim();
-                const hasMedia = quill.root.querySelector("img, video") !== null;
+                const hasMedia = quill.root.querySelector("img, video, iframe") !== null;
                 return text.length === 0 && !hasMedia;
             },
             isUploading: function() {

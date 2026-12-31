@@ -20,6 +20,10 @@ public final class HtmlSanitizer {
     private static final Pattern SAFE_DATA_IMAGE_URI =
             Pattern.compile("^data:image/(jpeg|jpg|png|gif|webp);base64,[A-Za-z0-9+/=\\s]+$", Pattern.CASE_INSENSITIVE);
 
+    // iframe은 공식 YouTube embed URL(11자리 영상 ID + 선택적 start 초 파라미터)만 화이트리스트 허용
+    private static final Pattern SAFE_YOUTUBE_EMBED_URL =
+            Pattern.compile("^https://(?:www\\.)?youtube(?:-nocookie)?\\.com/embed/([A-Za-z0-9_-]{11})(?:\\?start=([0-9]{1,6}))?$");
+
     // 인라인 style은 Quill 색상·정렬 속성만 허용 (url(), expression(), position:fixed 등 CSS 공격 차단)
     private static final Set<String> ALLOWED_CSS_PROPS = Set.of("color", "background-color", "text-align");
     private static final Pattern SAFE_CSS_VALUE =
@@ -30,7 +34,7 @@ public final class HtmlSanitizer {
 
     private static Safelist buildSafelist() {
         return Safelist.relaxed()
-                .addTags("s", "hr", "video", "source")
+                .addTags("s", "hr", "video", "source", "iframe")
                 .addAttributes("p", "class", "style")
                 .addAttributes("span", "class", "style")
                 .addAttributes("div", "class", "style")
@@ -51,10 +55,12 @@ public final class HtmlSanitizer {
                 .addAttributes("img", "class")
                 .addAttributes("video", "src", "controls", "playsinline", "preload", "class")
                 .addAttributes("source", "src", "type")
+                .addAttributes("iframe", "src", "class", "title", "allow", "allowfullscreen", "loading", "referrerpolicy", "frameborder")
                 .addAttributes("a", "target")
                 .addProtocols("img", "src", "http", "https", "data")
                 .addProtocols("video", "src", "http", "https")
                 .addProtocols("source", "src", "http", "https")
+                .addProtocols("iframe", "src", "https")
                 .addEnforcedAttribute("a", "rel", "noopener noreferrer");
     }
 
@@ -87,7 +93,29 @@ public final class HtmlSanitizer {
             }
         }
 
-        // 3. style 속성은 Quill 색상·배경색·정렬만 필터링
+        // 3. iframe은 공식 YouTube embed URL만 통과시키고 안전한 재생 속성으로 정규화 (그 외 외부 iframe 전면 삭제)
+        for (Element iframe : doc.select("iframe")) {
+            String src = iframe.attr("src").trim();
+            var matcher = SAFE_YOUTUBE_EMBED_URL.matcher(src);
+            if (!matcher.matches()) {
+                iframe.remove();
+                continue;
+            }
+            String videoId = matcher.group(1);
+            String startSec = matcher.group(2);
+            String normalizedSrc = "https://www.youtube.com/embed/" + videoId
+                    + (startSec != null ? "?start=" + startSec : "");
+            iframe.attr("src", normalizedSrc);
+            iframe.attr("class", "cocomi-youtube-embed");
+            iframe.attr("title", "YouTube video player");
+            iframe.attr("frameborder", "0");
+            iframe.attr("loading", "lazy");
+            iframe.attr("referrerpolicy", "strict-origin-when-cross-origin");
+            iframe.attr("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+            iframe.attr("allowfullscreen", "");
+        }
+
+        // 4. style 속성은 Quill 색상·배경색·정렬만 필터링
         for (Element el : doc.select("[style]")) {
             String safeStyle = filterSafeStyle(el.attr("style"));
             if (safeStyle.isEmpty()) {

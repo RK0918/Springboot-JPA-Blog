@@ -12,12 +12,31 @@ $(document).ready(function() {
         }
 
         const $parsed = $("<div>").html(content);
-        const $firstMedia = $parsed.find("img, video").first();
+        const $firstMedia = $parsed.find("img, video, iframe").first();
         if ($firstMedia.length === 0) {
             return;
         }
 
         const tag = $firstMedia.prop("tagName").toLowerCase();
+
+        if (tag === "iframe") {
+            const rawSrc = ($firstMedia.attr("src") || "").trim();
+            const ytMatch = rawSrc.match(/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})(?:\?|$)/);
+            if (!ytMatch) {
+                return;
+            }
+            const imgEl = document.createElement("img");
+            imgEl.src = "https://i.ytimg.com/vi/" + ytMatch[1] + "/hqdefault.jpg";
+            imgEl.alt = "YouTube 썸네일";
+            imgEl.loading = "lazy";
+
+            $thumb
+                .append(imgEl)
+                .append('<span class="thumb-play-overlay" aria-hidden="true">▶</span>')
+                .append('<span class="thumb-media-badge is-youtube">YouTube</span>')
+                .addClass("has-thumb is-video-thumb");
+            return;
+        }
 
         if (tag === "video") {
             const rawSrc = ($firstMedia.attr("src") || "").trim();

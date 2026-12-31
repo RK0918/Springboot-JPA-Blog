@@ -321,6 +321,29 @@ body {
     background-color: #000000;
 }
 
+.board-content iframe.cocomi-youtube-embed,
+.cocomi-quill-editor iframe.cocomi-youtube-embed {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border: 0;
+    border-radius: 8px;
+    margin: 15px 0;
+    background-color: #000000;
+}
+
+.ql-snow .ql-toolbar button.ql-youtube {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ql-snow .ql-toolbar button.ql-youtube:hover {
+    color: #dc2626;
+}
+
 /* 게시글 이미지 다음 텍스트 */
 .board-content p {
     margin-top: 10px;
@@ -1523,6 +1546,10 @@ body {
     line-height: 1.25;
     letter-spacing: 0.2px;
     pointer-events: none;
+}
+
+.thumb-media-badge.is-youtube {
+    background-color: rgba(220, 38, 38, 0.9);
 }
 
 /* 관리자 대시보드 통일 UI */
