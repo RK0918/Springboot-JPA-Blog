@@ -3,7 +3,7 @@
 # COCOmi
 
 Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티 웹 서비스입니다.  
-애플리케이션 개발부터 AWS EC2·Private RDS 무중단 배포, Cloudflare R2 미디어 직통 업로드, Resend 이메일 인증, 자동화 테스트(98개)까지 직접 구성했습니다.
+애플리케이션 개발부터 AWS EC2·Private RDS 무중단 배포, Cloudflare R2 미디어 직통 업로드, Resend 이메일 인증, 자동화 테스트(105개)까지 직접 구성했습니다.
 
 - 브랜치 구성
   - `master`: 현재 운영 코드 (푸시 시 GitHub Actions 테스트·빌드·Blue-Green 배포)
