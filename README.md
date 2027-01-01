@@ -50,7 +50,7 @@ Java 17, Spring Boot 3.5, Spring Data JPA, MySQL 8.4로 만든 1인 커뮤니티
           │
           ▼
 [GitHub Actions] (concurrency 직렬화 · README.md 변경 시 스킵)
-  ├─ 1. Gradle 98개 단위/컨트롤러/보안 테스트 & bootJar 빌드
+  ├─ 1. Gradle 105개 단위/컨트롤러/보안 테스트 & bootJar 빌드
   ├─ 2. Docker Non-root 이미지 빌드 & GHCR 푸시
   └─ 3. SSH로 EC2 scripts/deploy.sh 실행 (종료 후 docker logout)
           │
