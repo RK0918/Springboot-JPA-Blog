@@ -1,6 +1,7 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.dto.BoardLikeResponseDto;
+import com.example.my_blog.dto.BoardSaveRequestDto;
 import com.example.my_blog.dto.NotificationDto;
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.model.Board;
@@ -58,21 +59,29 @@ public class BoardService {
     private final NotificationRepository notificationRepository;
 
     @Transactional
-    public void createBoard(Board board, User user) {
-        if (board.getCategory() == null || board.getCategory().getId() <= 0) {
+    public void createBoard(BoardSaveRequestDto request, User user) {
+        if (request == null || request.getCategoryId() == null || request.getCategoryId() <= 0) {
             throw new IllegalArgumentException("카테고리를 선택해주세요.");
         }
-        Category category = categoryRepository.findById(board.getCategory().getId())
+        String title = (request.getTitle() == null) ? "" : request.getTitle().trim();
+        if (title.isEmpty()) {
+            throw new IllegalArgumentException("제목을 입력해주세요.");
+        }
+        Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
         if (category.isAdminOnly() && user.getRole() != RoleType.ADMIN) {
             throw new AccessDeniedException("관리자만 작성할 수 있는 게시판입니다.");
         }
 
-        board.setCategory(category);
-        board.setNoticeType(normalizeNoticeType(category, board.getNoticeType()));
-        board.setContent(HtmlSanitizer.sanitize(board.getContent()));
-        board.setCount(0);
-        board.setUser(user);
+        // 항상 새 Board 엔티티를 생성해 클라이언트 id 주입에 의한 덮어쓰기(merge)를 차단
+        Board board = Board.builder()
+                .title(title)
+                .content(HtmlSanitizer.sanitize(request.getContent()))
+                .category(category)
+                .noticeType(normalizeNoticeType(category, request.getNoticeType()))
+                .count(0)
+                .user(user)
+                .build();
         boardRepository.save(board);
     }
 
@@ -312,13 +321,17 @@ public class BoardService {
         return result;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) // 조회 전용 트랜잭션 (변경 감지용 스냅샷 생략 등 최적화)
     public Map<Integer, Long> getReplyCountsByBoards(Collection<Board> boards) {
+        // 게시글이 없으면 쿼리 없이 빈 Map 반환
         if (boards == null || boards.isEmpty()) {
             return Collections.emptyMap();
         }
+
+        // Board 목록에서 ID만 뽑고 중복 제거
         List<Integer> boardIds = boards.stream().map(Board::getId).distinct().toList();
         Map<Integer, Long> result = new HashMap<>();
+        // 한 번의 쿼리로 게시글별 댓글 수를 가져와 Map에 담기
         for (Object[] row : replyRepository.countGroupByBoardIds(boardIds)) {
             result.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
         }
@@ -350,7 +363,7 @@ public class BoardService {
     }
 
     @Transactional
-    public void updateBoard(int id, Board requestBoard, int loginUserId) {
+    public void updateBoard(int id, BoardSaveRequestDto request, int loginUserId) {
         Board board = boardRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("글 찾기 실패: 아이디 찾이 못함"));
 
@@ -358,10 +371,14 @@ public class BoardService {
         if (board.getUser() == null || board.getUser().getId() != loginUserId) {
             throw new AccessDeniedException("본인이 작성한 게시글만 수정할 수 있습니다.");
         }
+        String title = (request == null || request.getTitle() == null) ? "" : request.getTitle().trim();
+        if (title.isEmpty()) {
+            throw new IllegalArgumentException("제목을 입력해주세요.");
+        }
 
         Category effectiveCategory = board.getCategory();
-        if (requestBoard.getCategory() != null && requestBoard.getCategory().getId() > 0) {
-            Category category = categoryRepository.findById(requestBoard.getCategory().getId())
+        if (request.getCategoryId() != null && request.getCategoryId() > 0) {
+            Category category = categoryRepository.findById(request.getCategoryId())
                     .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
             if (category.isAdminOnly() && board.getUser().getRole() != RoleType.ADMIN) {
                 throw new AccessDeniedException("관리자만 작성할 수 있는 게시판입니다.");
@@ -371,8 +388,8 @@ public class BoardService {
         }
 
         if (effectiveCategory != null && effectiveCategory.isAdminOnly()) {
-            if (requestBoard.getNoticeType() != null) {
-                board.setNoticeType(normalizeNoticeType(effectiveCategory, requestBoard.getNoticeType()));
+            if (request.getNoticeType() != null) {
+                board.setNoticeType(normalizeNoticeType(effectiveCategory, request.getNoticeType()));
             } else if (board.getNoticeType() == null || board.getNoticeType().isBlank()) {
                 board.setNoticeType(NOTICE_TYPE_NORMAL);
             }
@@ -380,8 +397,8 @@ public class BoardService {
             board.setNoticeType(null);
         }
 
-        board.setTitle(requestBoard.getTitle());
-        board.setContent(HtmlSanitizer.sanitize(requestBoard.getContent()));
+        board.setTitle(title);
+        board.setContent(HtmlSanitizer.sanitize(request.getContent()));
     }
 
     @Transactional

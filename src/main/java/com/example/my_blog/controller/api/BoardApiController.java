@@ -2,9 +2,9 @@ package com.example.my_blog.controller.api;
 
 import com.example.my_blog.config.auth.PrincipalDetail;
 import com.example.my_blog.dto.BoardLikeResponseDto;
+import com.example.my_blog.dto.BoardSaveRequestDto;
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.dto.ResponseDto;
-import com.example.my_blog.model.Board;
 import com.example.my_blog.service.BoardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,8 +18,10 @@ public class BoardApiController {
     private final BoardService boardService;
 
     @PostMapping("/api/board")
-    public ResponseDto<Integer> save(@RequestBody Board board, @AuthenticationPrincipal PrincipalDetail principal) {
-        boardService.createBoard(board, principal.getUser());
+    public ResponseDto<Integer> save(
+            @RequestBody BoardSaveRequestDto request,
+            @AuthenticationPrincipal PrincipalDetail principal) {
+        boardService.createBoard(request, principal.getUser());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 
@@ -34,9 +36,9 @@ public class BoardApiController {
     @PutMapping("/api/board/{id}")
     public ResponseDto<Integer> update(
             @PathVariable int id,
-            @RequestBody Board board,
+            @RequestBody BoardSaveRequestDto request,
             @AuthenticationPrincipal PrincipalDetail principal) {
-        boardService.updateBoard(id, board, principal.getUser().getId());
+        boardService.updateBoard(id, request, principal.getUser().getId());
         return new ResponseDto<>(HttpStatus.OK.value(), 1);
     }
 

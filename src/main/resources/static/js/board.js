@@ -57,7 +57,7 @@ let index = {
         let data = {
             title : title,
             content : $("#content").val(),
-            category : { id : Number(categoryId) },
+            categoryId : Number(categoryId),
             noticeType : $("#noticeType").length ? $("#noticeType").val() : null
         };
 
@@ -128,7 +128,7 @@ let index = {
                 let data = {
                     title : title,
                     content : $("#content").val(),
-                    category : categoryId ? { id : Number(categoryId) } : null,
+                    categoryId : categoryId ? Number(categoryId) : null,
                     noticeType : $("#noticeType").length ? $("#noticeType").val() : null
                 };
 

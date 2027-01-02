@@ -215,4 +215,19 @@ class BoardPublicReadSecurityTest {
                 .andExpect(header().doesNotExist("Set-Cookie"));
         verify(boardService, times(1)).increaseViewCount(10);
     }
+
+    @Test
+    void 삭제된_더미_및_테스트_엔드포인트는_비로그인_허용_목록에서_제거되어_접근이_차단된다() throws Exception {
+        mockMvc.perform(get("/dummy/users"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+
+        mockMvc.perform(get("/dummy/user/1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+
+        mockMvc.perform(post("/dummy/join").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/auth/loginForm"));
+    }
 }

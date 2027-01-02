@@ -1,6 +1,7 @@
 package com.example.my_blog.service;
 
 import com.example.my_blog.dto.BoardLikeResponseDto;
+import com.example.my_blog.dto.BoardSaveRequestDto;
 import com.example.my_blog.dto.ReplySaveRequestDto;
 import com.example.my_blog.model.Board;
 import com.example.my_blog.model.BoardLike;
@@ -16,6 +17,7 @@ import com.example.my_blog.repository.NotificationRepository;
 import com.example.my_blog.repository.ReplyRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -81,7 +83,7 @@ class BoardServiceAuthTest {
     void 타인의_게시글_수정시_AccessDeniedException이_발생한다() {
         User owner = User.builder().id(1).username("owner").build();
         Board board = Board.builder().id(10).title("원본").content("내용").user(owner).build();
-        Board request = Board.builder().title("변조").content("해킹").build();
+        BoardSaveRequestDto request = BoardSaveRequestDto.builder().title("변조").content("해킹").build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
 
         assertThatThrownBy(() -> boardService.updateBoard(10, request, 2))
@@ -93,7 +95,7 @@ class BoardServiceAuthTest {
     void 본인의_게시글은_정상_수정된다() {
         User owner = User.builder().id(1).username("owner").build();
         Board board = Board.builder().id(10).title("원본").content("내용").user(owner).build();
-        Board request = Board.builder().title("수정됨").content("새 내용").build();
+        BoardSaveRequestDto request = BoardSaveRequestDto.builder().title("수정됨").content("새 내용").build();
         when(boardRepository.findById(10)).thenReturn(Optional.of(board));
 
         boardService.updateBoard(10, request, 1);
@@ -127,7 +129,7 @@ class BoardServiceAuthTest {
     @Test
     void 탈퇴한_유저의_게시글_수정이나_삭제시_NPE없이_AccessDeniedException이_발생한다() {
         Board withdrawnBoard = Board.builder().id(20).title("익명 글").content("내용").user(null).build();
-        Board request = Board.builder().title("변조").content("변조").build();
+        BoardSaveRequestDto request = BoardSaveRequestDto.builder().title("변조").content("변조").build();
         when(boardRepository.findById(20)).thenReturn(Optional.of(withdrawnBoard));
 
         assertThatThrownBy(() -> boardService.updateBoard(20, request, 1))
@@ -151,10 +153,10 @@ class BoardServiceAuthTest {
     void 일반_유저는_관리자_전용_공지사항_카테고리에_글을_작성할_수_없다() {
         Category notice = Category.builder().id(1).name("공지사항").adminOnly(true).build();
         User normalUser = User.builder().id(2).username("user2").role(RoleType.USER).build();
-        Board board = Board.builder().title("공지 사칭").content("내용").category(Category.builder().id(1).build()).build();
+        BoardSaveRequestDto request = BoardSaveRequestDto.builder().title("공지 사칭").content("내용").categoryId(1).build();
         when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
 
-        assertThatThrownBy(() -> boardService.createBoard(board, normalUser))
+        assertThatThrownBy(() -> boardService.createBoard(request, normalUser))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("관리자만 작성할 수 있는 게시판입니다.");
         verify(boardRepository, never()).save(any());
@@ -167,19 +169,25 @@ class BoardServiceAuthTest {
         User admin = User.builder().id(1).username("admin").role(RoleType.ADMIN).build();
         User normalUser = User.builder().id(2).username("user2").role(RoleType.USER).build();
 
-        Board noticeBoard = Board.builder().title("공지").content("내용").category(Category.builder().id(1).build()).build();
-        Board freeBoard = Board.builder().title("자유").content("내용").category(Category.builder().id(2).build()).build();
+        BoardSaveRequestDto noticeReq = BoardSaveRequestDto.builder().title("공지").content("내용").categoryId(1).build();
+        BoardSaveRequestDto freeReq = BoardSaveRequestDto.builder().title("자유").content("내용").categoryId(2).build();
 
         when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
         when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
 
-        boardService.createBoard(noticeBoard, admin);
-        boardService.createBoard(freeBoard, normalUser);
+        boardService.createBoard(noticeReq, admin);
+        boardService.createBoard(freeReq, normalUser);
 
-        assertThat(noticeBoard.getCategory()).isEqualTo(notice);
-        assertThat(freeBoard.getCategory()).isEqualTo(free);
-        verify(boardRepository, times(1)).save(noticeBoard);
-        verify(boardRepository, times(1)).save(freeBoard);
+        ArgumentCaptor<Board> captor = ArgumentCaptor.forClass(Board.class);
+        verify(boardRepository, times(2)).save(captor.capture());
+        List<Board> saved = captor.getAllValues();
+        assertThat(saved.get(0).getId()).isZero();
+        assertThat(saved.get(0).getCount()).isZero();
+        assertThat(saved.get(0).getUser()).isEqualTo(admin);
+        assertThat(saved.get(0).getCategory()).isEqualTo(notice);
+        assertThat(saved.get(1).getId()).isZero();
+        assertThat(saved.get(1).getUser()).isEqualTo(normalUser);
+        assertThat(saved.get(1).getCategory()).isEqualTo(free);
     }
 
     @Test
@@ -365,23 +373,26 @@ class BoardServiceAuthTest {
         when(categoryRepository.findById(1)).thenReturn(Optional.of(notice));
         when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
 
-        Board urgentNotice = Board.builder().title("긴급").content("내용").category(Category.builder().id(1).build()).noticeType("긴급 공지").build();
-        Board tamperedNotice = Board.builder().title("일반공지").content("내용").category(Category.builder().id(1).build()).noticeType("임의분류").build();
-        Board spoofedFree = Board.builder().title("자유글").content("내용").category(Category.builder().id(2).build()).noticeType("긴급 공지").build();
+        BoardSaveRequestDto urgentNotice = BoardSaveRequestDto.builder().title("긴급").content("내용").categoryId(1).noticeType("긴급 공지").build();
+        BoardSaveRequestDto tamperedNotice = BoardSaveRequestDto.builder().title("일반공지").content("내용").categoryId(1).noticeType("임의분류").build();
+        BoardSaveRequestDto spoofedFree = BoardSaveRequestDto.builder().title("자유글").content("내용").categoryId(2).noticeType("긴급 공지").build();
 
         boardService.createBoard(urgentNotice, admin);
         boardService.createBoard(tamperedNotice, admin);
         boardService.createBoard(spoofedFree, user);
 
-        assertThat(urgentNotice.getNoticeType()).isEqualTo("긴급 공지");
-        assertThat(tamperedNotice.getNoticeType()).isEqualTo("알림");
-        assertThat(spoofedFree.getNoticeType()).isNull();
+        ArgumentCaptor<Board> captor = ArgumentCaptor.forClass(Board.class);
+        verify(boardRepository, times(3)).save(captor.capture());
+        List<Board> saved = captor.getAllValues();
+        assertThat(saved.get(0).getNoticeType()).isEqualTo("긴급 공지");
+        assertThat(saved.get(1).getNoticeType()).isEqualTo("알림");
+        assertThat(saved.get(2).getNoticeType()).isNull();
 
         // 공지 수정 시 분류 변경 검증
         Board persistedNotice = Board.builder().id(77).title("원본").content("원본").user(admin).category(notice).noticeType("알림").build();
         when(boardRepository.findById(77)).thenReturn(Optional.of(persistedNotice));
 
-        Board updateReq = Board.builder().title("수정됨").content("내용").category(Category.builder().id(1).build()).noticeType("긴급 공지").build();
+        BoardSaveRequestDto updateReq = BoardSaveRequestDto.builder().title("수정됨").content("내용").categoryId(1).noticeType("긴급 공지").build();
         boardService.updateBoard(77, updateReq, 1);
 
         assertThat(persistedNotice.getNoticeType()).isEqualTo("긴급 공지");
@@ -407,14 +418,16 @@ class BoardServiceAuthTest {
         User user = User.builder().id(1).username("user1").role(RoleType.USER).build();
         when(categoryRepository.findById(2)).thenReturn(Optional.of(free));
 
-        Board newBoard = Board.builder()
+        BoardSaveRequestDto newBoard = BoardSaveRequestDto.builder()
                 .title("테스트")
                 .content("<p>안전</p><script>alert('xss')</script><img src=\"https://pub-test.r2.dev/a.png\" onerror=\"hack()\">")
-                .category(Category.builder().id(2).build())
+                .categoryId(2)
                 .build();
         boardService.createBoard(newBoard, user);
 
-        assertThat(newBoard.getContent())
+        ArgumentCaptor<Board> captor = ArgumentCaptor.forClass(Board.class);
+        verify(boardRepository, times(1)).save(captor.capture());
+        assertThat(captor.getValue().getContent())
                 .contains("<p>안전</p>")
                 .contains("https://pub-test.r2.dev/a.png")
                 .doesNotContain("<script")
@@ -423,7 +436,7 @@ class BoardServiceAuthTest {
         Board persisted = Board.builder().id(88).title("원본").content("<p>원본</p>").user(user).category(free).build();
         when(boardRepository.findById(88)).thenReturn(Optional.of(persisted));
 
-        Board updateReq = Board.builder()
+        BoardSaveRequestDto updateReq = BoardSaveRequestDto.builder()
                 .title("수정")
                 .content("<p>수정됨</p><iframe src=\"https://evil.com\"></iframe>")
                 .build();

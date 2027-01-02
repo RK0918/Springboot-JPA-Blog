@@ -373,7 +373,7 @@ class UserNicknameAndUpdateTest {
                 .hasMessageContaining("닉네임은 6개월에 한 번만 변경할 수 있습니다.");
 
         // 6개월 경과 후에는 다시 변경 허용
-        updated.setNicknameUpdatedAt(Timestamp.valueOf(LocalDateTime.now().minusMonths(7)));
+        updated.changeNickname(updated.getNickname(), Timestamp.valueOf(LocalDateTime.now().minusMonths(7)));
         when(userRepository.existsByNicknameAndIdNot("칠개월후", 1)).thenReturn(false);
         User after6Months = userService.updateNickname(1, "칠개월후", "rightPw");
         assertThat(after6Months.getNickname()).isEqualTo("칠개월후");

@@ -134,11 +134,7 @@ public class UserService {
             throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
         }
 
-        user.setUsername(username);
-        user.setPassword(encoder.encode(rawPassword));
-        user.setEmail(email);
-        user.setRole(RoleType.USER);
-        user.setNickname(finalNickname);
+        user.prepareRegistration(username, encoder.encode(rawPassword), email, finalNickname, RoleType.USER);
         userRepository.save(user);
     }
 
@@ -161,7 +157,7 @@ public class UserService {
             throw new IllegalArgumentException("새 비밀번호가 일치하지 않습니다.");
         }
 
-        persistance.setPassword(encoder.encode(newPassword));
+        persistance.changePassword(encoder.encode(newPassword));
         return persistance;
     }
 
@@ -209,8 +205,7 @@ public class UserService {
             throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
         }
 
-        persistance.setNickname(newNickname);
-        persistance.setNicknameUpdatedAt(Timestamp.from(Instant.now()));
+        persistance.changeNickname(newNickname, Timestamp.from(Instant.now()));
         return persistance;
     }
 
@@ -241,7 +236,7 @@ public class UserService {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
 
-        persistance.setEmail(newEmail);
+        persistance.changeEmail(newEmail);
         return persistance;
     }
 
@@ -266,12 +261,7 @@ public class UserService {
         if (user == null || (user.getOauth() != null && !user.getOauth().isEmpty())) {
             return -1;
         }
-        int nextAttempts = user.getFailedLoginAttempts() + 1;
-        user.setFailedLoginAttempts(nextAttempts);
-        if (nextAttempts >= MAX_LOGIN_FAILURES) {
-            user.setAccountLocked(true);
-        }
-        return nextAttempts;
+        return user.recordLoginFailure(MAX_LOGIN_FAILURES);
     }
 
     @Transactional
@@ -281,8 +271,7 @@ public class UserService {
         }
         userRepository.findByUsername(username.trim()).ifPresent(user -> {
             if (user.getFailedLoginAttempts() > 0 || user.isAccountLocked()) {
-                user.setFailedLoginAttempts(0);
-                user.setAccountLocked(false);
+                user.resetLoginFailures();
             }
         });
     }
@@ -309,9 +298,7 @@ public class UserService {
             throw new IllegalArgumentException("새 비밀번호가 일치하지 않습니다.");
         }
 
-        user.setPassword(encoder.encode(newPassword));
-        user.setFailedLoginAttempts(0);
-        user.setAccountLocked(false);
+        user.resetPasswordAndUnlock(encoder.encode(newPassword));
     }
 
     @Transactional
@@ -328,15 +315,14 @@ public class UserService {
                 if (userRepository.existsByNicknameAndIdNot(newNickname, persistance.getId())) {
                     throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
                 }
-                persistance.setNickname(newNickname);
-                persistance.setNicknameUpdatedAt(Timestamp.from(Instant.now()));
+                persistance.changeNickname(newNickname, Timestamp.from(Instant.now()));
             }
         }
 
         // 일반 가입 회원만 비밀번호 변경 허용 (비워두면 기존 비밀번호 유지한 채 닉네임만 수정 가능)
         if (persistance.getOauth() == null || persistance.getOauth().isEmpty()) {
             if (user.getPassword() != null && !user.getPassword().isBlank()) {
-                persistance.setPassword(encoder.encode(user.getPassword()));
+                persistance.changePassword(encoder.encode(user.getPassword()));
             }
         }
         if (user.getEmail() != null && !user.getEmail().isBlank()) {
@@ -347,7 +333,7 @@ public class UserService {
             if (userRepository.existsByEmailIgnoreCaseAndIdNot(newEmail, persistance.getId())) {
                 throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
             }
-            persistance.setEmail(newEmail);
+            persistance.changeEmail(newEmail);
         }
 
         return persistance;
